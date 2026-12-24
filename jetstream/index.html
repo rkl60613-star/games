@@ -520,7 +520,7 @@ header .hrow .timebox{display:none}
 </div>
 <div id="sfhost" hidden></div>
 <div id="athost" hidden></div>
-<div id="picker" hidden><div class="pk"><h2 id="pktitle">Where does your airline start?</h2><div class="sortbar" id="pkco"><span class="eyebrow">You run</span><button class="seg" data-pkco="air" aria-pressed="true">An airline</button><button class="seg" data-pkco="mfr" aria-pressed="false">A plane maker</button><button class="seg" data-pkco="both" aria-pressed="false">Both</button></div><div class="sortbar" id="pkera"><span class="eyebrow">Start in</span><button class="seg" data-era="1860" aria-pressed="false">1860</button><button class="seg" data-era="1914" aria-pressed="false">1914</button><button class="seg" data-era="1920" aria-pressed="false">1920</button><button class="seg" data-era="1930" aria-pressed="false">1930</button><button class="seg" data-era="1940" aria-pressed="false">1940</button><button class="seg" data-era="1950" aria-pressed="false">1950</button><button class="seg" data-era="1970" aria-pressed="false">1970</button><button class="seg" data-era="0" aria-pressed="true">Today</button><button class="seg" data-era="-1" aria-pressed="false">Challenges</button></div><p class="hint" id="pkhint">You start with one small plane, two gates and $4M. You can fly anywhere later.</p><div class="pkgrid" id="pkgrid"></div></div></div>
+<div id="picker" hidden><div class="pk"><h2 id="pktitle">Where does your airline start?</h2><div class="sortbar" id="pkco"><span class="eyebrow">Your business</span><button class="seg" data-pkco="air" aria-pressed="true">Airline</button><button class="seg" data-pkco="mfr" aria-pressed="false">Plane maker</button><button class="seg" data-pkco="yard" aria-pressed="false">Shipyard</button><button class="seg" data-pkco="apt" aria-pressed="false">Airport</button><button class="seg" data-pkco="both" aria-pressed="false">Airline and plane maker</button></div><div class="sortbar" id="pkera"><span class="eyebrow">Start in</span><button class="seg" data-era="1860" aria-pressed="false">1860</button><button class="seg" data-era="1914" aria-pressed="false">1914</button><button class="seg" data-era="1920" aria-pressed="false">1920</button><button class="seg" data-era="1930" aria-pressed="false">1930</button><button class="seg" data-era="1940" aria-pressed="false">1940</button><button class="seg" data-era="1950" aria-pressed="false">1950</button><button class="seg" data-era="1970" aria-pressed="false">1970</button><button class="seg" data-era="0" aria-pressed="true">Today</button><button class="seg" data-era="-1" aria-pressed="false">Challenges</button></div><p class="hint" id="pkhint">You start with one small plane, two gates and $4M. You can fly anywhere later.</p><div class="pkgrid" id="pkgrid"></div></div></div>
 <div id="savebox" hidden><div class="pk"><div class="row"><h2>Save / load</h2><button class="btn ghost" id="saveclose">Close</button></div>
   <p class="hint" id="cloudline">Your game saves automatically in this browser.</p>
   <div class="row" style="justify-content:flex-start;gap:6px"><button class="btn ghost" id="cloudsave" hidden>Save to cloud now</button><button class="btn ghost" id="cloudload" hidden>Load cloud save</button></div>
@@ -5475,13 +5475,17 @@ function showPicker(){ choosing=true; if((pickEra===1914||pickEra===1860)&&pickC
   $("pkgrid").innerHTML=pickEra===-1?`<div class="pksec">Challenges</div>${list.map(card).join("")}`:(normal.length?`<div class="pksec">Start small</div>${normal.map(card).join("")}`:"")+(special.length?`<div class="pksec">${normal.length?"Special starts":"Scenario"}</div>${special.map(card).join("")}`:"");
   $("picker").hidden=false; coPickerUI(); }
 // the start screen follows what you run: a plane maker alone only needs a year, then Skyforge's own company list
-function coPickerUI(){ const mfr=pickCo==="mfr", ch=document.querySelector('#pkera [data-era="-1"]'); if(ch) ch.hidden=mfr||pickCo==="both"; { const b14=document.querySelector('#pkera [data-era="1914"]'); if(b14) b14.hidden=!mfr; const b60=document.querySelector('#pkera [data-era="1860"]'); if(b60) b60.hidden=!mfr; }
-  document.querySelectorAll("#pkco [data-pkco]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.pkco===pickCo));
+function coPickerUI(){ const mfr=pickCo==="mfr", yard=pickBiz==="yard", apt=pickBiz==="apt", ch=document.querySelector('#pkera [data-era="-1"]'); if(ch) ch.hidden=pickBiz!=="air";
+  document.querySelectorAll("#pkera [data-era]").forEach(b=>{ const y=+b.dataset.era; if(y===1860) b.hidden=!yard; else if(y===1914) b.hidden=!mfr; else if(y>0) b.hidden=apt&&!Object.keys(AT_SITES).some(c=>AT_SITES[c][0][0]<=y); });
+  document.querySelectorAll("#pkco [data-pkco]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.pkco===pickBiz));
   $("cobar").hidden=true; $("sfhost").hidden=true; $("athost").hidden=true; try{ SFAPI&&SFAPI.closePicker(); }catch(e){}
-  $("pktitle").textContent=mfr?(pickEra===1860?"When does your shipyard start?":"When does your plane maker start?"):"Where does your airline start?";
+  $("pktitle").textContent=apt?"Which airport do you run?":yard?"When does your shipyard start?":mfr?"When does your plane maker start?":"Where does your airline start?";
+  if(apt){ const y0=pickEra>0?pickEra:2026, L=Object.keys(AT_SITES).filter(c=>AP[c]&&AT_SITES[c][0][0]<=y0&&!(AT_WIN[c]&&!(y0>=AT_WIN[c][0]&&y0<AT_WIN[c][1]))).sort((a,b)=>interp(AT_SITES[a],y0)-interp(AT_SITES[b],y0));
+    $("pkhint").textContent=`You run one airport${y0<2026?` from ${y0}`:""}: set the fees, build runways, gates and terminals, and win airlines over. The airline world runs alongside, a year every 12 days. Smaller fields come first.`;
+    $("pkgrid").innerHTML=L.length?`<div class="pksec">Airports open for business${y0<2026?` in ${y0}`:""}</div>`+L.map(c=>`<button class="pkopt" data-pkapt="${c}"><b class="pkttl"><span>${esc(AP[c].city||c)}</span></b><span class="mono">${c} · since ${AT_SITES[c][0][0]}</span></button>`).join(""):`<p class="hint">No airport in the game can be run that early. Pick a later year.</p>`; return; }
   const yr=pickEra>0?pickEra:2026;
   if(mfr){ $("pkhint").textContent=pickEra===1860?"Real history from 1860, ships only: the yards that built the first ironclads, with the American Civil War a year away. Iron replaces wood, turrets replace broadsides, and aircraft do not exist until 1909. A year every 12 days.":pickEra===1914?"Real history from 1914: the aircraft makers and shipyards that existed then, and a war that wants everything they can build. The first airlines appear in 1919. The airline world runs alongside, a year every 12 days.":pickEra>0?`Real history from ${pickEra}: the manufacturers that existed then, their airliners in production, and the airlines buying them. The airline world runs alongside, a year every 12 days.`:"Today's manufacturers and airlines. The airline world runs alongside, a year every 12 days.";
-    $("pkgrid").innerHTML=`<div class="pksec">Your company</div><button class="pkopt" data-region="midwest"><b>${yr===1860?"Choose your shipyard":"Choose your plane maker"}</b><span class="mono">${yr===2026?"Today":yr}</span><p>${yr===1860?"Take over a real shipyard with the ironclads it was building in the 1860s, or found your own yard. Aircraft, airlines and airports come much later.":`Take over a real manufacturer with the airliners it was building in ${yr}, or found your own company from nothing. You can start or buy an airline later.`}</p></button>`; }
+    $("pkgrid").innerHTML=`<div class="pksec">Your company</div><button class="pkopt" data-region="midwest"><b>${yard?"Choose your shipyard":"Choose your plane maker"}</b><span class="mono">${yr===2026?"Today":yr}</span><p>${yr===1860?"Take over a real shipyard with the ironclads it was building in the 1860s, or found your own yard. Aircraft, airlines and airports come much later.":yard?`Take over a real shipyard from ${yr===2026?"today":yr}, or found your own yard. The list that opens shows every maker of the year: pick one that builds ships. You can add a shipping line, aircraft or an airline later.`:`Take over a real manufacturer with the airliners it was building in ${yr}, or found your own company from nothing. You can start or buy an airline later.`}</p></button>`; }
   else if(pickCo==="both") $("pkhint").textContent+=" After you pick where your airline starts, you choose your plane maker.";
 }
 // short cards for the start screen (the full story is in each region's desc)
@@ -5498,8 +5502,8 @@ const PICK={midwest:{title:"Midwest",blurb:"Flat land, lots of small towns, and 
   ny50:{title:"New York vs Pan Atlantic",tag:"Rivalry",blurb:"One war-surplus DC-3 against Pan Atlantic's worldwide network. Jets arrive in 1958."}};
 $("rvchip").addEventListener("click",e=>{ if(e.target.closest("button")){ mapRival=null; rivalMapChip(); panelDirty=true; } });
 $("pkera").addEventListener("click",e=>{ const b=e.target.closest("[data-era]"); if(!b) return; pickEra=+b.dataset.era; showPicker(); });
-$("pkgrid").addEventListener("click",e=>{ const b=e.target.closest("[data-region]"); if(!b) return; newGame(b.dataset.region); coAfterNew(); });
-$("pkco").addEventListener("click",e=>{ const b=e.target.closest("[data-pkco]"); if(!b) return; pickCo=b.dataset.pkco; if(pickCo!=="air"&&pickEra===-1) pickEra=0; showPicker(); });
+$("pkgrid").addEventListener("click",e=>{ const a=e.target.closest("[data-pkapt]"); if(a){ pickApt=a.dataset.pkapt; newGame("midwest"); coAfterNew(); return; } const b=e.target.closest("[data-region]"); if(!b) return; pickApt=null; newGame(b.dataset.region); coAfterNew(); });
+$("pkco").addEventListener("click",e=>{ const b=e.target.closest("[data-pkco]"); if(!b) return; pickBiz=b.dataset.pkco; pickCo=pickBiz==="yard"?"mfr":pickBiz==="apt"?"air":pickBiz; if(pickBiz!=="air"&&pickEra===-1) pickEra=0; if(pickBiz==="mfr"&&pickEra===1860) pickEra=1914; if(pickBiz==="apt"&&pickEra>0&&pickEra<1970) pickEra=1970; showPicker(); });
 // ---------- scenario: take over American Flagship in 2026 ----------
 // fleet as of early 2026 (mainline 1,022 + regional 572), mapped to the closest types in the game, with typical ages
 const AA_FLEET=[["a19n",132,19,"A319"],["a20c",48,24,"A320"],["a21c",218,11,"A321"],["a21n",84,4,"A321neo"],["a21x",2,0,"A321XLR"],["b738",303,14,"737-800"],["b38m",98,3,"737 MAX 8"],
@@ -12373,7 +12377,7 @@ function rmcOk(){if(RMC.S!==S||RMC.day!==S.day||RMC.me!==S.me||RMC.y0!==S.y0){RM
     customers:()=>AIRLINES.filter(a=>a.code!=="YOU").map(a=>a.n),
     startCash:me=>{ if(!me) return 600; const ms=HIST.filter(h=>h.mf===me&&h.eis<=pkEra&&pkEra<=h.end); return 400+ms.length*300; } };
 }
-let SFAPI=null, VIEW="air", pickCo="air", SFPEND=null, SHIPV=false;
+let SFAPI=null, VIEW="air", pickCo="air", pickBiz="air", pickApt=null, SFPEND=null, SHIPV=false;
 function coCur(){ return VIEW==="mfr"&&SHIPV?"ship":VIEW; }
 function coOf(){ if(!S.co) S.co={air:true,mfr:false}; return S.co; }
 function sfYearF(){ const A=anchor(); return A.year+(S.t/24+1-A.day)/DPY(); }
@@ -12521,10 +12525,12 @@ function coCmd(c,b){
 function coClockChanged(){ try{ if(VIEW==="mfr"&&SFAPI) SFAPI.stats(); else if(/^apt:/.test(VIEW)&&ATAPI) ATAPI.hud(); }catch(e){} cobarRender(); }
 // Alt+1..9: jump between companies from anywhere
 window.addEventListener("keydown",e=>{ if(!e.altKey||e.ctrlKey||e.metaKey||!/^Digit[1-9]$/.test(e.code)||choosing) return; const L=coList(), x=L[+e.code.slice(5)-1]; if(!x) return; e.preventDefault(); setView(x.v); });
-function coAfterNew(){ const co=S.co={air:pickCo!=="mfr",mfr:pickCo!=="air"}; S.apts={};
+function coAfterNew(){ const aptOnly=pickBiz==="apt"&&!!pickApt, co=S.co={air:!aptOnly&&pickCo!=="mfr",mfr:!aptOnly&&pickCo!=="air"}; S.apts={};
   if(!co.air){ S.dormant={cash:S.cash,planes:S.planes,routes:S.routes}; S.planes=[]; S.routes=[]; S.cash=0; FC=famCounts(); }
   if(co.mfr){ sfBoot(null); SFPEND=null; S.sf=SFAPI.S; setView(co.air?"air":"mfr"); if(!co.air||pickCo==="both"){ setView("mfr"); SFAPI.openPicker(Math.floor(sfYearF())); } }
-  else { delete S.sf; S.sfTypes={}; sfApply({}); setView("air"); }
+  else { delete S.sf; S.sfTypes={}; sfApply({}); if(aptOnly){ let ok=false; try{ ok=atAcquire(pickApt); }catch(e){ console.error(e); }
+      if(ok){ $("picker").hidden=true; choosing=false; setView("apt:"+pickApt); } else { toast("That airport can't be run from this year. Pick another."); showPicker(); return; } }
+    else setView("air"); }
   save(true); }
 // an airline sold before sold airlines kept flying: rebuild it from the airlines it had absorbed
 function soldFix(){ if(!S||S.soldFixV) return; S.soldFixV=1; let nm=null; for(const N of (S.news||[])){ const m=/^(.+?) is sold for .+?, with its planes, routes and debt/.exec(N.m||""); if(m){ nm=m[1]; break; } }
