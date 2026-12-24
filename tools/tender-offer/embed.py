@@ -21,7 +21,7 @@ C(':root{',':host{')
 C('html,body{margin:0;height:100%;','.tobody{margin:0;height:100%;')
 C('body{overscroll-behavior:none}','.tobody{overscroll-behavior:none}')
 css=css.replace('100dvh','var(--toh,100dvh)')
-css+='\n:host{display:block}.tobody{position:relative;height:var(--toh,100dvh);overflow:hidden;transform:translateZ(0)}#speed,#mnew,#mimp{display:none!important}.toclosed{display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:var(--label);font-family:var(--mono)}.toclosed b{color:var(--amber);font-size:18px;display:block;margin-bottom:8px}'
+css+='\n:host{display:block}.tobody{position:relative;height:var(--toh,100dvh);overflow:hidden;transform:translateZ(0)}#speed,#mnew,#mimp,#mexp{display:none!important}.toclosed{display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:var(--label);font-family:var(--mono)}.toclosed b{color:var(--amber);font-size:18px;display:block;margin-bottom:8px}'
 # ---- ui: one save per Jetstream game, no new-game dialog, the host owns the clock, and nothing is drawn while the screen is hidden
 U('new Worker(URL.createObjectURL(new Blob([__WORKER_SRC__],{type:"text/javascript"})),{type:"module"})','new Worker(URL.createObjectURL(new Blob([__WORKER_SRC__],{type:"text/javascript"})))')
 U('Dt("auto",e.state)','Dt(TOOPT.key,e.state)'); U('await It("auto")','await It(TOOPT.key)',2); U('await Dt("auto",o)','await Dt(TOOPT.key,o)')
@@ -34,6 +34,8 @@ function TO_DOC(root,wrap){ const D=document; return { querySelector:s=>root.que
   body:{append:(...n)=>wrap.append(...n)}, addEventListener:(ev,fn,o)=>root.addEventListener(ev,fn,o), get activeElement(){ return root.activeElement; } }; }
 function TO_BOOT(TOROOT,TOWRAP,TOOPT){ const document=TO_DOC(TOROOT,TOWRAP), __WORKER_SRC__=TO_PARTS.worker;
 %s
+  function TOEXT(v){ const L=(v.player&&v.player.ext)||[]; if(!L.length) return ""; return `<h2>Your companies</h2><div class="panel">${L.map(x=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${h(String(x.n))}</b><div class="note">${h(String(x.kind||""))}${x.debt>0?` · debt ${r(x.debt)}`:""}${x.cash!=null?` · cash ${r(x.cash)}`:""}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="num">${r(x.v)}</span><button class="btn" data-ext="${h(String(x.k))}">OPEN</button></div></div>`).join("")}<div class="note" style="margin-top:6px">Companies you own outright and run yourself. Their worth counts in your net worth. Open one to step inside it.</div></div>`; }
+  TOROOT.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-ext]"); if(b&&TOOPT.open) TOOPT.open(b.dataset.ext); });
   return { post:z, view:()=>m.view, redraw(){ if(m.view){ try{ ve(m.view); rt(m.view,!0); }catch(e){ console.error(e); } } }, stop(){ try{ Bt.terminate(); }catch(e){} } }; }
 ''' % (json.dumps(css), json.dumps(w).replace('</','<\\/'), ui.replace('</','<\\/'))
 open('/home/claude/to/out/to_embed.js','w').write(out)

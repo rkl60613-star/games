@@ -114,6 +114,12 @@ W(':"January 2, 1871. The railroads',':s.startYear!==1871?`January 2, ${s.startY
 W('case"new":H=nr(','case"new":Y0=e.y0||0,H=nr(')
 W('case"speed":Yt=e.daysPerSec;break;','case"speed":Yt=e.daysPerSec;break;case"until":TG=e.day;break;case"vis":VS=!!e.on,VS&&Be();break;')
 W('const vo=100;setInterval(()=>{if(!H||Yt<=0||H.gameOver)return;','let Y0=0,TG=-1,VS=!0,LV=0;const vo=100;setInterval(()=>{if(!H||H.gameOver)return;if(TG>=0){if(H.day>=TG)return;const e=performance.now();while(H.day<TG&&!H.gameOver&&performance.now()-e<45)ur(H);(VS||H.day-LV>=21||H.day>=TG)&&(LV=H.day,Be());H.day-ht>=21&&(ht=H.day,nt());return}if(Yt<=0)return;')
+# ---- one wallet with the host game: the player's cash follows the host's running total (H.ext.sum), and the host's companies count in net worth (H.ext.items)
+W('const d=e.cash-e.marginDebt+o-n+s+i+r;return{longValue:o,shortValue:n,privateValue:s,bondValue:i,optionValue:r,netWorth:d}','const X=e.id==="player"&&t.ext?t.ext.items.reduce((a,b)=>a+(+b.v||0),0):0,d=e.cash-e.marginDebt+o-n+s+i+r+X;return{longValue:o,shortValue:n,privateValue:s,bondValue:i,optionValue:r,extValue:X,netWorth:d}')
+W('player:{cash:e.cash,marginDebt:e.marginDebt,netWorth:o.netWorth,','player:{cash:e.cash,marginDebt:e.marginDebt,ext:t.ext?t.ext.items:[],extSum:t.ext?t.ext.sum:0,extGen:t.ext?t.ext.gen||0:0,extValue:o.extValue||0,netWorth:o.netWorth,')
+W('case"new":Y0=e.y0||0,H=nr(e.seed,e.difficulty,e.scenario??"today"),','case"new":Y0=e.y0||0,H=nr(e.seed,e.difficulty,e.scenario??"today"),e.cash0!=null&&(D(H).cash=Math.max(0,e.cash0),H.ext={sum:e.sum0||0,items:e.items||[],gen:e.gen||0},H.stats.startNetWorth=Math.max(.01,ve(H,D(H)).netWorth),H.nwHistory=[H.stats.startNetWorth]),')
+W('case"until":TG=e.day;break;','case"until":TG=e.day;break;case"ext":if(H){const E=H.ext||(H.ext={sum:0,items:[]}),P=D(H);e.gen&&(E.gen=e.gen);if(e.set!=null)P.cash=Math.max(0,e.set),E.sum=e.sum||0;else if(e.sum!=null){const d=e.sum-E.sum;d&&x(P,d),E.sum=e.sum}e.items&&(E.items=e.items),e.rebase&&(H.stats.startNetWorth=Math.max(.01,ve(H,D(H)).netWorth),H.nwHistory=[H.stats.startNetWorth]),(VS||e.now)&&Be()}break;')
+U('<h2>Net worth</h2><canvas class="chart" id="nwchart"></canvas>','${typeof TOEXT==="function"?TOEXT(t):""}<h2>Net worth</h2><canvas class="chart" id="nwchart"></canvas>')
 import sys
 w=w.replace('__UB0__',sys.argv[1] if len(sys.argv)>1 else '.018')
 open('/home/claude/to/out/worker.js','w').write(w)
