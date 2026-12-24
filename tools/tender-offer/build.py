@@ -133,12 +133,15 @@ W('function ir(t){','function ir(t){if(t.macro&&t.macro.sectorFactor)for(const m
 W('function un(t,e,o){','function un(t,e,o){if(e.xk)return{quarter:e.quarters[e.quarters.length-1]||null,surprise:0,raised:0,bankrupt:!1,breach:!1,lendersTookKeys:!1};')
 W('d=>d.listed&&!d.controller&&!t.pending.some(a=>a.companyId===d.id)','d=>d.listed&&!d.xk&&!d.controller&&!t.pending.some(a=>a.companyId===d.id)')
 W('function fo(t,e){','function fo(t,e){if(XS[e])return["Co"];')
+W('const X=e.id==="player"&&t.ext?t.ext.items.reduce((a,b)=>a+(+b.v||0),0):0','const X=e.id==="player"&&t.ext?t.ext.items.reduce((a,b)=>a+(XR(t,b.xk)?0:+b.v||0),0):0')
+W('ext:t.ext?t.ext.items:[],','ext:t.ext?t.ext.items.map(b=>({...b,rep:XR(t,b.xk)})):[],xown:XV(t,e),')
+W('function pi(t,e,o){if(!o.lbo||o.lbo.owner!==e.id)return g("Not your portfolio company");','function pi(t,e,o){if(!o.lbo||o.lbo.owner!==e.id)return g("Not your portfolio company");if(o.xlast)return g("This is the only company you run. Buy or start another one first, then you can sell it");')
+W('if(o.lbo){const s=_(o)/Math.max(1,o.ltm.ebitda);if(o.ltm.ebitda<=0||s>o.lbo.covenant-.5)return g(`Lenders block payouts','if(o.lbo&&!o.xown){const s=_(o)/Math.max(1,o.ltm.ebitda);if(o.ltm.ebitda<=0||s>o.lbo.covenant-.5)return g(`Lenders block payouts')
+W('H.nwHistory=[H.stats.startNetWorth]),ht=0','H.nwHistory=[H.stats.startNetWorth],H.settings={...H.settings??{},dilemmas:!1}),ht=0')
 W('self.onmessage=t=>{',open('/home/claude/to/xfn.js').read().replace('\n','')+'self.onmessage=t=>{')
 W('case"until":TG=e.day;break;','case"until":TG=e.day;break;case"xco":H&&(XF(H,e.list||[]),(VS||e.now)&&Be());break;')
-# ---- real company names for the engine's own sectors (names.py): the newest names that fit the year are used first
-import importlib.util as _iu
-_sp=_iu.spec_from_file_location('names','/home/claude/to/names.py'); _nm=_iu.module_from_spec(_sp); _sp.loader.exec_module(_nm)
-W('function or(t,e){const o=new Set(t.companies.map(n=>n.name));','const RN='+json.dumps(_nm.RN)+',RNC={},RNL=e=>RNC[e]||(RNC[e]=(RN[e]||"").split(";").filter(Boolean).map(s=>{const p=s.split("|");return[p[0],+p[1],p[2]?+p[2]:0]}));function or(t,e){const o=new Set(t.companies.map(n=>n.name));{const y=dt(t.day),L=RNL(e).filter(a=>a[1]<=y&&(!a[2]||a[2]>y)&&!o.has(a[0]));if(L.length){L.sort((a,b)=>b[1]-a[1]);return $(t,L.slice(0,8))[0]}}')
+# (real company names were tried for the engine's own sectors and taken out: those sectors keep invented names. Real companies come only from
+#  businesses the host game builds out. to/names.py keeps the lists, and its railroad list is for the railway game.)
 import sys
 w=w.replace('__UB0__',sys.argv[1] if len(sys.argv)>1 else '.018')
 open('/home/claude/to/out/worker.js','w').write(w)
