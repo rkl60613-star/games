@@ -26,7 +26,7 @@ css+='\n:host{display:block}.tobody{position:relative;height:var(--toh,100dvh);o
 U('new Worker(URL.createObjectURL(new Blob([__WORKER_SRC__],{type:"text/javascript"})),{type:"module"})','new Worker(URL.createObjectURL(new Blob([__WORKER_SRC__],{type:"text/javascript"})))')
 U('Dt("auto",e.state)','Dt(TOOPT.key,e.state)'); U('await It("auto")','await It(TOOPT.key)',2); U('await Dt("auto",o)','await Dt(TOOPT.key,o)')
 U('t?(z({t:"load",state:t}),C(`Welcome back. Resumed at day ${t.day}. Press a speed to play`,!0)):Ut(!0)','t&&TOOPT.accept(t)?z({t:"load",state:t}):TOOPT.fresh(z),TOOPT.ready&&TOOPT.ready()')
-U('case"save":Dt(TOOPT.key,e.state).catch(()=>{});break;','case"save":Dt(TOOPT.key,e.state).catch(()=>{});break;case"snap":try{TOOPT.onSnap&&TOOPT.onSnap(e.js,e.day)}catch(s){}break;')
+U('case"save":Dt(TOOPT.key,e.state).catch(()=>{});break;','case"save":Dt(TOOPT.key,e.state).catch(()=>{});break;case"snap":try{TOOPT.onSnap&&TOOPT.onSnap(e.js,e.day,e.f)}catch(s){}break;')
 U('t&&TOOPT.accept(t)?z({t:"load",state:t}):TOOPT.fresh(z),TOOPT.ready&&TOOPT.ready()','TOOPT.pick&&(t=TOOPT.pick(t)),t&&TOOPT.accept(t)?z({t:"load",state:t}):TOOPT.fresh(z),TOOPT.ready&&TOOPT.ready()')
 U('m.onView=t=>{ve(t),t.dilemma&&t.dilemma.id!==dt&&Yt(t),ht||(ht=requestAnimationFrame(()=>{ht=0,rt(t)}))};','m.onView=t=>{try{TOOPT.onView&&TOOPT.onView(t)}catch(e){}if(!TOOPT.visible())return;ve(t),t.dilemma&&t.dilemma.id!==dt&&Yt(t),ht||(ht=requestAnimationFrame(()=>{ht=0,rt(t)}))};')
 U('window.addEventListener("resize",()=>{m.view&&rt(m.view,!0)});','window.addEventListener("resize",()=>{TOOPT.visible()&&m.view&&rt(m.view,!0)});')
