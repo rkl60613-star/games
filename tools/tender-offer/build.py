@@ -120,6 +120,25 @@ W('player:{cash:e.cash,marginDebt:e.marginDebt,netWorth:o.netWorth,','player:{ca
 W('case"new":Y0=e.y0||0,H=nr(e.seed,e.difficulty,e.scenario??"today"),','case"new":Y0=e.y0||0,H=nr(e.seed,e.difficulty,e.scenario??"today"),e.cash0!=null&&(D(H).cash=Math.max(0,e.cash0),H.ext={sum:e.sum0||0,items:e.items||[],gen:e.gen||0},H.stats.startNetWorth=Math.max(.01,ve(H,D(H)).netWorth),H.nwHistory=[H.stats.startNetWorth]),')
 W('case"until":TG=e.day;break;','case"until":TG=e.day;break;case"ext":if(H){const E=H.ext||(H.ext={sum:0,items:[]}),P=D(H);e.gen&&(E.gen=e.gen);if(e.set!=null)P.cash=Math.max(0,e.set),E.sum=e.sum||0;else if(e.sum!=null){const d=e.sum-E.sum;d&&x(P,d),E.sum=e.sum}e.items&&(E.items=e.items),e.rebase&&(H.stats.startNetWorth=Math.max(.01,ve(H,D(H)).netWorth),H.nwHistory=[H.stats.startNetWorth]),(VS||e.now)&&Be()}break;')
 U('<h2>Net worth</h2><canvas class="chart" id="nwchart"></canvas>','${typeof TOEXT==="function"?TOEXT(t):""}<h2>Net worth</h2><canvas class="chart" id="nwchart"></canvas>')
+# ---- sectors that the host game fills with its own companies (airlines, shipbuilders, shipping lines, airports), and companies fed by the host ("xk" = host key). Engine code in xfn.js
+XSEC='{id:"AIR",name:"Airlines",margin:.14,growth:.05,cyclicality:1.6,multiple:6.5,leverage:3,ppe:.9,da:.07,wc:.02,vol:.022,beta:1.4,lboMaxLev:4.5,metric:"EV/EBITDA",payout:.1},{id:"SHB",name:"Shipbuilding",margin:.1,growth:.03,cyclicality:1.2,multiple:8,leverage:1.5,ppe:.5,da:.035,wc:.15,vol:.016,beta:1,lboMaxLev:4.5,metric:"EV/EBITDA",payout:.25},{id:"SHP",name:"Shipping",margin:.3,growth:.03,cyclicality:1.8,multiple:6,leverage:3,ppe:1.6,da:.05,wc:.03,vol:.024,beta:1.3,lboMaxLev:4,metric:"EV/EBITDA",payout:.3},{id:"APT",name:"Airports",margin:.5,growth:.04,cyclicality:.7,multiple:14,leverage:4,ppe:2.5,da:.04,wc:.02,vol:.01,beta:.7,lboMaxLev:7,metric:"EV/EBITDA",payout:.5}'
+W('payout:.35}],G=Object.fromEntries(ee.map(t=>[t.id,t]))','payout:.35},'+XSEC+'],XS={AIR:"IND",SHB:"IND",SHP:"MID",APT:"UTL"},G=Object.fromEntries(ee.map(t=>[t.id,t]))')
+mm=re.search(r'\{id:"RTL",name:"Retail"[^\]]*?\}\],U=Object\.fromEntries\(Pt\.map',ui); assert mm
+ui=ui.replace(mm.group(0), mm.group(0).replace('}],U=Object','},'+XSEC+'],U=Object'))
+W('m.id==="REI"||m.id==="IND"||m.id==="SFT"?18:15','XS[m.id]?0:m.id==="REI"||m.id==="IND"||m.id==="SFT"?18:15')
+W('o=Object.fromEntries(ee.map(n=>[n.id,.6]));','o=Object.fromEntries(ee.map(n=>[n.id,XS[n.id]?0:.6]));')
+W('let c=$(t,ee).id;','let c=$(t,ee.filter(p=>!XS[p.id])).id;')
+W('const U=Jo(n);','const U={...Jo(n)};for(const y of ee)U[y.id]??=U[XS[y.id]||"IND"];')
+W('function ir(t){','function ir(t){if(t.macro&&t.macro.sectorFactor)for(const m of ee)t.macro.sectorFactor[m.id]??=0;')
+W('function un(t,e,o){','function un(t,e,o){if(e.xk)return{quarter:e.quarters[e.quarters.length-1]||null,surprise:0,raised:0,bankrupt:!1,breach:!1,lendersTookKeys:!1};')
+W('d=>d.listed&&!d.controller&&!t.pending.some(a=>a.companyId===d.id)','d=>d.listed&&!d.xk&&!d.controller&&!t.pending.some(a=>a.companyId===d.id)')
+W('function fo(t,e){','function fo(t,e){if(XS[e])return["Co"];')
+W('self.onmessage=t=>{',open('/home/claude/to/xfn.js').read().replace('\n','')+'self.onmessage=t=>{')
+W('case"until":TG=e.day;break;','case"until":TG=e.day;break;case"xco":H&&(XF(H,e.list||[]),(VS||e.now)&&Be());break;')
+# ---- real company names for the engine's own sectors (names.py): the newest names that fit the year are used first
+import importlib.util as _iu
+_sp=_iu.spec_from_file_location('names','/home/claude/to/names.py'); _nm=_iu.module_from_spec(_sp); _sp.loader.exec_module(_nm)
+W('function or(t,e){const o=new Set(t.companies.map(n=>n.name));','const RN='+json.dumps(_nm.RN)+',RNC={},RNL=e=>RNC[e]||(RNC[e]=(RN[e]||"").split(";").filter(Boolean).map(s=>{const p=s.split("|");return[p[0],+p[1],p[2]?+p[2]:0]}));function or(t,e){const o=new Set(t.companies.map(n=>n.name));{const y=dt(t.day),L=RNL(e).filter(a=>a[1]<=y&&(!a[2]||a[2]>y)&&!o.has(a[0]));if(L.length){L.sort((a,b)=>b[1]-a[1]);return $(t,L.slice(0,8))[0]}}')
 import sys
 w=w.replace('__UB0__',sys.argv[1] if len(sys.argv)>1 else '.018')
 open('/home/claude/to/out/worker.js','w').write(w)
