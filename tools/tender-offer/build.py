@@ -1,0 +1,115 @@
+# Rebuilds Tender Offer's single file with a start in 1871. The original TypeScript is not in this workspace, so this patches the built bundle:
+# src/index.orig.html (artifact 4a408c52, version 1797064420-d4e0) -> out/index.html.   Run: python3 -I build_data.py && python3 -I build.py
+import json, re
+src=open('/home/claude/to/src/index.orig.html').read()
+i=src.find('<script type="module">')+len('<script type="module">'); j=src.rfind('</script>'); js=src[i:j]
+m=re.search(r'const __WORKER_SRC__\s*=\s*',js); a=m.end(); w,end=json.JSONDecoder().raw_decode(js[a:]); ui=js[a+end:]
+P=json.load(open('/home/claude/to/out/pre1980.json')); TB=P['tables']
+def W(x,y,n=1):
+    global w
+    assert w.count(x)==n,(w.count(x),x[:70]); w=w.replace(x,y)
+def U(x,y,n=1):
+    global ui
+    assert ui.count(x)==n,(ui.count(x),x[:70]); ui=ui.replace(x,y)
+# ---- tables: 1,308 months in front of each (1871-01 to 1979-12)
+for k in ['rt','Nt','xo','$o','Mo','To','So','Fo','Co','Eo','so']:
+    mm=re.search(r'([,; ])'+re.escape(k)+r'=\[',w); assert mm and len(re.findall(r'[,; ]'+re.escape(k)+r'=\[',w))==1,k
+    w=w[:mm.end()]+','.join(TB[k])+','+w[mm.end():]
+W('Io="','Io="'+TB['Io'])
+EV=[("1873-09-18","Jay Cooke & Company, the banker to the Northern Pacific, shuts its doors. The Panic of 1873 begins",-5),
+("1873-09-20","The New York Stock Exchange closes for ten days to stop the selling",0),
+("1877-07-16","The Great Railroad Strike spreads from West Virginia across the country",-2),
+("1879-01-02","Specie payments resume: a greenback is worth its face in gold again",1),
+("1884-05-14","Grant & Ward and the Marine National Bank fail. The Panic of 1884",-4),
+("1890-11-15","Barings nearly fails in London. New York sells what London must raise cash on",-3),
+("1893-05-05","National Cordage collapses days after raising its dividend. The Panic of 1893",-6),
+("1895-02-08","J. P. Morgan's syndicate sells gold bonds to refill the Treasury's reserve",2),
+("1896-05-26","Charles Dow publishes the first Dow Jones Industrial Average: twelve stocks",0),
+("1898-02-15","The battleship Maine blows up in Havana harbor",-2),
+("1901-05-09","The Northern Pacific corner: shorts are squeezed to $1,000 a share and everything else is dumped to pay",-6),
+("1901-09-06","President McKinley is shot in Buffalo",-3),
+("1906-04-18","An earthquake and fire destroy much of San Francisco. Insurers sell securities to pay claims",-2),
+("1907-03-14","The 'silent panic': the Dow loses more than 8% in a day",-8.3),
+("1907-10-22","A run closes the Knickerbocker Trust. The Panic of 1907 is on",-3),
+("1907-10-24","J. P. Morgan raises a money pool in minutes to keep the Stock Exchange open",2),
+("1913-12-23","President Wilson signs the Federal Reserve Act. The country has a central bank again",0),
+("1914-07-30","Europe mobilizes for war. Foreign holders dump American securities",-6.9),
+("1914-07-31","The New York Stock Exchange shuts. It will stay closed for more than four months",0),
+("1915-05-07","A German submarine sinks the Lusitania",-4.5),
+("1917-02-01","Germany declares unrestricted submarine warfare",-7.2),
+("1917-04-06","The United States declares war on Germany",0),
+("1918-11-11","Armistice: the war in Europe is over",0),
+("1920-09-16","A bomb goes off outside J. P. Morgan's offices on Wall Street",-1),
+("1929-10-24","Black Thursday: a record 12.9 million shares trade before the bankers step in to steady prices",-2.1),
+("1929-10-28","Black Monday: the Dow falls nearly 13% in a day",-12.8),
+("1929-10-29","Black Tuesday: 16 million shares change hands and the Dow falls almost 12% more",-11.7),
+("1929-10-30","A violent rally: the Dow jumps more than 12%",12.3),
+("1929-11-06","The selling resumes: the Dow loses almost 10%",-9.9),
+("1930-06-16","Congress finishes the Smoot-Hawley tariff. The market falls nearly 8%",-7.9),
+("1931-10-06","Hoover's plan to shore up the banks sets off the biggest one-day rally on record",14.9),
+("1932-07-08","The Dow closes at 41.22, down 89% from its 1929 peak",0),
+("1933-03-06","Roosevelt declares a bank holiday. The exchanges are closed",0),
+("1933-03-15","The banks and the exchange reopen: the Dow soars more than 15%",15.3),
+("1933-04-19","The United States goes off the gold standard",6),
+("1934-06-06","The Securities Exchange Act creates the SEC",0),
+("1937-10-18","The recession of 1937 turns into a rout: the Dow drops almost 8%",-7.8),
+("1939-09-05","War in Europe. Traders bet on war orders and the Dow jumps 7%",7.3),
+("1940-05-14","Germany breaks through in France. The Dow falls almost 7%",-6.8),
+("1941-12-08","The day after Pearl Harbor",-3.5),
+("1945-08-15","Japan surrenders. The war is over",0),
+("1946-09-03","The postwar boom stumbles: the Dow drops more than 5%",-5.6),
+("1950-06-26","North Korea invades the South",-4.7),
+("1955-09-26","President Eisenhower has had a heart attack. The Dow falls 6.5%",-6.5),
+("1962-05-28","The Kennedy slide: the worst day since 1929",-5.7),
+("1962-05-29","Buyers rush back in",4.7),
+("1963-11-22","President Kennedy is shot in Dallas. The exchange closes early",-2.9),
+("1963-11-26","Markets reopen after the funeral with a record rally",4.5),
+("1970-05-27","After an 18-month slide, the Dow jumps 5% in a day",5.1),
+("1971-08-16","Nixon closes the gold window and freezes wages and prices. Stocks surge",3.9),
+("1973-10-17","Arab oil producers cut output and embargo the United States",0),
+("1974-12-06","The Dow closes at 577.60, down 45% in under two years",0),
+("1975-05-01","May Day: fixed brokerage commissions are abolished",0),
+("1978-11-01","Carter's dollar rescue package",4.5),
+("1979-10-08","Volcker's Saturday night special: the Fed will target the money supply and let rates go where they go",-1)]
+W('at=[{d:"1980-01-21"','at=['+''.join('{d:%s,text:%s%s},'%(json.dumps(d),json.dumps(t),(',shock:%s'%s) if s else '') for d,t,s in EV)+'{d:"1980-01-21"')
+# ---- engine: the tables now start in 1871; a game can start in 1871 or 1980
+CT='e<1909?0:e<1916?.01:e<1917?.02:e<1918?.06:e<1919?.12:e<1922?.1:e<1925?.125:e<1926?.13:e<1928?.135:e<1929?.12:e<1930?.11:e<1932?.12:e<1936?.1375:e<1938?.15:e<1940?.19:e<1941?.24:e<1942?.31:e<1946?.4:e<1950?.38:e<1951?.42:e<1952?.5075:e<1964?.52:e<1965?.5:e<1968?.48:e<1970?.528:e<1971?.492:e<1979?.48:.46'
+ERA='{IND:[[1900,"Iron Works & Machinery"]],AER:[[1915,"Locomotives & Carriages"],[1946,"Aircraft & Motors"]],EP:[[1960,"Oil Producers"]],MID:[[1950,"Railroads"]],UTL:[[1890,"Gas Light & Water"],[1935,"Electric Light & Traction"]],REI:[[1960,"Land & Building Trusts"]],PHM:[[1940,"Patent Medicines & Drugs"],[1980,"Pharmaceuticals"]],SFT:[[1900,"Telegraph & Telephone"],[1960,"Business Machines"],[1980,"Computers & Electronics"]],SVC:[[1930,"Express & Forwarding"]],STP:[[1930,"Packers, Sugar & Tobacco"]],RTL:[[1930,"Dry Goods & Mail Order"]]}'
+ESUF='{MID:[[1950,["Railroad","Railway","& Western Railroad","Central Railroad","Pacific Railway"]]],SFT:[[1900,["Telegraph","Telephone","Cable Co"]],[1960,["Business Machines","Instruments","Radio","Electric"]],[1980,["Computer","Data Systems","Electronics","Instruments"]]],AER:[[1915,["Locomotive Works","Car & Foundry","Carriage Co"]],[1946,["Aircraft","Motors","Aero"]]],REI:[[1960,["Land Co","Realty","Building Trust","Estates"]]],PHM:[[1940,["Drug Co","Chemical & Drug","Remedies","Laboratories"]],[1980,["Pharmaceuticals","Laboratories","Drug Co"]]],UTL:[[1890,["Gas Light","Water Works","Gas & Coke"]],[1935,["Electric Light","Traction","Power & Light","Gas & Electric"]]],SVC:[[1930,["Express","Forwarding Co","Warehouse Co","Trading Co"]]],RTL:[[1930,["Dry Goods","Mercantile","Mail Order","Stores"]]],STP:[[1930,["Packing","Sugar Refining","Tobacco","Flour Mills","Biscuit"]]],IND:[[1900,["Iron Works","Machine Works","Steel","Foundry"]]],EP:[[1960,["Oil","Petroleum","Oil & Refining"]]]}'
+W('const Ne=1980,Bt=(2027-Ne)*252,',
+  'const Ne=1871,UB0=__UB0__,HY={y1871:1871,y1980:1980},Bt=t=>(2027-(t.startYear??1980))*252,ML0=t=>t.startYear===1980?107.94:z(so,(t.startYear-Ne)*12),'
+  'UB=t=>{const y=dt(t.day);return y>=1980?uo.base:y<1946?UB0:UB0+(uo.base-UB0)*(y-1946)/34},SK=t=>{if(!j(t))return 1;const y=dt(t.day);return y>=1980?1:Math.exp(Math.log(.15)*(1980-y)/109)},CT=e=>'+CT+',ERA='+ERA+',ESUF='+ESUF+','
+  'SN=(t,e)=>{if(j(t)){const y=dt(t.day);for(const[a,n]of ERA[e]||[])if(y<a)return n}return G[e].name},R71={IND:18,AER:5,CHM:6,CU:10,AU:10,EP:6,MID:30,UTL:8,REI:6,PHM:5,SFT:5,SVC:8,STP:14,RTL:10},')
+W('t.day>=Bt||','t.day>=Bt(t)||'); W('(Bt-t.day)/(3*252)','(Bt(t)-t.day)/(3*252)'); W('historyEnds:j(t)?Bt-t.day:0','historyEnds:j(t)?Bt(t)-t.day:0')
+W('r=o==="y1980";en(r?Ne:2027)','r=!!HY[o];en(r?HY[o]:2027)'); W('startYear:r?Ne:2027','startYear:r?HY[o]:2027')
+W('anchor:{oil:19,gold:230,copper:1550}','anchor:t.startYear===1980?{oil:19,gold:230,copper:1550}:{oil:z(So,e),gold:z(Fo,e),copper:z(Co,e)}')
+W('Math.log(z(so,n)/z(so,0))-Math.log(o.marketLevel/107.94)','Math.log(z(so,n)/z(so,(t.startYear-Ne)*12))-Math.log(o.marketLevel/ML0(t))')
+W('const u=r?107.94:6e3','const u=r?ML0(s):6e3')
+# the growth drag was tuned on 1980-2026; the faster-growing economy before 1946 gets less of it, easing in to the modern value by 1980
+W('a-=uo.base+uo.size*c','a-=UB(t)+uo.size*c')
+W('return o<198107?.28:','return o<191301?0:o<191601?.07:o<191701?.15:o<191801?.67:o<191901?.77:o<192201?.73:o<193401?.125:o<193601?.177:o<193801?.225:o<194201?.15:o<195201?.25:o<195401?.26:o<196801?.25:o<196901?.269:o<197001?.275:o<197101?.322:o<197201?.343:o<197601?.365:o<197901?.39875:o<198107?.28:')
+W('return(e<1987?.36:','return(e<1980?CT(e)*.78:e<1987?.36:')
+W('return e<1990?Object.assign(o,{IND:1,','return e<1930?Object.assign(o,{MID:2.2,IND:1.2,CU:1,AU:.9,EP:1,STP:1,RTL:.8,UTL:e<1885?.4:1.1,SFT:.5,SVC:.8}):e<1960?Object.assign(o,{IND:1.3,AER:e<1915?.5:1.2,CHM:1.2,EP:1.2,UTL:1,SFT:.7,PHM:.9,RTL:1,STP:1}):e<1990?Object.assign(o,{IND:1,')
+W('function fo(t,e){const o=wo(e);','function fo(t,e){if(j(t)){const y=dt(t.day);for(const[a,l]of ESUF[e]||[])if(y<a)return l}const o=wo(e);')
+W('return{id:l.id,name:l.name,month:','return{id:l.id,name:SN(t,l.id),month:'); W('sector:G[a.sector].name','sector:SN(t,a.sector)')
+W('q=(t,e)=>e*(t.priceLevel??1)','q=(t,e)=>e*(t.priceLevel??1)*SK(t)')
+W('i=t.priceLevel??1,r=M(Math.exp(Math.log(2200*i)','i=(t.priceLevel??1)*SK(t),r=M(Math.exp(Math.log(2200*i)')
+W('d=s.priceLevel??1,a=r?yo(et[e]*d)','d=(s.priceLevel??1)*SK(s),a=r?yo(et[e]*d)')
+W('const b=r?Ri[m.id]:','const b=r?(s.startYear<1980?R71:Ri)[m.id]:')
+mm=re.search(r'h\(s,"January 2, 1980\.[^"]*","macro"\)',w); assert mm
+w=w.replace(mm.group(0),'h(s,s.startYear===1980?'+mm.group(0)[4:-9]+':"January 2, 1871. The railroads are pushing west on borrowed money, a dollar is a greenback that will not be redeemed in gold for eight more years, and there is no central bank: when money gets tight in New York it gets very tight. Amounts are in 1871 dollars","macro")')
+W('y1980:{name:"1980: real history"','y1871:{name:"1871: real history",blurb:"Start on Jan 2, 1871 in the railroad boom. Panics, wars, the Crash and the Depression arrive on schedule, then everything from 1980 on.",macro:{},regime:"expansion",sentiment:1},y1980:{name:"1980: real history"')
+W('Math.abs(T-y)>=.2&&h(t,T>y?`The Fed tightens: fed funds up to ${T.toFixed(2)}%`:`The Fed eases: fed funds down to ${T.toFixed(2)}%`,"macro")',
+  '(Y=>Math.abs(T-y)>=(Y<1955?1:.2)&&h(t,Y<1914?(T>y?`Money tightens in New York: short rates up to ${T.toFixed(2)}%`:`Money eases in New York: short rates down to ${T.toFixed(2)}%`):Y<1955?(T>y?`Short rates rise to ${T.toFixed(2)}%`:`Short rates fall to ${T.toFixed(2)}%`):T>y?`The Fed tightens: fed funds up to ${T.toFixed(2)}%`:`The Fed eases: fed funds down to ${T.toFixed(2)}%`,"macro"))($e(t.day).getUTCFullYear())')
+# ---- interface
+K71=P['k71']*0.15
+U('["y1980","1980: real history",','["y1871","1871: real history","Railroads, panics, the Crash, the Depression and two world wars, then everything from 1980 on. Real rates and crashes until 2027. Money in 1871 dollars. New, and still being tuned."],["y1980","1980: real history",')
+U('d=o==="y1980"?+(a*.2296).toPrecision(2):a','d=o==="y1980"?+(a*.2296).toPrecision(2):o==="y1871"?+(a*%.5f).toPrecision(2):a'%K71)
+U('${b.m.sector===o.id?"selected":""}>${o.name}</option>','${b.m.sector===o.id?"selected":""}>${(t.macro.sectorPerf.find(s=>s.id===o.id)||o).name}</option>')
+U('follow the real monthly record from 1980 to 2026','follow the real monthly record from ${t.macro.startYear} to 2026')
+import sys
+w=w.replace('__UB0__',sys.argv[1] if len(sys.argv)>1 else '.018')
+open('/home/claude/to/out/worker.js','w').write(w)
+html=src[:i]+js[:a]+json.dumps(w).replace('</','<\\/')+ui+src[j:]
+open('/home/claude/to/out/index.html','w').write(html)
+print('ok', len(html), 'worker', len(w))
