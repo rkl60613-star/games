@@ -150,6 +150,12 @@ W('const o=t.companies[e.companyId];if(!o.listed)continue;const n=M(Y(t,o)*1.2/e
 W('function te(t,e){const o=Vi(t,e);return o<=0?Math.max(e.revenue*.25,1):o*ct(t,e)}','function te(t,e){const o=Vi(t,e),v=o<=0?Math.max(e.revenue*.25,e.xk?.01:1):o*ct(t,e);return e.xfl>0?Math.max(v,e.xfl+e.debt-e.cash):v}')
 W('function ut(t,e){const o=Zt(t,e);if(!e.lbo)return o;','function ut(t,e){const o=Zt(t,e);if(!e.lbo||e.xown)return o;')
 W('Ce({t:"result",reqId:e.reqId,...o}),Be(),nt();break}','Ce({t:"result",reqId:e.reqId,...o}),Be(),nt(1);break}')
+W('function ti(t,e,o,n){if(o.id===n.id)return g("Pick two different companies");','function ti(t,e,o,n){if(o.id===n.id)return g("Pick two different companies");{const H=c=>c.xk&&c.xown&&!c.xfree&&!c.xgone;if(H(n)&&!H(o)&&!(o.xk&&!o.xfree&&!o.xgone)){const z=o;o=n;n=z}const m=XMg(o,n);if(m)return g(m)}')
+W('function ei(t,e,o,n,i){if(o.id===n.id)return g("Pick two different companies");','function ei(t,e,o,n,i){if(o.id===n.id)return g("Pick two different companies");{const m=XMg(o,n);if(m)return g(m)}')
+W('function Ho(t,e,o,n,i,r,s){const d=e.revenue,','function Ho(t,e,o,n,i,r,s){if(XAd(t,e,o,n)){e.debt+=r;e.equity=e.cash+e.ppe+e.nwc+e.goodwill-e.debt;return}const d=e.revenue,')
+W('function No(t,e){if(Gt(t)!=="remedy")return"";','function No(t,e){if(Gt(t)!=="remedy"||e.xk)return"";')
+W('V(`Merged. ${o.name} now has ${f(o.ltm.ebitda)} of EBITDA (covenant ${i.covenant.toFixed(1)}x)${c}`)','V(n.xmg?XMm(o,n):`Merged. ${o.name} now has ${f(o.ltm.ebitda)} of EBITDA (covenant ${i.covenant.toFixed(1)}x)${c}`)')
+W('V(`Merged. ${n.ticker} is now part of ${o.ticker}. You own ${(C(e,o)*100).toFixed(1)}% of the combined company${s}`)','V(n.xmg?XMm(o,n)+`. You own ${(C(e,o)*100).toFixed(1)}% of the combined company`:`Merged. ${n.ticker} is now part of ${o.ticker}. You own ${(C(e,o)*100).toFixed(1)}% of the combined company${s}`)')
 W('self.onmessage=t=>{',open('/home/claude/to/xfn.js').read().replace('\n','')+'self.onmessage=t=>{')
 W('case"until":TG=e.day;break;','case"until":TG=e.day;break;case"xco":H&&(XF(H,e.list||[]),(VS||e.now)&&Be());break;')
 # (real company names were tried for the engine's own sectors and taken out: those sectors keep invented names. Real companies come only from
