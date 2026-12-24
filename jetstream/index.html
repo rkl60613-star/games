@@ -17181,30 +17181,46 @@ function railMonth(){ try{ railRepair(); }catch(e){ console.error(e); } if(!rail
       if(t.eAdd&&t.eAdd<=y){ delete t.eAdd; t.e=1; RAIL.SC={}; news(`${R.name}: the wires are up from ${AP[p[0]].city} to ${AP[p[1]].city}. Electric trains run there now.`); }
       if(t.hsAdd&&t.hsAdd<=y){ delete t.hsAdd; t.hs=1; RAIL.SC={}; news(`${R.name}: the high-speed line from ${AP[p[0]].city} to ${AP[p[1]].city} is open. Passenger trains that run there use it from today.`,true); }
       if(t.mgAdd&&t.mgAdd<=y){ delete t.mgAdd; t.mg=1; RAIL.SC={}; news(`${R.name}: the maglev from ${AP[p[0]].city} to ${AP[p[1]].city} is open. Trains float over it at ${Math.round(railSegSpd({mg:1},"p",y))} km/h, and passenger routes that run there use it from today.`,true); } } }
-  RAIL.air=null; const R=railSt(), X=railCalc(), D=365/DPY(), d=defl(), rev=X.rev*D, cost=X.cost*D, dep=(R.book*.015+R.stock*.04)/DPY();
+  RAIL.air=null; const R=railSt(), X=railCalc(), D=365/DPY(), d=defl(), rev=X.rev*D, cost=X.cost*D+(R.mgr&&R.mgr.on?railMgrWage():0), dep=(R.book*.015+R.stock*.04)/DPY();
   R.cash+=rev-cost; R.led.rev+=rev*d; R.led.opex+=cost*d; R.led.dep+=dep*d;
   R.last={rev,cost,pax:X.pax*D,tons:X.tons*D,rt:X.rt}; R.hist.push({y:+railY().toFixed(3),rev:Math.round(rev),cost:Math.round(cost)}); if(R.hist.length>36) R.hist.shift();
   try{ if(SFAPI&&S.co&&S.co.mfr&&SFAPI.railPorts){ const m={}, P=railPorts(); for(const r of R.rt){ if(r.kind!=="f"||!(r.tpd>0)) continue; for(const c of r.stops){ const p=P[c]; if(p) for(const i of p.sl) m[i]=.25; } } SFAPI.railPorts(m); } }catch(e){ console.error(e); }
   try{ const U=X.U||{}, y=railY(); for(const k in R.tr){ const t=R.tr[k]; if(t.open) continue; const cap=railCapT(t,y), u=U[k]||0, p=k.split("|"); if(u>=cap&&!t.fw){ t.fw=1; news(`${R.name}: ${AP[p[0]].city} to ${AP[p[1]].city} is full at ${cap} trains a day each way. Add a track there to run more.`); } else if(u<cap*.85) delete t.fw; }
     for(const r of R.rt){ const o=X.rt[r.id]; if(!o||!(r.tpd>0)) continue; if(o.rev<o.cost){ r.neg=(r.neg||0)+1; if(r.neg===6) news(`${R.name}: the ${r.kind==="p"?"passenger":"freight"} route ${r.name} has lost money six months running. Cut its trains or change its stops.`); } else delete r.neg; } }catch(e){ console.error(e); }
+  try{ railMgrRun(); }catch(e){ console.error(e); }
   if(R.cash<0&&!R.warn){ R.warn=1; news(`${R.name} is out of cash. Cut trains that run empty, or move money in.`,true); } else if(R.cash>=0) delete R.warn;
   RAIL.day=-2; }
+// ---- the line manager: each month sets every route to the number of trains that earns the most, adds a track where a line is full,
+// and starts a train where your track has traffic that nothing carries. Hired once; paid a share of what the railway takes in.
+function railMgrRev(){ const L=railSt().last; return L?Math.max(0,L.rev)*DPY():0; }
+function railMgrCost(){ return Math.max(3e5,Math.min(6e7,railMgrRev()*.02)); }
+function railMgrWage(){ return Math.max(2e4,railMgrRev()*.008)/DPY(); }
+function railMgrSet(v){ const R=railSt(); if(v==="hire"){ if(R.mgr&&R.mgr.hired) return; const c=railMgrCost(); if(!railPay(c,"A line manager")) return; R.cash-=c; R.mgr={hired:1,on:1,track:1,start:1}; railToast("Line manager hired. Trains, tracks and new routes are looked after from next month."); }
+  else if(R.mgr){ if(v==="on") R.mgr.on=R.mgr.on?0:1; else if(v==="track") R.mgr.track=R.mgr.track?0:1; else if(v==="start") R.mgr.start=R.mgr.start?0:1; } railAfter(); }
+function railMgrRun(){ const R=railSt(), M=R.mgr; if(!M||!M.on) return; const y=railY(), did=[]; RAIL.mq=1;
+  try{ let up=0, dn=0; for(const r of R.rt.slice()){ if(!(r.tpd>0)) continue; const d=railFit(r.id,true)||0; if(d>0) up+=d; else dn-=d; } if(up) did.push(`${up} more train${up>1?"s":""} a day`); if(dn) did.push(`${dn} train${dn>1?"s":""} a day taken off`);
+    if(M.track){ const U=railCalc().U||{}; for(const k in R.tr){ const t=R.tr[k]; if(t.open||t.add||t.n>=4||(U[k]||0)<railCapT(t,y)) continue; const p=k.split("|"), c=railTrackCost(p[0],p[1],t.n,t.n+1); if(R.cash<c*1.5) continue; railAddTrack(k); if(R.tr[k].add){ did.push(`a new track from ${AP[p[0]].city} to ${AP[p[1]].city}`); break; } } }
+    if(M.start){ const un=railUnserved().find(u=>!R.rt.some(r=>r.kind===u.kind&&r.stops.includes(u.a)&&r.stops.includes(u.b))); if(un&&R.cash>railTrain(un.kind,y).cost*3){ const tab=RAIL.tab, a0=RAIL.a, b0=RAIL.b, n=R.rt.length; if(!RAIL.draft){ railQuick(un.kind,un.a,un.b); RAIL.tab=tab; RAIL.a=a0; RAIL.b=b0; if(R.rt.length>n){ railFit(R.rt[R.rt.length-1].id,true); did.push(`a new ${un.kind==="p"?"passenger":"freight"} route from ${AP[un.a].city} to ${AP[un.b].city}`); } } } } }
+  catch(e){ console.error(e); } finally{ RAIL.mq=0; }
+  if(did.length) news(`${R.name}, line manager: ${did.join(", ")}.`); }
+function railMgrCard(){ const R=railSt(), M=R.mgr; if(!M||!M.hired){ const c=railMgrCost(); return `<div class="card"><h3>Line manager</h3><p class="hint" style="margin:0 0 8px">Runs the timetable for you. Each month the manager sets every route to the number of trains that earns the most, adds a track where a line is full, and starts a train where your track has traffic that nothing carries. Paid ${money(railMgrWage()*DPY())} a year, a little under 1% of what the railway takes in.</p><div class="rlact"><button class="btn sm" data-rl="mgr:hire" ${R.cash<c?"disabled":""}>Hire · ${money(c)}</button></div></div>`; }
+  return `<div class="card"><h3>Line manager</h3><p class="hint" style="margin:0 0 8px">${M.on?`At work, for ${money(railMgrWage()*DPY())} a year. What was done each month is in your Inbox.`:"Standing down. Nothing is changed for you and nothing is paid."}</p><div class="seg2" style="display:flex;gap:4px;flex-wrap:wrap"><button class="seg" data-rl="mgr:on" aria-pressed="${!!M.on}">${M.on?"On":"Off"}</button><button class="seg" data-rl="mgr:track" aria-pressed="${!!M.track}" ${M.on?"":"disabled"}>Adds tracks</button><button class="seg" data-rl="mgr:start" aria-pressed="${!!M.start}" ${M.on?"":"disabled"}>Starts routes</button></div></div>`; }
 // ---- building and running
 function railFound(name,home,cash){ S.rail=null; const R=railSt(); R.on=true; R.name=(name||"").trim()||"Prairie Central"; R.home=home&&AP[home]?railCity(home):"ORD"; R.cash=cash||0; R.y0=Math.floor(railY()); coOf().rail=true; RAIL.cam=null; RAIL.a=RAIL.b=null; RAIL.draft=null; RAIL.init=false; RAIL.gk=""; return R; }
 function coFoundRail(){ const co=coOf(); if(co.rail&&S.rail&&S.rail.on){ setView("rail"); return; } const base=co.air?S.name:SFAPI&&co.mfr&&SFAPI.S?SFAPI.S.brand:"Prairie", home=co.air&&AP[S.home]?S.home:"ORD";
-  railFound(String(base).replace(/\s+(Air ?lines?|Airways|Air|Capital|Shipping)$/i,"")+" Railway",home,0); news(`${S.rail.name} is founded. It has no cash yet: use Move cash to give it money for track and trains.`,true); toast("Railway founded. Move cash into it, then build your first line."); cobarRender(); setView("rail"); save(true); }
-function railPay(v,what){ const R=railSt(); if(R.cash>=v) return true; toast(`${what} costs ${money(v)}. ${R.name} has ${money(Math.max(0,R.cash))}.`); return false; }
-function railBuild(a,b){ const R=railSt(), k=railKey(a,b), bl=railBlock(a,b); if(bl) return toast(bl); if(R.tr[k]) return railAddTrack(k); const c=railTrackCost(a,b,0,1); if(!railPay(c,"That line")) return;
-  const y=railY(), km=Math.round(railKm(a,b)), mo=railMonths(km,y); R.cash-=c; R.book+=c; R.led.capex+=c*defl(); R.tr[k]={n:1,km,y:Math.floor(y),open:+(y+mo/12).toFixed(3)}; RAIL.gk=""; toast(`Work starts on ${AP[a].city} to ${AP[b].city}. It opens in ${ymLabel(R.tr[k].open)}.`); railAfter(); }
-function railAddTrack(k){ const R=railSt(), t=R.tr[k]; if(!t) return; if(t.n>=4) return toast("Four tracks is as wide as a line gets."); if(t.open) return toast("This line is still being built."); if(t.add) return toast(`A track is already being added here. It opens in ${ymLabel(t.add)}.`); const p=k.split("|"), c=railTrackCost(p[0],p[1],t.n,t.n+1); if(!railPay(c,"Another track")) return;
-  const y=railY(); R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.add=+(y+Math.max(1,Math.round(railMonths(t.km,y)*.6))/12).toFixed(3); toast(`Adding a track from ${AP[p[0]].city} to ${AP[p[1]].city}. It opens in ${ymLabel(t.add)}.`); railAfter(); }
-function railUpg(k,what){ const R=railSt(), t=R.tr[k]; if(!t) return; const p=k.split("|"), y=railY(), nm=`${AP[p[0]].city} to ${AP[p[1]].city}`; if(t.open) return toast("This line is still being built.");
-  if(what==="e"){ if(t.e) return; if(t.eAdd) return toast(`The wires are already going up here. They are ready in ${ymLabel(t.eAdd)}.`); if(y<1900) return toast("Electric traction is not ready for main lines before 1900."); const c=railElecCost(t); if(!railPay(c,"Electrifying this line")) return;
-    R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.eAdd=+(y+Math.max(3,Math.round(railMonths(t.km,y)*.6))/12).toFixed(3); toast(`Wires go up from ${nm}. Electric trains run from ${ymLabel(t.eAdd)}.`); }
-  else if(what==="mg"){ if(t.mg) return; if(t.mgAdd) return toast(`A maglev line is already being built here. It opens in ${ymLabel(t.mgAdd)}.`); if(y<RAIL_MG) return toast(`Maglev lines come in ${RAIL_MG}.`); const c=railMgCost(t); if(!railPay(c,"A maglev line here")) return;
-    R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.mgAdd=+(y+Math.max(36,Math.round(railMonths(t.km,y)*8))/12).toFixed(3); toast(`Work starts on a maglev line from ${nm}. It opens in ${ymLabel(t.mgAdd)}.`); }
-  else { if(t.hs) return; if(t.hsAdd) return toast(`A high-speed line is already being built here. It opens in ${ymLabel(t.hsAdd)}.`); if(y<1964) return toast("High-speed lines come in 1964."); const c=railHsCost(t); if(!railPay(c,"A high-speed line here")) return;
-    R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.hsAdd=+(y+Math.max(24,Math.round(railMonths(t.km,y)*5))/12).toFixed(3); toast(`Work starts on a high-speed line from ${nm}. It opens in ${ymLabel(t.hsAdd)}.`); }
+  railFound(String(base).replace(/\s+(Air ?lines?|Airways|Air|Capital|Shipping)$/i,"")+" Railway",home,0); news(`${S.rail.name} is founded. It has no cash yet: use Move cash to give it money for track and trains.`,true); railToast("Railway founded. Move cash into it, then build your first line."); cobarRender(); setView("rail"); save(true); }
+function railPay(v,what){ const R=railSt(); if(R.cash>=v) return true; railToast(`${what} costs ${money(v)}. ${R.name} has ${money(Math.max(0,R.cash))}.`); return false; }
+function railBuild(a,b){ const R=railSt(), k=railKey(a,b), bl=railBlock(a,b); if(bl) return railToast(bl); if(R.tr[k]) return railAddTrack(k); const c=railTrackCost(a,b,0,1); if(!railPay(c,"That line")) return;
+  const y=railY(), km=Math.round(railKm(a,b)), mo=railMonths(km,y); R.cash-=c; R.book+=c; R.led.capex+=c*defl(); R.tr[k]={n:1,km,y:Math.floor(y),open:+(y+mo/12).toFixed(3)}; RAIL.gk=""; railToast(`Work starts on ${AP[a].city} to ${AP[b].city}. It opens in ${ymLabel(R.tr[k].open)}.`); railAfter(); }
+function railAddTrack(k){ const R=railSt(), t=R.tr[k]; if(!t) return; if(t.n>=4) return railToast("Four tracks is as wide as a line gets."); if(t.open) return railToast("This line is still being built."); if(t.add) return railToast(`A track is already being added here. It opens in ${ymLabel(t.add)}.`); const p=k.split("|"), c=railTrackCost(p[0],p[1],t.n,t.n+1); if(!railPay(c,"Another track")) return;
+  const y=railY(); R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.add=+(y+Math.max(1,Math.round(railMonths(t.km,y)*.6))/12).toFixed(3); railToast(`Adding a track from ${AP[p[0]].city} to ${AP[p[1]].city}. It opens in ${ymLabel(t.add)}.`); railAfter(); }
+function railUpg(k,what){ const R=railSt(), t=R.tr[k]; if(!t) return; const p=k.split("|"), y=railY(), nm=`${AP[p[0]].city} to ${AP[p[1]].city}`; if(t.open) return railToast("This line is still being built.");
+  if(what==="e"){ if(t.e) return; if(t.eAdd) return railToast(`The wires are already going up here. They are ready in ${ymLabel(t.eAdd)}.`); if(y<1900) return railToast("Electric traction is not ready for main lines before 1900."); const c=railElecCost(t); if(!railPay(c,"Electrifying this line")) return;
+    R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.eAdd=+(y+Math.max(3,Math.round(railMonths(t.km,y)*.6))/12).toFixed(3); railToast(`Wires go up from ${nm}. Electric trains run from ${ymLabel(t.eAdd)}.`); }
+  else if(what==="mg"){ if(t.mg) return; if(t.mgAdd) return railToast(`A maglev line is already being built here. It opens in ${ymLabel(t.mgAdd)}.`); if(y<RAIL_MG) return railToast(`Maglev lines come in ${RAIL_MG}.`); const c=railMgCost(t); if(!railPay(c,"A maglev line here")) return;
+    R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.mgAdd=+(y+Math.max(36,Math.round(railMonths(t.km,y)*8))/12).toFixed(3); railToast(`Work starts on a maglev line from ${nm}. It opens in ${ymLabel(t.mgAdd)}.`); }
+  else { if(t.hs) return; if(t.hsAdd) return railToast(`A high-speed line is already being built here. It opens in ${ymLabel(t.hsAdd)}.`); if(y<1964) return railToast("High-speed lines come in 1964."); const c=railHsCost(t); if(!railPay(c,"A high-speed line here")) return;
+    R.cash-=c; R.book+=c; R.led.capex+=c*defl(); t.hsAdd=+(y+Math.max(24,Math.round(railMonths(t.km,y)*5))/12).toFixed(3); railToast(`Work starts on a high-speed line from ${nm}. It opens in ${ymLabel(t.hsAdd)}.`); }
   railAfter(); }
 // the best a line between two cities could do on its own: the trains a day that earn the most, and what is left after running them
 function railEst(a,b){ const y=railY(), km=railKm(a,b), P0=railPax(a,b,y), F0=railFrt(a,b,y), cap=railCap(1,y); let P=P0, F=F0, thru=0;
@@ -17225,24 +17241,25 @@ function railUnserved(){ const R=railSt(), y=railY(), G=railGraph(), key=S.day+"
   for(let i=0;i<N.length;i++) for(let j=i+1;j<N.length;j++){ const a=N[i], b=N[j], p=railPath(a,b); if(!p||p.km>2400) continue; for(const kind of ["p","f"]){ const dem=kind==="p"?railPax(a,b,y):railFrt(a,b,y), left=dem-(tk[kind+railKey(a,b)]||0); if(!(dem>0)||left<dem*.4) continue; const T=railTrain(kind,y); if(left<T.cap*1.2) continue; out.push({a,b,kind,left,km:p.km,val:left*p.km*(kind==="p"?railFare(y):railRate(y))}); } }
   out.sort((p,q)=>q.val-p.val); RAIL.uk=key; return RAIL.un=out.slice(0,6); }
 // the number of trains a day that earns the most: adds a train while it pays for itself, takes off the ones that do not
-function railFit(id){ const R=railSt(), r=R.rt.find(x=>x.id===id); if(!r) return; const XR=railRouteX(r); if(!XR) return toast("Your track no longer joins this route's stops."); const n0=r.tpd, c0=R.cash; let up=0;
+function railToast(m){ if(!RAIL.mq) toast(m); }
+function railFit(id,quiet){ const R=railSt(), r=R.rt.find(x=>x.id===id); if(!r) return 0; const XR=railRouteX(r); if(!XR){ if(!quiet) railToast("Your track no longer joins this route's stops."); return 0; } const n0=r.tpd, c0=R.cash; let up=0;
   // what the route would clear a day with n trains, without buying or selling anything
   const prof=n=>{ const t0=r.tpd, s0=r.sets; r.tpd=n; r.sets=n>0?railSets(r,XR,n):0; let v=-Infinity; try{ const o=railCalc().rt[r.id]; if(o) v=o.rev-o.cost; }catch(e){} r.tpd=t0; r.sets=s0; return v; };
   let best=prof(r.tpd);
   for(let i=0;i<80;i++){ const v=prof(r.tpd+1); if(!(v>best+1)) break; if(!railTpd(id,1,true)) break; best=v; up++; }
   if(!up) for(let i=0;i<80&&r.tpd>1;i++){ const v=prof(r.tpd-1); if(!(v>best+1)) break; if(!railTpd(id,-1,true)) break; best=v; }
-  const d=r.tpd-n0; if(d>0) toast(`${d} more train${d>1?"s":""} a day each way on ${r.name}${c0-R.cash>1?`, for ${money(c0-R.cash)} of new trains`:""}.`); else if(d<0) toast(`${-d} train${d<-1?"s":""} a day taken off ${r.name}: they cost more to run than they brought in.`); else toast("This route already runs the number of trains that earns the most."); railAfter(); }
-function railQuick(kind,a,b){ if(!railPath(a,b)) return toast("Your track does not join these two."); RAIL.tab="routes"; RAIL.draft={kind,stops:[a,b]}; railFinish(); }
-function railStopAdd(c){ const D=RAIL.draft; if(!D) return; const last=D.stops[D.stops.length-1]; if(last===c) return; if(!railGraph()[c]) return toast(`${AP[c].city} is not on your track yet.`); if(last&&!railPath(last,c)) return toast(`Your track does not connect ${AP[last].city} with ${AP[c].city}.`); D.stops.push(c); railSide(); railDraw(); }
-function railFinish(){ const D=RAIL.draft, R=railSt(); if(!D||D.stops.length<2) return toast("A route needs at least two stops.");
-  if(D.edit!=null){ const r=R.rt.find(x=>x.id===D.edit); if(!r){ RAIL.draft=null; return railAfter(); } const old=r.stops; r.stops=D.stops.slice(); const X=railRouteX(r); if(!X){ r.stops=old; return toast("Your track does not join those stops."); }
+  const d=r.tpd-n0; if(quiet) return d; if(d>0) railToast(`${d} more train${d>1?"s":""} a day each way on ${r.name}${c0-R.cash>1?`, for ${money(c0-R.cash)} of new trains`:""}.`); else if(d<0) railToast(`${-d} train${d<-1?"s":""} a day taken off ${r.name}: they cost more to run than they brought in.`); else railToast("This route already runs the number of trains that earns the most."); railAfter(); }
+function railQuick(kind,a,b){ if(!railPath(a,b)) return railToast("Your track does not join these two."); RAIL.tab="routes"; RAIL.draft={kind,stops:[a,b]}; railFinish(); }
+function railStopAdd(c){ const D=RAIL.draft; if(!D) return; const last=D.stops[D.stops.length-1]; if(last===c) return; if(!railGraph()[c]) return railToast(`${AP[c].city} is not on your track yet.`); if(last&&!railPath(last,c)) return railToast(`Your track does not connect ${AP[last].city} with ${AP[c].city}.`); D.stops.push(c); railSide(); railDraw(); }
+function railFinish(){ const D=RAIL.draft, R=railSt(); if(!D||D.stops.length<2) return railToast("A route needs at least two stops.");
+  if(D.edit!=null){ const r=R.rt.find(x=>x.id===D.edit); if(!r){ RAIL.draft=null; return railAfter(); } const old=r.stops; r.stops=D.stops.slice(); const X=railRouteX(r); if(!X){ r.stops=old; return railToast("Your track does not join those stops."); }
     const T=railTrain(r.kind,railY()), need=r.tpd>0?railSets(r,X,r.tpd):0, have=r.sets||0;
     if(need>have){ const c=(need-have)*T.cost; if(!railPay(c,`The longer run needs ${need-have} more train${need-have>1?"s":""}, which`)){ r.stops=old; return; } R.cash-=c; R.stock+=c; R.led.capex+=c*defl(); try{ locoOwnSale(c); }catch(e){} } else if(need<have){ R.cash+=(have-need)*T.cost*.5; R.stock=Math.max(0,R.stock-(have-need)*T.cost); }
     r.sets=need; r.name=`${AP[r.stops[0]].city} to ${AP[r.stops[r.stops.length-1]].city}`; delete r.neg; RAIL.draft=null; RAIL.sel=r.id; RAIL.TP={}; return railAfter(); }
   const r={id:R.nid++,kind:D.kind,stops:D.stops.slice(),tpd:0,sets:0}; r.name=`${AP[r.stops[0]].city} to ${AP[r.stops[r.stops.length-1]].city}`; R.rt.push(r); RAIL.draft=null;
   if(!railTpd(r.id,1,true)){ R.rt.pop(); R.nid--; RAIL.draft=D; return; } RAIL.sel=r.id; railAfter(); }
-function railTpd(id,dv,quiet){ const R=railSt(), r=R.rt.find(x=>x.id===id); if(!r) return false; const X=railRouteX(r); if(!X){ toast("This route no longer has track all the way."); return false; } const n=Math.max(0,Math.min(200,r.tpd+dv)); if(n===r.tpd) return false; const y=railY();
-  if(dv>0){ const U=railUse(r); for(const s of X.segs){ const cap=railCapT(R.tr[s],y), cnt=X.segs.filter(q=>q===s).length; if((U[s]||0)+n*cnt>cap){ const p=s.split("|"); toast(`${AP[p[0]].city} to ${AP[p[1]].city} is full: ${cap} trains a day each way on ${R.tr[s].n} track${R.tr[s].n>1?"s":""}. Add a track there first.`); return false; } } }
+function railTpd(id,dv,quiet){ const R=railSt(), r=R.rt.find(x=>x.id===id); if(!r) return false; const X=railRouteX(r); if(!X){ railToast("This route no longer has track all the way."); return false; } const n=Math.max(0,Math.min(200,r.tpd+dv)); if(n===r.tpd) return false; const y=railY();
+  if(dv>0){ const U=railUse(r); for(const s of X.segs){ const cap=railCapT(R.tr[s],y), cnt=X.segs.filter(q=>q===s).length; if((U[s]||0)+n*cnt>cap){ const p=s.split("|"); railToast(`${AP[p[0]].city} to ${AP[p[1]].city} is full: ${cap} trains a day each way on ${R.tr[s].n} track${R.tr[s].n>1?"s":""}. Add a track there first.`); return false; } } }
   const T=railTrain(r.kind,y), need=n>0?railSets(r,X,n):0, have=r.sets||0;
   if(need>have){ const c=(need-have)*T.cost; if(!railPay(c,`${need-have} more train${need-have>1?"s":""}`)) return false; R.cash-=c; R.stock+=c; R.led.capex+=c*defl(); try{ locoOwnSale(c); }catch(e){} }
   else if(need<have){ const c=(have-need)*T.cost*.5; R.cash+=c; R.stock=Math.max(0,R.stock-(have-need)*T.cost); }
@@ -17250,8 +17267,8 @@ function railTpd(id,dv,quiet){ const R=railSt(), r=R.rt.find(x=>x.id===id); if(!
 function railDel(id){ const R=railSt(), r=R.rt.find(x=>x.id===id); if(!r) return; railTpd(id,-r.tpd,true); R.rt=R.rt.filter(x=>x.id!==id); if(RAIL.sel===id) RAIL.sel=null; railAfter(); }
 function railAfter(){ RPORT=null; RAIL.air=null; try{ fillCache={}; DEM.t=-1; }catch(e){} try{ const R=railSt(), X=railCalc(), D=365/DPY(); if(R.last) R.last.rt=X.rt; else R.last={rev:0,cost:0,pax:0,tons:0,rt:X.rt}; }catch(e){ console.error(e); } railRender(); cobarRender(); save(true); }
 function railMove(dir,amt){ const R=railSt(), into=dir[2]==="<", o=dir.slice(3), on=o==="air"?S.name:SFAPI&&SFAPI.S?SFAPI.S.brand:""; if(!(amt>0)||!R.on) return; const have=into?Math.max(0,coCashOf(o)):Math.max(0,R.cash);
-  if(have<amt) return toast(`${into?on:R.name} has only ${money(have)}.`); coCashAdd(o,into?-amt:amt); R.cash+=into?amt:-amt; if(o==="mfr"&&coOf().fund) fundFlow("rail",into?-amt:amt,R.name);
-  toast(`Moved ${money(amt)} to ${into?R.name:on}.`); try{ if(SFAPI&&SFAPI.refresh&&o==="mfr") SFAPI.refresh(); }catch(e){} panelDirty=true; save(true); cobarRender(); if(VIEW==="rail") railRender(); if(VIEW==="fund") fundRender(); }
+  if(have<amt) return railToast(`${into?on:R.name} has only ${money(have)}.`); coCashAdd(o,into?-amt:amt); R.cash+=into?amt:-amt; if(o==="mfr"&&coOf().fund) fundFlow("rail",into?-amt:amt,R.name);
+  railToast(`Moved ${money(amt)} to ${into?R.name:on}.`); try{ if(SFAPI&&SFAPI.refresh&&o==="mfr") SFAPI.refresh(); }catch(e){} panelDirty=true; save(true); cobarRender(); if(VIEW==="rail") railRender(); if(VIEW==="fund") fundRender(); }
 function coSellRail(){ const co=coOf(), R=railSt(); if(!co.rail||!R.on) return; const v=railWorth(), nm=R.name; if(coCount()<2&&!coMakeFund(nm)) return;
   co.rail=false; S.rail=null; RAIL.cam=null; RAIL.draft=null; RAIL.a=RAIL.b=null; RAIL.gk=""; try{ if(SFAPI&&SFAPI.railPorts) SFAPI.railPorts({}); }catch(e){}
   fundClose("rail",v,nm); const to=coPay(v,"mfr"); news(`${nm} is sold for ${money(v)}, with its track, trains and routes. The money goes to ${to}.`,true); coAfterSale(); }
@@ -17509,7 +17526,7 @@ function railSide(){ const el=$("rlside"); if(!el||!railOn()) return; const R=ra
     if(R.hist.length>1){ const H=R.hist.slice(-36), v=H.map(x=>x.rev-x.cost), mx=Math.max(1,...v.map(Math.abs)), hasNeg=v.some(x=>x<0), W2=360, Hh=84, z=hasNeg?Hh/2:Hh-2, sc=(hasNeg?Hh/2-4:Hh-8)/mx, NB=Math.max(12,H.length), bw=W2/NB;
       h+=`<div class="card"><h3>Profit, month by month</h3><svg class="rlchart" viewBox="0 0 ${W2} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Profit for each of the last ${H.length} months">${v.map((x,i)=>{ const bh=Math.max(1,Math.abs(x)*sc), X0=i*bw; return `<rect x="${(X0+1).toFixed(1)}" y="${(x>=0?z-bh:z).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${bh.toFixed(1)}" rx="1" class="${x<0?"neg":""}"><title>${ymLabel(H[i].y)}: ${money(x)}</title></rect>`; }).join("")}<line x1="0" x2="${W2}" y1="${z}" y2="${z}"/></svg><div class="rlaxis"><span>${ymLabel(H[0].y)}</span><span>best month ${money(Math.max(...v))}</span><span>${ymLabel(H[H.length-1].y)}</span></div></div>`; }
     if(R.hist.length) h+=`<div class="card"><h3>Month by month</h3><div class="rllist" style="max-height:260px"><table><tr><th>Month</th><th class="r">Revenue</th><th class="r">Costs</th><th class="r">Profit</th></tr>${R.hist.slice().reverse().slice(0,24).map(x=>`<tr><td>${ymLabel(x.y)}</td><td class="r">${money(x.rev)}</td><td class="r">${money(x.cost)}</td><td class="r ${x.rev-x.cost<0?"neg":"pos"}">${money(x.rev-x.cost)}</td></tr>`).join("")}</table></div></div>`; }
-  el.innerHTML=h; railNote(); }
+  h+=railMgrCard(); el.innerHTML=h; railNote(); }
 function railTiles(){ const el=$("rltiles"); if(!el) return; const R=railSt(), L=R.last||{rev:0,cost:0,pax:0,tons:0}, tk=Object.values(R.tr).reduce((a,t)=>a+t.km,0), tr=R.rt.reduce((a,r)=>a+r.tpd,0), p=(L.rev||0)-(L.cost||0);
   const T=[["Cash",money(R.cash),railDebt()>0?`${money(railDebt())} debt`:"no debt"],["Profit last month",money(p),`${money(L.rev||0)} taken in`],["Track",`${num(tk)} km`,`${Object.keys(R.tr).length} line${Object.keys(R.tr).length===1?"":"s"}`],["Trains a day",num(tr*2),`${R.rt.length} route${R.rt.length===1?"":"s"}`],["Carried last month",`${num(Math.round(L.pax||0))}`,`passengers, and ${num(Math.round(L.tons||0))} tons`]];
   el.innerHTML=T.map(t=>`<div class="rltile"><span class="eyebrow">${t[0]}</span><b class="${t[0]==="Profit last month"&&p<0?"neg":""}">${t[1]}</b><small>${t[2]}</small></div>`).join(""); }
@@ -17531,7 +17548,7 @@ function railClick(e){ const t=e.target; if(t.id==="rlname") return;
   else if(a[0]==="build"){ if(RAIL.a&&RAIL.b) railBuild(RAIL.a,RAIL.b); }
   else if(a[0]==="add") railAddTrack(a[1]);
   else if(a[0]==="elec") railUpg(a[1],"e"); else if(a[0]==="hs") railUpg(a[1],"hs"); else if(a[0]==="mg") railUpg(a[1],"mg");
-  else if(a[0]==="fit") railFit(+a[1]);
+  else if(a[0]==="fit") railFit(+a[1]); else if(a[0]==="mgr") railMgrSet(a[1]);
   else if(a[0]==="edit"){ const r=railSt().rt.find(x=>x.id===+a[1]); if(r){ RAIL.draft={kind:r.kind,stops:r.stops.slice(),edit:r.id}; RAIL.a=RAIL.b=null; railSide(); railDraw(); } }
   else if(a[0]==="quick") railQuick(a[1],a[2],a[3]);
   else if(a[0]==="rvm"){ setView("to"); try{ TOAPI.openCo(+a[1],"overview"); }catch(_){} }
@@ -17748,13 +17765,16 @@ function oilRefs(){ const O=oilSt(); return O.r||(O.r={}); }
 function oilRefRoom(h,y){ const r=oilRefs()[h.id]; return Math.max(0,oilHubDem(h,y)*.4-(r?r.cap+(r.q||[]).reduce((a,q)=>a+q[0],0):0)); }
 function oilTiers(y){ return OIL_T.map((t,i)=>({i,n:t[0],cap:t[1],c:t[2],y:t[3]})).filter(t=>t.y<=y); }
 function oilKey(a,b){ return a<b?a+"|"+b:b+"|"+a; }
-function oilSeg(a,b){ const k=oilKey(a,b); if(OILC.SG[k]) return OILC.SG[k]; if(a>b){ const t=a; a=b; b=t; } const A=OIL_N[a], B=OIL_N[b]; let dl=B.lon-A.lon; if(dl>180) dl-=360; if(dl<-180) dl+=360; const n=16; let wet=0; const pts=[];
+function oilSeg(a,b){ const k=oilKey(a,b); if(OILC.SG[k]) return OILC.SG[k]; if(a>b){ const t=a; a=b; b=t; } const A=OIL_N[a], B=OIL_N[b];
+  { const R=OIL_PL.find(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a)); if(R){ let L=oilPLPts(R).slice(); if(R.a!==a) L.reverse(); const pts=[]; let wet=0, n=0; for(let i=1;i<L.length;i++){ const P=L[i-1], Q=L[i]; for(let j=(i===1?0:1);j<=4;j++){ const t=j/4, lo=P[0]+(Q[0]-P[0])*t, la=P[1]+(Q[1]-P[1])*t; pts.push([lo,la]); n++; try{ if(!railPIP(la,lo)) wet++; }catch(e){} } }
+      return OILC.SG[k]={km:Math.max(8,R._km),wet:Math.max(0,(wet-2)/Math.max(1,n-2)),pts,cold:Math.max(A.lat,B.lat)>60,real:R.n}; } }
+  let dl=B.lon-A.lon; if(dl>180) dl-=360; if(dl<-180) dl+=360; const n=16; let wet=0; const pts=[];
   for(let i=0;i<=n;i++){ const t=i/n, la=A.lat+(B.lat-A.lat)*t, lo=A.lon+dl*t; pts.push([lo,la]); let l2=lo; if(l2>180) l2-=360; if(l2<-180) l2+=360; try{ if(i>0&&i<n&&!railPIP(la,l2)) wet++; }catch(e){} }
   return OILC.SG[k]={km:Math.max(8,railGc(A.lat,A.lon,B.lat,B.lon)*1.12),wet:wet/(n-1),pts,cold:Math.max(A.lat,B.lat)>60}; }
 function oilPipeCost(a,b,ti,y){ const s=oilSeg(a,b); return s.km*OIL_T[ti][2]*railLerp(y,[[1860,.55],[1950,.8],[2026,1]])*(1+2*s.wet)*(s.cold?1.8:1); }
 function oilPipeMonths(a,b){ return Math.max(2,Math.min(30,Math.round(oilSeg(a,b).km/130))); }
 function oilBlock(a,b){ if(a===b) return "Pick two different places."; const A=OIL_N[a], B=OIL_N[b], y=oilY(); if(!A||!B) return "Pick two places on the map."; for(const N of [A,B]){ if(N.h&&N.y0>y) return `${N.n} does not take oil yet.`; if(N.f&&!(oilFOut(N,y)>0)) return `No oil has been found at ${N.n} yet.`; }
-  const s=oilSeg(a,b); if(s.km>3200) return `That is ${num(Math.round(s.km))} km in one piece. Lay it in sections of up to 3,200 km.`; if(!oilTiers(y).length) return "Nobody has laid an oil pipeline yet. The first ones come in 1863; until then oil moves by wagon and barge."; return ""; }
+  const s=oilSeg(a,b); if(!s.real&&s.wet>.5&&s.km>300&&!A.off&&!B.off) return "That line would run under open sea. Lay pipe overland to a port; ships carry oil across the sea."; if(s.km>3200) return `That is ${num(Math.round(s.km))} km in one piece. Lay it in sections of up to 3,200 km.`; if(!oilTiers(y).length) return "Nobody has laid an oil pipeline yet. The first ones come in 1863; until then oil moves by wagon and barge."; return ""; }
 function oilMine(f,y){ const w=oilSt().w[f.id]; return w?Math.min(w.cap,oilFOut(f,y)*.5):0; }
 function oilRoom(f,y){ const w=oilSt().w[f.id]; return Math.max(0,oilFOut(f,y)*.5-(w?w.cap+(w.q||[]).reduce((a,q)=>a+q[0],0):0)); }
 function oilNear(f,y){ return oilHubs(y).map(h=>({h,d:railGc(f.lat,f.lon,h.lat,h.lon)*1.3})).filter(x=>x.d<4500).sort((p,q)=>p.d-q.d).slice(0,5); }
@@ -17767,7 +17787,7 @@ function oilCalc(){ const O=oilSt(), y=oilY(), px=oilPx(), key=S.day+"|"+(O.n||0
   const routes=src=>{ const D={[src]:0}, P={}, done={}, out=[]; for(;;){ let u=null; for(const n in D) if(!done[n]&&(u===null||D[n]<D[u])) u=n; if(u===null) break; done[u]=1; for(const e of (G[u]||[])){ const nd=D[u]+e[2]; if(D[e[0]]===undefined||nd<D[e[0]]){ D[e[0]]=nd; P[e[0]]=[u,e[1]]; } } }
     for(const n in D){ const h=OIL_N[n]; if(!h||!h.h||n===src||h.y0>y) continue; const path=[]; let c=n; while(c!==src){ path.push(P[c][1]); c=P[c][0]; } out.push({h,km:D[n],path,net:px*(1+h.pm)-.3*D[n]/1000}); } return out.sort((a,b)=>b.net-a.net); };
   const own=[], third=[];
-  for(const f of OIL_F){ const out=oilFOut(f,y); if(!(out>0)) continue; const mine=oilMine(f,y), R=G[f.id]?routes(f.id):[]; X.F[f.id]={out,mine,pipe:0,alt:0,shut:0,third:0,rev:0,cost:0,R:R.length,to:null,why:""}; if(mine>0) own.push({f,v:mine,R}); if(R.length&&out-mine>0) third.push({f,v:(out-mine)*(oilFOut(f,y+3)>out*1.2?.3:.12),R}); }
+  for(const f of OIL_F){ const out=oilFOut(f,y); if(!(out>0)) continue; const mine=oilMine(f,y), R=G[f.id]?routes(f.id):[]; X.F[f.id]={out,mine,pipe:0,alt:0,shut:0,third:0,rev:0,cost:0,R:R.length,to:null,why:""}; if(mine>0) own.push({f,v:mine,R}); if(R.length&&out-mine>0) third.push({f,v:(out-mine)*oilLoose(f,y),R}); }
   own.sort((a,b)=>(b.R[0]?b.R[0].net:0)-(a.R[0]?a.R[0].net:0));
   for(const j of own){ const f=j.f, Z=X.F[f.id], tk=oilTake(f,y); let v=j.v;
     for(const r of j.R){ if(v<=1e-6) break; let fl=Math.min(v,room[r.h.id]||0); for(const k of r.path) fl=Math.min(fl,res[k]); if(!(fl>1e-6)) continue; for(const k of r.path){ res[k]-=fl; U[k]+=fl; } room[r.h.id]-=fl; X.H[r.h.id].d+=fl; v-=fl;
@@ -17842,16 +17862,98 @@ const OIL_RIVALS=[
  ["Devon Energy",1988,2100,30,"p","okla,perm"],["Canadian Natural Resources",1989,2100,75,"p","alberta"],["Suncor",1992,2100,55,"p","alberta"],["Lukoil",1993,2100,60,"i","sib,volga"],["Yukos",1993,2006,35,"p","sib"],["Surgutneftegas",1993,2100,25,"p","sib"],["Transneft",1993,2100,20,"m","sib,volga"],
  ["Energy Transfer",1996,2100,60,"m","perm,bakken"],["Kinder Morgan",1997,2100,60,"m","perm,gulf,alberta"],["Pioneer Natural Resources",1997,2024,60,"p","perm"],["Enterprise Products",1998,2100,75,"m","perm,gulf"],["Plains All American",1998,2100,14,"m","perm,okla"],["Rosneft",1998,2100,70,"i","sib,volga"],
  ["EOG Resources",1999,2100,70,"p","perm,gulf"],["PetroChina",1999,2100,220,"i","daqing"],["Sinopec",2000,2100,90,"i","daqing"],["Magellan Midstream",2003,2023,14,"m","okla,gulf"],["Continental Resources",2007,2022,25,"p","bakken,okla"],["Saudi Aramco",2019,2100,1800,"i","ghawar"]];
+// ---- the world's real oil pipelines: name, opened, closed, thousand barrels a day, owner (it can change with the years; empty = a state or
+// a group that is not for sale), from, to, and the points the line really runs through (lat, lon)
+const OIL_PL=[
+ ["Oil Creek to Pittsburgh line",1875,1950,8,"Standard Oil|1911:National Transit","pa","pit",[]],
+ ["Tidewater Pipe Line",1879,1950,10,"Tidewater Pipe|1926:","pa","nyc",[[41.24,-77],[40.6,-75.4]]],
+ ["Oil Creek to Cleveland line",1880,1950,12,"Standard Oil|1911:National Transit","pa","cle",[]],
+ ["National Transit trunk line",1881,1950,25,"Standard Oil|1911:National Transit","pa","nyc",[[42.08,-78.43],[41.4,-75.7]]],
+ ["National Transit to Philadelphia",1883,1950,15,"Standard Oil|1911:National Transit","pa","phl",[[40.9,-77.8],[40.3,-76.4]]],
+ ["Buckeye Pipe Line",1886,2100,30,"Standard Oil|1911:Buckeye Pipe Line|2019:","lima","cle",[[41.05,-83.65]]],
+ ["Lima to Chicago line",1889,2100,40,"Standard Oil|1911:Buckeye Pipe Line|2019:","lima","chi",[[41.07,-85.14]]],
+ ["Spindletop to Port Arthur",1901,2100,40,"Gulf Oil|1985:Standard Oil of California","gulf","hou",[]],
+ ["Bakersfield to Richmond line",1903,2100,65,"Standard Oil|1911:Standard Oil of California","cal","sfo",[[36.7,-120.5]]],
+ ["Prairie Pipe Line",1905,2100,120,"Standard Oil|1911:Prairie Oil & Gas|1932:Sinclair Oil|1969:","okla","chi",[[37.81,-95.44],[39.1,-94.58],[40.5,-91.4]]],
+ ["Baku to Batumi",1906,1990,20,"","baku","btm",[[40.7,47],[41.7,44.8],[42,42.7]]],
+ ["Gulf Pipe Line",1907,2100,60,"Gulf Oil|1985:Standard Oil of California","okla","hou",[[33.2,-96],[31.3,-95]]],
+ ["Yenangyaung to Rangoon",1908,1963,20,"Burmah Oil","burma","ran",[[18.8,95.2]]],
+ ["Kern to Los Angeles line",1910,2100,60,"Union Oil of California|2005:Standard Oil of California","cal","la",[[34.8,-118.9]]],
+ ["Oklahoma to Baton Rouge",1910,2100,60,"Standard Oil|1911:Standard Oil of New Jersey","okla","nola",[[33,-93.5],[31.3,-92.4]]],
+ ["Golden Lane to Tampico",1911,2100,90,"Mexican Eagle|1938:","tamp","tmp",[]],
+ ["Masjed Soleyman to Abadan",1912,2100,600,"Anglo-Persian Oil|1951:","khuz","abn",[[31.3,48.7]]],
+ ["Ozark Pipe Line",1918,2100,60,"Royal Dutch Shell","cush","stl",[[37.2,-93.3]]],
+ ["Ploiești to Constanța",1919,2100,25,"","romania","cst",[[44.4,27.3]]],
+ ["Humble Pipe Line",1927,2100,150,"Humble Oil|1959:Standard Oil of New Jersey","perm","hou",[[32.05,-98.47],[30.6,-96.4]]],
+ ["Great Lakes Pipe Line",1931,2100,80,"Great Lakes Pipe Line|1966:Williams Companies","okla","sup",[[39.1,-94.58],[41.59,-93.62],[44.95,-93.1]]],
+ ["Magnolia Pipe Line",1931,2100,60,"Magnolia Petroleum|1959:Socony|1999:Standard Oil of New Jersey","etex","hou",[[31.3,-94.7]]],
+ ["Kirkuk to the Mediterranean",1934,1982,400,"Iraq Petroleum Company|1972:","kirkuk","ban",[[34.13,42.38],[34.3,38.5]]],
+ ["Big Inch",1943,2100,300,"|1947:Texas Eastern Transmission|1989:","etex","phl",[[34.75,-92.3],[37.98,-88.33],[39.9,-82.9],[40.13,-75.52]]],
+ ["Abqaiq to Ras Tanura",1945,2100,3000,"Arabian American Oil|1980:|2019:Saudi Aramco","ghawar","rtn",[[25.93,49.67]]],
+ ["Burgan to Mina al-Ahmadi",1946,2100,2500,"Kuwait Oil Company|1975:","burgan","ahm",[]],
+ ["Ulé to Amuay",1947,2100,650,"Creole Petroleum|1975:","mara","amu",[[10.4,-71],[11.1,-70.2]]],
+ ["Alberta gathering lines",1948,2100,700,"Imperial Oil","alberta","edm",[]],
+ ["Basin Pipeline",1948,2100,450,"Royal Dutch Shell|1998:Plains All American","perm","cush",[[33.9,-98.5]]],
+ ["Interprovincial Pipe Line",1950,2100,800,"Interprovincial Pipe Line","edm","sup",[[52.67,-111.3],[50.45,-104.6],[49,-97.56],[47.69,-95.43]]],
+ ["Trans-Arabian Pipeline",1950,1983,480,"Arabian American Oil|1980:","ghawar","ban",[[25.93,49.67],[28.31,46.13],[31.67,38.65],[33.3,36]]],
+ ["Lakehead Line 5",1953,2100,540,"Interprovincial Pipe Line","sup","sar",[[45.78,-84.73],[43.6,-84.2]]],
+ ["Trans Mountain Pipeline",1953,2100,300,"Trans Mountain Pipe Line|2005:Kinder Morgan|2018:","edm","van",[[52.87,-118.08],[50.67,-120.33]]],
+ ["Minas to Dumai",1958,2100,900,"Standard Oil of California|2021:","sumatra","dum",[]],
+ ["Almetyevsk to Moscow",1960,2100,500,"|1993:Transneft","volga","mos",[[56.3,44],[54.6,39.7]]],
+ ["Dahra to Es Sider",1962,2100,1000,"Ohio Oil","libya","sid",[]],
+ ["Gulf of Mexico lines",1962,2100,900,"Royal Dutch Shell","gom","nola",[]],
+ ["North Dakota Pipeline",1962,2100,210,"Interprovincial Pipe Line","bakken","sup",[[47.69,-95.43]]],
+ ["Bab to Jebel Dhanna",1963,2100,1500,"Compagnie Française des Pétroles|1974:","abu","jdh",[]],
+ ["Colonial Pipeline",1963,2100,2500,"Colonial Pipeline","hou","nyc",[[30.45,-91.15],[31.65,-89.56],[33.75,-84.4],[36.07,-79.8],[37.54,-77.44],[39.29,-76.61]]],
+ ["Druzhba",1964,2100,1200,"|1993:Transneft","volga","leu",[[53.2,50.15],[52.85,32.68],[52.05,29.25],[52.55,19.7]]],
+ ["Trans Niger Pipeline",1965,2100,450,"Royal Dutch Shell","niger","bon",[]],
+ ["Hassi Messaoud to Arzew",1966,2100,500,"Compagnie Française des Pétroles|1971:","hassi","arz",[[33.8,2.88]]],
+ ["Capline",1968,2100,1200,"Ohio Oil","nola","stl",[[32.3,-90.2],[35.1,-89.9]]],
+ ["Lakehead to Chicago",1968,2100,900,"Interprovincial Pipe Line","sup","chi",[[44.5,-89.5]]],
+ ["Samotlor to Almetyevsk",1973,2100,1800,"|1993:Transneft","sib","volga",[[57.15,65.53],[55.44,65.34],[54.74,55.97]]],
+ ["Daqing to Dalian",1974,2100,900,"|1999:PetroChina","daqing","dal",[[42.29,123.84]]],
+ ["Samara to Novorossiysk",1974,2100,800,"|1993:Transneft","volga","nov",[[53.2,50.15],[51.53,46.03],[48.7,44.5],[45.85,40.13]]],
+ ["Forties Pipeline",1975,2100,1000,"Anglo-Persian Oil|2017:","nsea","abd",[]],
+ ["Iraq Strategic Pipeline",1975,2100,900,"","kirkuk","bas",[[34.13,42.38],[32,45]]],
+ ["Seaway Pipeline",1976,2100,850,"Phillips Petroleum|2002:Continental Oil|2005:Enterprise Products","hou","cush",[[32.1,-96.47]]],
+ ["Kirkuk to Ceyhan",1977,2100,1600,"","kirkuk","cey",[[36.34,43.13],[37.14,42.68],[37.2,40]]],
+ ["Trans-Alaska Pipeline",1977,2100,2100,"Alyeska Pipeline","prud","vald",[[68.13,-149.48],[64.84,-147.72],[62.11,-145.55]]],
+ ["Cantarell to Dos Bocas",1980,2100,2500,"","cant","dos",[]],
+ ["East-West Petroline",1981,2100,5000,"|2019:Saudi Aramco","ghawar","ynb",[[25.93,49.67],[24.3,46],[24.5,42]]],
+ ["Campos gathering lines",1982,2100,1800,"Petrobras","campos","rio",[]],
+ ["Baku to Novorossiysk",1997,2100,100,"Transneft","baku","nov",[[42.98,47.5],[45.85,40.13]]],
+ ["Baku to Supsa",1999,2100,145,"Anglo-Persian Oil","baku","btm",[[40.7,47],[41.7,44.8],[42,42.7]]],
+ ["Baltic Pipeline System",2001,2100,1500,"Transneft","mos","ust",[[57.63,39.87],[59.45,32.02]]],
+ ["Caspian Pipeline Consortium",2001,2100,1400,"Standard Oil of California","tengiz","nov",[[47.1,51.9],[46.35,48.04],[45.43,40.57]]],
+ ["Baku-Tbilisi-Ceyhan",2006,2100,1000,"Anglo-Persian Oil","baku","cey",[[40.7,47],[41.7,44.8],[39.9,41.27],[39.75,37]]],
+ ["East Siberia-Pacific Ocean",2009,2100,1000,"Transneft","sib","koz",[[56.5,84.97],[55.93,98],[54,123.93],[48.48,135.07]]],
+ ["Keystone Pipeline",2010,2100,590,"Trans-Canada Pipe Lines","edm","cush",[[52.67,-111.3],[50.45,-104.6],[40.04,-97.02]]],
+ ["BridgeTex",2014,2100,440,"Magellan Midstream|2023:ONEOK","perm","hou",[[32.05,-98.47],[30.6,-96.4]]],
+ ["Flanagan South",2014,2100,600,"Interprovincial Pipe Line","chi","cush",[[38.9,-92.3]]],
+ ["Dakota Access",2017,2100,570,"Energy Transfer","bakken","stl",[[44.4,-98.2],[41.5,-93.5]]],
+ ["Midland to ECHO",2017,2100,620,"Enterprise Products","perm","hou",[[32.05,-98.47],[30.6,-96.4]]],
+ ["Cactus II",2019,2100,670,"Plains All American","perm","corp",[[29.4,-99.1]]]
+].map((a,ix)=>({ix,n:a[0],y0:a[1],y1:a[2],cap:a[3],own:a[4],a:a[5],b:a[6],via:a[7]}));
+// who owns a line in a year: the index of a company in OIL_RIVALS, or -1 for nobody you can buy
+function oilPLOwner(p,y){ const s=p.own.split("|"); let n=s[0]; for(let i=1;i<s.length;i++){ const m=/^(\d+):(.*)$/.exec(s[i]); if(m&&y>=+m[1]) n=m[2]; } if(!n) return -1; if(!OILC.OI){ OILC.OI={}; OIL_RIVALS.forEach((r,i)=>{ OILC.OI[r[0].split("|")[0]]=i; }); }
+  const i=OILC.OI[n]; if(i===undefined) return -1; const r=OIL_RIVALS[i]; return y>=r[1]&&y<r[2]&&!(S.oilTaken&&S.oilTaken[i])?i:-1; }
+function oilPLPts(p){ if(p._pts) return p._pts; const A=OIL_N[p.a], B=OIL_N[p.b], L=[[A.lon,A.lat]].concat(p.via.map(v=>[v[1],v[0]]),[[B.lon,B.lat]]); let km=0; for(let i=1;i<L.length;i++) km+=railGc(L[i-1][1],L[i-1][0],L[i][1],L[i][0]); p._km=km*1.06; return p._pts=L; }
+// the lines other people run this year (one you took over with its company is yours, and is not in this list)
+function oilReal(y){ const k=Math.floor(y*4)+"|"+Object.keys(S.oilPT||{}).length+"|"+Object.keys(S.oilTaken||{}).length; if(OILC.RL&&OILC.RLk===k) return OILC.RL; OILC.RLk=k; return OILC.RL=OIL_PL.filter(p=>p.y0<=y&&y<p.y1&&!(S.oilPT&&S.oilPT[p.ix])).map(p=>({p,own:oilPLOwner(p,y)})); }
+// how much of the other producers' oil at a field is looking for a way out: a lot where no pipeline reaches it yet, more where the field is growing fast
+function oilLoose(f,y){ const has=oilReal(y).some(x=>x.p.a===f.id||x.p.b===f.id), out=oilFOut(f,y); return (has?.12:.35)+(oilFOut(f,y+3)>out*1.2?.1:0); }
 function oilRName(r,y){ const p=r[0].split("|"); let n=p[0]; for(let i=1;i<p.length;i++){ const m=/^(\d+):(.+)$/.exec(p[i]); if(m&&y>=+m[1]) n=m[2]; } return n; }
 function oilRivals(){ const y=oilY(), px=oilPx(), out=[]; OIL_RIVALS.forEach((r,i)=>{ if(y<r[1]||y>=r[2]||(S.oilTaken&&S.oilTaken[i])) return; const span=Math.max(8,Math.min(110,Math.min(r[2],2026)-r[1])), g=Math.min(1,(y-r[1])/span);
     out.push({k:i,n:oilRName(r,y),kind:r[4],fl:r[5].split(","),v:r[3]*1e9*(.08+.92*g*g)*Math.max(.6,Math.min(1.6,Math.sqrt(px/45)))}); }); return out; }
 // wells and pipe worth V handed to your company: wells in the named fields (up to the half of each that is open to you), pipe from each to its nearest market
-function oilGive(fl,V,kind){ const O=oilSt(), y=oilY(); let F=(fl||[]).map(id=>OIL_N[id]).filter(f=>f&&f.f&&oilFOut(f,y)>.05); if(!F.length){ const L=OIL_F.filter(f=>oilFOut(f,y)>.05).sort((a,b)=>oilFOut(b,y)-oilFOut(a,y)); if(L.length) F=[L[(String(O.name).length+Math.floor(V/1e6))%Math.min(4,L.length)]]; }
-  let kbd=0, km=0; const wb=V*(kind==="m"?.2:kind==="i"?.5:.65), pb=V*(kind==="m"?.7:.25); if(!F.length) return {kbd,km};
+function oilGive(fl,V,kind,ri){ const O=oilSt(), y=oilY(); let rkm=0, rn=0;
+  if(ri!=null){ const L=oilReal(y).filter(x=>x.own===ri).map(x=>x.p), T=oilTiers(y), top=T.length?T[T.length-1].i:0, raw=L.map(p=>oilPipeCost(p.a,p.b,top,y)*Math.min(1,.3+p.cap/OIL_T[top][1])), sum=raw.reduce((a,b)=>a+b,0), kf=sum>0?Math.min(1,V*.6/sum):1;
+    L.forEach((p,i)=>{ const k=oilKey(p.a,p.b), s=oilSeg(p.a,p.b), e=O.p[k]||(O.p[k]={km:s.km,cap:0,bk:0,q:[]}); e.cap+=p.cap; e.bk+=raw[i]*kf; (S.oilPT=S.oilPT||{})[p.ix]=1; rkm+=s.km; rn++; V-=raw[i]*kf; }); OILC.RL=null; if(rn) V=Math.max(V,0); } let F=(fl||[]).map(id=>OIL_N[id]).filter(f=>f&&f.f&&oilFOut(f,y)>.05); if(!F.length){ const L=OIL_F.filter(f=>oilFOut(f,y)>.05).sort((a,b)=>oilFOut(b,y)-oilFOut(a,y)); if(L.length) F=[L[(String(O.name).length+Math.floor(V/1e6))%Math.min(4,L.length)]]; }
+  let kbd=0, km=rkm; const wb=V*(kind==="m"?.2:kind==="i"?.5:.65), pb=rn?0:V*(kind==="m"?.7:.25); if(!F.length) return {kbd,km,rn};
   if(kind==="i"){ const c=oilNear(F[0],y)[0]; if(c){ const cap=Math.min(oilRefRoom(c.h,y),V*.15/oilRefCapex(y)); if(cap>.001){ const RF=oilRefs(), r=RF[c.h.id]||(RF[c.h.id]={cap:0,bk:0,q:[]}); r.cap+=cap; r.bk+=cap*oilRefCapex(y)*.7; } } }
   for(const f of F){ const add=Math.min(oilRoom(f,y),wb/F.length/oilCapex(f,y)); if(add>.001){ const w=O.w[f.id]||(O.w[f.id]={cap:0,bk:0,q:[]}); w.cap+=add; w.bk+=add*oilCapex(f,y)*.6; kbd+=add; } }
-  const T=oilTiers(y); if(T.length){ const per=pb/F.length; for(const f of F){ let left=per; for(const c of oilNear(f,y).slice(0,kind==="m"?2:1)){ const k=oilKey(f.id,c.h.id); if(O.p[k]||oilBlock(f.id,c.h.id)) continue; let pick=null; for(const t of T){ const cost=oilPipeCost(f.id,c.h.id,t.i,y); if(cost<=left&&t.cap<=Math.max(oilFOut(f,y)*.6,T[0].cap)) pick={t,cost}; } if(!pick) continue; const s=oilSeg(f.id,c.h.id); O.p[k]={km:s.km,cap:pick.t.cap,bk:pick.cost*.8,q:[]}; left-=pick.cost; km+=s.km; } } }
-  oilTouch(); return {kbd,km}; }
+  const T=oilTiers(y); if(T.length&&pb>0){ const per=pb/F.length; for(const f of F){ let left=per; for(const c of oilNear(f,y).slice(0,kind==="m"?2:1)){ const k=oilKey(f.id,c.h.id); if(O.p[k]||oilBlock(f.id,c.h.id)) continue; let pick=null; for(const t of T){ const cost=oilPipeCost(f.id,c.h.id,t.i,y); if(cost<=left&&t.cap<=Math.max(oilFOut(f,y)*.6,T[0].cap)) pick={t,cost}; } if(!pick) continue; const s=oilSeg(f.id,c.h.id); O.p[k]={km:s.km,cap:pick.t.cap,bk:pick.cost*.8,q:[]}; left-=pick.cost; km+=s.km; } } }
+  oilTouch(); return {kbd,km,rn}; }
 // ---- for the one map of everything: what each pipe carries today
 function oilFlow(){ if(!oilOn()) return []; const O=oilSt(), X=oilCalc(), out=[]; for(const k in O.p){ const p=O.p[k]; if(!(p.cap>0)) continue; const q=k.split("|"), s=oilSeg(q[0],q[1]); out.push({id:k,a:OIL_N[q[0]].n,b:OIL_N[q[1]].n,pts:s.pts,kbd:X.U[k]||0,tier:p.cap,km:p.km}); } return out; }
 // ---- the screen
@@ -17872,8 +17974,9 @@ function oilDraw(){ const cv=$("olmap"); if(!cv||!oilOn()) return; const dpr=Mat
   g.fillStyle=sea; g.fillRect(0,0,w,h); const lonS=w/(c.z*kx)/2+3, latS=h/c.z/2+3;
   const poly=(L,fill,stroke,lw)=>{ if(!L) return; for(const P of L){ const b=P.b; if(b[3]<c.lat-latS||b[2]>c.lat+latS) continue; geoU(P); for(const off of [-360,0,360]){ if(P._r[1]+off<c.lon-lonS||P._r[0]+off>c.lon+lonS) continue; const p=P._u; g.beginPath(); for(let i=0;i<p.length;i+=2){ const x=w/2+(p[i]+off-c.lon)*c.z*kx, yy=h/2-(p[i+1]-c.lat)*c.z; if(i) g.lineTo(x,yy); else g.moveTo(x,yy); } if(fill){ g.closePath(); g.fillStyle=fill; g.fill(); } if(stroke){ g.strokeStyle=stroke; g.lineWidth=lw||1; g.stroke(); } } } };
   try{ poly(GEO.land,land,coast,.6); poly(GEO.lakes,sea,coast,.4); if(c.z>4.5) poly(GEO.borders,null,bor,.5); }catch(e){}
-  const line=(a,b)=>{ const A=OIL_N[a], B=OIL_N[b], p=oilXY(A.lon,A.lat); let dl=B.lon-A.lon; if(dl>180) dl-=360; if(dl<-180) dl+=360; g.beginPath(); g.moveTo(p[0],p[1]); g.lineTo(p[0]+dl*c.z*kx,p[1]-(B.lat-A.lat)*c.z); };
-  g.lineCap="round";
+  const path=P=>{ const p=oilXY(P[0][0],P[0][1]); g.beginPath(); g.moveTo(p[0],p[1]); let x=p[0], lo=P[0][0]; for(let i=1;i<P.length;i++){ let dl=P[i][0]-lo; if(dl>180) dl-=360; if(dl<-180) dl+=360; x+=dl*c.z*kx; lo=P[i][0]; g.lineTo(x,h/2-(P[i][1]-c.lat)*c.z); } }, line=(a,b)=>path(oilSeg(a,b).pts);
+  g.lineCap="round"; g.lineJoin="round";
+  for(const x of oilReal(y)){ const hot=OILC.rv!=null&&x.own===OILC.rv; path(oilPLPts(x.p)); g.lineWidth=(hot?2:.9)+Math.min(2.2,Math.log10(1+x.p.cap)*.6); g.globalAlpha=hot?1:.55; g.strokeStyle=hot?acc:mut; g.stroke(); g.globalAlpha=1; }
   for(const k in O.p){ const p=O.p[k], q=k.split("|"), open=p.cap>0, cap=open?p.cap:(p.q[0]?p.q[0][0]:1), lw=1.4+Math.min(5,Math.log10(1+cap)*1.5), u=X.U[k]||0; line(q[0],q[1]); g.lineWidth=lw+2; g.strokeStyle=land; g.stroke(); line(q[0],q[1]); g.lineWidth=lw; g.setLineDash(open?[]:[5,5]); g.strokeStyle=!open?mut:u>=p.cap*.995?bad:ink; g.stroke(); g.setLineDash([]);
     if(open&&u>0&&lw>2.4){ line(q[0],q[1]); g.lineWidth=Math.max(1,lw*.4*Math.min(1,u/p.cap)); g.strokeStyle=acc; g.stroke(); } }
   if(OILC.a&&OILC.b&&OILC.a!==OILC.b){ line(OILC.a,OILC.b); g.lineWidth=2; g.setLineDash([3,4]); g.strokeStyle=acc; g.stroke(); g.setLineDash([]); }
@@ -17881,7 +17984,7 @@ function oilDraw(){ const cv=$("olmap"); if(!cv||!oilOn()) return; const dpr=Mat
   const label=(N,x,yy,r,force)=>{ const t=N.n, tw=g.measureText(t).width, bx=[x+r+4,yy-7,tw,14]; if(!force) for(const b of boxes) if(bx[0]<b[0]+b[2]&&bx[0]+bx[2]>b[0]&&bx[1]<b[1]+b[3]&&bx[1]+bx[3]>b[1]) return; boxes.push(bx); g.lineWidth=3; g.strokeStyle=land; g.strokeText(t,bx[0],yy); g.fillStyle=ink; g.fillText(t,bx[0],yy); };
   const L=[]; for(const N of oilNodes()){ const p=oilXY(N.lon,N.lat); if(p[0]<-20||p[0]>w+20||p[1]<-20||p[1]>h+20) continue; L.push([N,p]); }
   for(const [N,p] of L){ const sel=N.id===OILC.a||N.id===OILC.b, hot=N.id===OILC.hot;
-    if(N.f){ const out=oilFOut(N,y), r=Math.max(3.5,Math.min(15,2.5+Math.sqrt(out)*.22))*(c.z<5?.8:1), mine=oilMine(N,y); g.beginPath(); g.arc(p[0],p[1],r,0,7); g.fillStyle=land; g.fill(); g.lineWidth=sel||hot?2.4:1.3; g.strokeStyle=sel?acc:ink; g.stroke();
+    if(N.f){ const out=oilFOut(N,y), r=Math.max(3.5,Math.min(15,2.5+Math.sqrt(out)*.22))*(c.z<5?.8:1), mine=oilMine(N,y); g.beginPath(); g.arc(p[0],p[1],r,0,7); g.fillStyle=land; g.fill(); g.lineWidth=sel||hot?2.4:1.3; g.strokeStyle=sel?acc:ink; g.stroke(); if(OILC.rv!=null&&OIL_RIVALS[OILC.rv][5].split(",").includes(N.id)){ g.beginPath(); g.arc(p[0],p[1],r+3.5,0,7); g.lineWidth=2; g.strokeStyle=acc; g.stroke(); }
       if(mine>0){ g.beginPath(); g.moveTo(p[0],p[1]); g.arc(p[0],p[1],r-1,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,mine/out)); g.closePath(); g.fillStyle=ink; g.fill(); } N._r=r; }
     else { const r=Math.max(3,Math.min(8,2.5+Math.sqrt(oilHubDem(N,y))*.05)); g.fillStyle=X.H[N.id]&&X.H[N.id].d>0?acc:land; g.fillRect(p[0]-r,p[1]-r,r*2,r*2); g.lineWidth=sel||hot?2.4:1.2; g.strokeStyle=sel?acc:mut; g.strokeRect(p[0]-r,p[1]-r,r*2,r*2); if(O.r&&O.r[N.id]&&O.r[N.id].cap>0){ g.fillStyle=ink; g.fillRect(p[0]-r*.45,p[1]-r*.45,r*.9,r*.9); } N._r=r; } }
   const mineIds=new Set(Object.keys(O.w).concat(Object.keys(O.r||{}))); for(const k in O.p) k.split("|").forEach(z=>mineIds.add(z));
@@ -17898,9 +18001,9 @@ function oilMapInit(){ const cv=$("olmap"); if(!cv||cv.dataset.on) return; cv.da
   cv.addEventListener("wheel",e=>{ e.preventDefault(); oilZoom(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY); },{passive:false});
   window.addEventListener("resize",()=>{ if(VIEW==="oil") oilDraw(); }); }
 function oilPick(id){ if(!id){ OILC.a=OILC.b=null; } else if(!OILC.a||OILC.b){ OILC.a=id; OILC.b=null; } else if(id===OILC.a){ OILC.a=null; } else OILC.b=id; oilSide(); oilDraw(); oilNote(); }
-function oilNodeLine(id){ const N=OIL_N[id], y=oilY(), X=oilCalc(); if(N.f){ const out=oilFOut(N,y), mine=oilMine(N,y), Z=X.F[id]||{}; return `${N.n}: the field gives ${oilKbd(out)}${N.off?", offshore":""}. ${mine>0?`Yours: ${oilKbd(mine)}.`:"You have no wells here."} It costs ${bbl(N.lift)} a barrel to lift, and the government takes ${Math.round(oilTake(N,y)*100)}% of the profit.${Z.R?"":" No pipeline of yours reaches it."}`; }
+function oilNodeLine(id){ const N=OIL_N[id], y=oilY(), X=oilCalc(); if(N.f){ const out=oilFOut(N,y), mine=oilMine(N,y), Z=X.F[id]||{}; return `${N.n}: the field gives ${oilKbd(out)}${N.off?", offshore":""}. ${mine>0?`Yours: ${oilKbd(mine)}.`:"You have no wells here."} It costs ${bbl(N.lift)} a barrel to lift, and the government takes ${Math.round(oilTake(N,y)*100)}% of the profit.${Z.R?"":" No pipeline of yours reaches it."}${(()=>{ const L=oilReal(y).filter(x=>x.p.a===id||x.p.b===id).map(x=>x.p.n); return L.length?` Lines here: ${L.slice(0,3).join(", ")}.`:" No pipeline reaches it yet."; })()}`; }
   const H=X.H[id]||{d:0,dem:0,px:0}; return `${N.n}: a market that takes ${oilKbd(H.dem)} and pays ${bbl(H.px)} a barrel. You deliver ${H.d>0?oilKbd(H.d):"nothing"} here; it will take up to half its needs from you.`; }
-function oilNote(){ const el=$("olnote"); if(!el) return; el.textContent=OILC.hot&&!(OILC.a&&!OILC.b)?oilNodeLine(OILC.hot):OILC.a&&!OILC.b?`${OIL_N[OILC.a].n}: click a second place to plan a pipeline from here.`:OILC.a&&OILC.b?"":"Circles are oil fields, sized by what they give; the dark slice is yours. Squares are markets: refineries and ports that buy oil; a dark centre is a refinery of yours. Click a field to drill there. Click one place and then another to plan a pipeline between them. Drag to move, scroll to zoom."; el.hidden=!el.textContent; }
+function oilNote(){ const el=$("olnote"); if(!el) return; el.textContent=OILC.hot&&!(OILC.a&&!OILC.b)?oilNodeLine(OILC.hot):OILC.a&&!OILC.b?`${OIL_N[OILC.a].n}: click a second place to plan a pipeline from here.`:OILC.a&&OILC.b?"":"Circles are oil fields, sized by what they give; the dark slice is yours. Grey lines are other companies' pipelines, on their real routes. Squares are markets: refineries and ports that buy oil; a dark centre is a refinery of yours. Click a field to drill there. Click one place and then another to plan a pipeline between them. Drag to move, scroll to zoom."; el.hidden=!el.textContent; }
 function oilTiles(){ const el=$("oltiles"); if(!el) return; const O=oilSt(), X=oilCalc(), L=O.last||{rev:0,cost:0}, p=(L.rev||0)-(L.cost||0); let km=0, n=0; for(const k in O.p){ if(O.p[k].cap>0){ km+=O.p[k].km; n++; } }
   el.innerHTML=`<div class="rltile"><span class="eyebrow">Cash</span><b class="${O.cash<0?"warn":""}">${money(O.cash)}</b><small>${oilDebt()>0?`debt ${money(oilDebt())}`:"no debt"}</small></div>
 <div class="rltile"><span class="eyebrow">Oil price</span><b>${bbl(X.px)}</b><small>a barrel</small></div>
@@ -17913,8 +18016,9 @@ function oilFieldCard(id){ const O=oilSt(), f=OIL_N[id], y=oilY(), X=oilCalc(), 
 <table><tr><td>Your wells</td><td class="r">${mine>0?oilKbd(mine):"none"}${q>0?`, ${oilKs(q)} more being drilled`:""}</td></tr>
 <tr><td>Lifting cost</td><td class="r">${bbl(f.lift)} a barrel</td></tr><tr><td>Government's share of the profit</td><td class="r">${Math.round(oilTake(f,y)*100)}%</td></tr>
 ${mine>0?`<tr><td>Sold through your pipes</td><td class="r">${oilKs(Z.pipe)} a day</td></tr><tr><td>Sold by wagon, rail or tanker</td><td class="r">${oilKs(Z.alt)} a day</td></tr>${Z.shut>.0005?`<tr><td class="warn">Shut in</td><td class="r warn">${oilKs(Z.shut)} a day</td></tr>`:""}<tr><td>Profit from this field</td><td class="r">${money((Z.rev-Z.cost)*365)} a year</td></tr>`
-  :`<tr><td>Nearest market</td><td class="r">${near?`${esc(near.h.n)}, ${num(Math.round(near.d))} km`:"none in reach"}</td></tr><tr><td>What a barrel clears there without a pipeline</td><td class="r ${nb<=0?"warn":""}">${near?bbl(nb):"–"}</td></tr>`}
+  :`<tr><td>Nearest market</td><td class="r">${near?`${esc(near.h.n)}, ${num(Math.round(near.d))} km`:"none in reach"}</td></tr><tr><td>What a barrel clears there without a pipeline</td><td class="r ${nb<=0?"warn":""}">${near?(nb>0?bbl(nb):"less than it costs"):"–"}</td></tr>`}
 ${Z.third>0?`<tr><td>Others' oil in your pipes</td><td class="r">${oilKs(Z.third)} a day</td></tr>`:""}</table>
+${(()=>{ const R=oilRivals().filter(r=>r.fl.includes(id)).sort((a,b)=>b.v-a.v).slice(0,5).map(r=>esc(r.n)), L=oilReal(y).filter(x=>x.p.a===id||x.p.b===id).map(x=>`${esc(x.p.n)} to ${esc(OIL_N[x.p.a===id?x.p.b:x.p.a].n)}`); return `<p class="hint" style="margin:8px 0 0">${R.length?`Working this field: ${R.join(", ")}.`:"No company on the Market works this field."} ${L.length?`Pipelines out: ${L.join("; ")}.`:"No pipeline reaches it yet, so more of its oil would ship through one of yours."}</p>`; })()}
 ${Z.shut>.0005?`<p class="hint warn" style="margin:8px 0 0">Oil is shut in because ${Z.why}.</p>`:""}
 <p class="hint" style="margin:10px 0 4px">New wells cost ${money(cx)} for each thousand barrels a day, flow in three months, and run down by 7% a year.</p>
 <div class="rlact">${steps.length?steps.map(v=>`<button class="btn sm" data-ol="drill:${id}:${v.toFixed(4)}">Drill ${oilKs(v)} a day · ${money(v*cx)}</button>`).join(""):`<span class="hint">${room>.0005?`${esc(O.name)} has no cash to drill with. Move money into it from the company bar.`:"You hold all of this field that is open to you."}</span>`}${w?`<button class="btn ghost sm" data-ol="sellw:${id}">Sell these wells</button>`:""}</div></div>`; }
@@ -17925,7 +18029,7 @@ function oilHubCard(id){ const O=oilSt(), y=oilY(), h=OIL_N[id], X=oilCalc(), H=
 function oilPlanCard(a,b){ const O=oilSt(), y=oilY(), bl=oilBlock(a,b), A=OIL_N[a], B=OIL_N[b]; if(bl) return `<div class="card"><h3>${esc(A.n)} to ${esc(B.n)}</h3><p class="hint warn" style="margin:0">${bl}</p></div>`;
   const s=oilSeg(a,b), p=O.p[oilKey(a,b)], m=oilPipeMonths(a,b), tar=oilTar(y), alt=oilAlt(y);
   return `<div class="card"><h3>${p?"Add a line: ":"Pipeline: "}${esc(A.n)} to ${esc(B.n)}</h3><p class="hint" style="margin:0 0 6px">${num(Math.round(s.km))} km${s.wet>.15?`, ${Math.round(s.wet*100)}% of it under water, which costs three times as much`:""}${s.cold?", across frozen ground":""}. ${m} months to lay.${p&&p.cap>0?` You carry ${oilKbd(p.cap)} here now; a new line adds to that.`:""}</p>
-<p class="hint" style="margin:0 0 4px">Your own oil moves through it for ${bbl(.3*s.km/1000)} a barrel instead of ${bbl(1+alt*s.km/1000)}. Other producers pay you ${bbl(.25+tar*s.km/1000)} a barrel to use what room is left${(()=>{ const f=A.f?A:B.f?B:null; if(!f) return ""; const o=oilFOut(f,y), v=(o-oilMine(f,y))*(oilFOut(f,y+3)>o*1.2?.3:.12); return `; about ${oilKbd(v)} of other companies' oil at ${f.n} is looking for a way out`; })()}.</p>
+<p class="hint" style="margin:0 0 4px">Your own oil moves through it for ${bbl(.3*s.km/1000)} a barrel instead of ${bbl(1+alt*s.km/1000)}. Other producers pay you ${bbl(.25+tar*s.km/1000)} a barrel to use what room is left${(()=>{ const f=A.f?A:B.f?B:null; if(!f) return ""; const o=oilFOut(f,y), v=(o-oilMine(f,y))*oilLoose(f,y), has=oilReal(y).some(x=>x.p.a===f.id||x.p.b===f.id); return `; about ${oilKbd(v)} of other companies' oil at ${f.n} is looking for a way out${has?"":", since no pipeline reaches the field yet"}`; })()}.</p>
 <div class="oltier">${oilTiers(y).map(t=>{ const c=oilPipeCost(a,b,t.i,y); return `<span><b>${t.n}</b><small>${oilKbd(t.cap)}</small></span><button class="btn sm" data-ol="build:${a}:${b}:${t.i}" ${O.cash<c?"disabled":""}>Lay it · ${money(c)}</button>`; }).join("")}</div>
 <div class="rlact"><button class="btn ghost sm" data-ol="clear">Cancel</button></div></div>`; }
 function oilSide(){ const el=$("olside"); if(!el||!oilOn()) return; const O=oilSt(), y=oilY(), X=oilCalc(), tabs=[["fields","Fields"],["pipes","Pipelines"],["markets","Markets"],["rivals","Rivals"],["money","Money"]];
@@ -17935,10 +18039,12 @@ function oilSide(){ const el=$("olside"); if(!el||!oilOn()) return; const O=oilS
     h+=`<div class="card"><h3>Oil fields</h3><div class="rllist"><table><tr><th>Field</th><th class="r">Gives</th><th class="r">Yours</th><th class="r">Lift</th><th class="r">Gov't</th></tr>${L.map(f=>{ const m=oilMine(f,y), Z=X.F[f.id]||{}; return `<tr data-ol="pick:${f.id}" class="${OILC.a===f.id?"on":""}" style="cursor:pointer"><td>${esc(f.n)}${Z.shut>.0005?` <span class="warn">shut in</span>`:""}</td><td class="r">${oilKs(oilFOut(f,y))}</td><td class="r">${m>0?oilKs(m):"–"}</td><td class="r">${bbl(f.lift)}</td><td class="r">${Math.round(oilTake(f,y)*100)}%</td></tr>`; }).join("")}</table></div><p class="hint" style="margin:8px 0 0">Barrels a day. Click a field to drill there.</p></div>`; }
   else if(OILC.tab==="pipes"){ const K=Object.keys(O.p);
     h+=`<div class="card"><h3>Your pipelines</h3>${K.length?`<div class="rllist"><table><tr><th>Between</th><th class="r">Carries</th><th class="r">Room for</th><th></th></tr>${K.map(k=>{ const p=O.p[k], q=k.split("|"), u=X.U[k]||0, open=p.cap>0, bq=(p.q||[])[0]; return `<tr><td><a href="#" data-ol="pair:${q[0]}:${q[1]}">${esc(OIL_N[q[0]].n)} to ${esc(OIL_N[q[1]].n)}</a><div class="rlstops">${num(Math.round(p.km))} km${bq?`, ${open?"a new line opens":"opens"} in ${Math.max(1,Math.round((bq[1]-y)*12))} months`:""}</div></td><td class="r">${open?oilKs(u):"–"}</td><td class="r">${open?oilKs(p.cap):"–"}${open?`<div class="olbar"><i class="${u>=p.cap*.995?"full":""}" style="width:${Math.round(Math.min(1,u/p.cap)*100)}%"></i></div>`:""}</td><td class="r"><button class="btn ghost sm" data-ol="scrap:${k}">Sell</button></td></tr>`; }).join("")}</table></div><p class="hint" style="margin:8px 0 0">Barrels a day. Click a line to add a second one beside it.</p>`:`<p class="hint" style="margin:0">No pipelines yet. Click a field on the map and then a market to plan one. Until a pipe reaches a field, its oil goes to market by wagon, rail or tanker, which costs far more.</p>`}</div>`; }
+  if(OILC.tab==="pipes"){ const L=oilReal(y).slice().sort((a,b)=>b.p.cap-a.p.cap);
+    h+=`<div class="card"><h3>Other pipelines</h3>${L.length?`<div class="rllist"><table><tr><th>Line</th><th>Run by</th><th class="r">Carries up to</th></tr>${L.map(x=>`<tr data-ol="pair:${x.p.a}:${x.p.b}" style="cursor:pointer"><td>${esc(x.p.n)}<div class="rlstops">${esc(OIL_N[x.p.a].n)} to ${esc(OIL_N[x.p.b].n)}, ${num(Math.round(oilSeg(x.p.a,x.p.b).km))} km</div></td><td>${x.own>=0?esc(oilRName(OIL_RIVALS[x.own],y)):"not for sale"}</td><td class="r">${oilKs(x.p.cap)}</td></tr>`).join("")}</table></div><p class="hint" style="margin:8px 0 0">Barrels a day. These are the grey lines on the map. Buy the company that runs one and the line is yours.</p>`:`<p class="hint" style="margin:0">Nobody has laid a trunk pipeline yet.</p>`}</div>`; }
   else if(OILC.tab==="markets"){ const L=oilHubs(y).sort((a,b)=>(X.H[b.id].d>0)-(X.H[a.id].d>0)||oilHubDem(b,y)-oilHubDem(a,y));
     h+=`<div class="card"><h3>Markets</h3><div class="rllist"><table><tr><th>Market</th><th class="r">Pays</th><th class="r">Takes</th><th class="r">From you</th></tr>${L.map(m=>{ const H=X.H[m.id]; return `<tr data-ol="pick:${m.id}" class="${OILC.a===m.id?"on":""}" style="cursor:pointer"><td>${esc(m.n)}</td><td class="r">${bbl(H.px)}</td><td class="r">${oilKs(H.dem)}</td><td class="r">${H.d>0?oilKs(H.d):"–"}</td></tr>`; }).join("")}</table></div><p class="hint" style="margin:8px 0 0">Barrels a day. A market takes up to half its needs from one company.</p></div>`; }
   else if(OILC.tab==="rivals"){ const L=oilRivals().sort((a,b)=>b.v-a.v); let rows=[]; try{ rows=(typeof TOV!=="undefined"&&TOV&&TOV.rows)||[]; }catch(e){} for(const r of L){ const row=rows.find(x=>x.xk==="oil:"+r.k); r.id=row?row.id:null; if(row&&row.mcap>0) r.v=toReal(row.mcap); }
-    h+=`<div class="card"><h3>Other oil companies</h3><div class="rllist"><table><tr><th>Company</th><th>What it is</th><th class="r">Worth</th><th></th></tr>${L.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.kind==="m"?"Pipelines":r.kind==="p"?"Producer":"Wells and pipelines"}</td><td class="r">${money(r.v)}</td><td class="r">${r.id!=null?`<button class="btn ghost sm" data-ol="rvm:${r.id}">In the Market ›</button>`:""}</td></tr>`).join("")||`<tr><td colspan="4" class="hint">Nobody else is in the business yet.</td></tr>`}</table></div><p class="hint" style="margin:8px 0 0">Buy one whole in the Market and its wells and pipelines join yours.</p></div>`; }
+    h+=`<div class="card"><h3>Other oil companies</h3><div class="rllist"><table><tr><th>Company</th><th>What it is</th><th class="r">Worth</th><th></th></tr>${L.map(r=>`<tr data-ol="rv:${r.k}" class="${OILC.rv===r.k?"on":""}" style="cursor:pointer"><td>${esc(r.n)}<div class="rlstops">${r.fl.map(f=>OIL_N[f]).filter(f=>f&&oilFOut(f,y)>0).map(f=>esc(f.n.split(",")[0])).join(", ")||"no field yet"}${(()=>{ const n=oilReal(y).filter(x=>x.own===r.k).length; return n?` · ${n} pipeline${n===1?"":"s"}`:""; })()}</div></td><td>${r.kind==="m"?"Pipelines":r.kind==="p"?"Producer":"Wells and pipelines"}</td><td class="r">${money(r.v)}</td><td class="r">${r.id!=null?`<button class="btn ghost sm" data-ol="rvm:${r.id}">In the Market ›</button>`:""}</td></tr>`).join("")||`<tr><td colspan="4" class="hint">Nobody else is in the business yet.</td></tr>`}</table></div><p class="hint" style="margin:8px 0 0">Click a company to see its fields and its pipelines on the map. Buy one whole in the Market and they join yours.</p></div>`; }
   else { const H=O.hist, mx=Math.max(1,...H.map(q=>Math.abs(q.rev-q.cost))), bw=H.length?300/H.length:0, B=oilBook();
     h+=`<div class="card"><h3>Money</h3><table><tr><td>Oil sold</td><td class="r">${money((X.rev-X.fee-X.ref)*365)} a year</td></tr><tr><td>Fees from other producers</td><td class="r">${money(X.fee*365)}</td></tr><tr><td>Refining</td><td class="r">${money(X.ref*365)}</td></tr><tr><td>Lifting</td><td class="r">${money(-X.lift*365||0)}</td></tr><tr><td>Carrying it to market</td><td class="r">${money(-X.move*365||0)}</td></tr><tr><td>Governments' share</td><td class="r">${money(-X.take*365||0)}</td></tr><tr><td>Pipeline upkeep and offices</td><td class="r">${money(-(X.opex+X.over)*365||0)}</td></tr><tr><td><b>Profit at today's price</b></td><td class="r"><b class="${X.rev<X.cost?"warn":""}">${money((X.rev-X.cost)*365)}</b></td></tr>
 <tr><td>Wells on the books</td><td class="r">${money(B.w)}</td></tr><tr><td>Pipelines and refineries on the books</td><td class="r">${money(B.p)}</td></tr><tr><td>What the company is worth</td><td class="r">${money(oilWorth())}</td></tr></table>
@@ -17965,6 +18071,9 @@ function oilClick(e){ const t=e.target; if(t.id==="olname") return; const b=t.cl
   if(c==="sellr"){ if(!confirmArm("olsellr"+a[1])) return; return oilRefSell(a[1]); }
   if(c==="sellw"){ if(!confirmArm("olsellw"+a[1])) return; return oilSellWells(a[1]); }
   if(c==="sellco"){ if(!confirmArm("olsellco")){ toast(`Tap again to sell ${oilSt().name} for ${money(oilWorth())}.`); return; } return coSellOil(); }
+  if(c==="rv"){ if(t.closest("button")) return; const k=+a[1]; OILC.rv=OILC.rv===k?null:k; if(OILC.rv!=null){ const y=oilY(), P=[]; for(const f of OIL_RIVALS[k][5].split(",")){ const N=OIL_N[f]; if(N&&oilFOut(N,y)>0) P.push([N.lon,N.lat]); } for(const x of oilReal(y)) if(x.own===k) for(const q of oilPLPts(x.p)) P.push(q);
+      if(P.length){ let a0=1e9,b0=-1e9,c0=1e9,d0=-1e9; for(const q of P){ a0=Math.min(a0,q[0]); b0=Math.max(b0,q[0]); c0=Math.min(c0,q[1]); d0=Math.max(d0,q[1]); } const W=OILC.W||860, H=OILC.H||600; OILC.cam=b0-a0>170?{lon:10,lat:25,z:Math.max(2.6,W/360/.82)}:{lon:(a0+b0)/2,lat:(c0+d0)/2,z:Math.max(3,Math.min(26,Math.min(W/(Math.max(14,b0-a0)*.82*1.5),H/(Math.max(9,d0-c0)*1.5))))}; } }
+    oilSide(); oilDraw(); return; }
   if(c==="rvm"){ setView("to"); try{ TOAPI.openCo(+a[1],"overview"); }catch(_){} return; } }
 
 // ---------- the locomotive works: develop types of engine, build them in erecting bays, sell them to the world's railways ----------
@@ -18381,12 +18490,12 @@ function toTakeLoco(X){ const T=S.to, m=/^loco:(\d+)$/.exec(X.k), i=m?+m[1]:null
 function toTakeOil(X){ const T=S.to, m=/^oil:(\d+)$/.exec(X.k), i=m?+m[1]:null, had=oilOn(); let V=0;
   if(i!=null){ const rv=oilRivals().find(q=>q.k===i); V=rv?rv.v:toReal(X.val||0); } else V=Math.max(1e6,toReal((X.val||0)+(X.debt||0)-(X.cash||0)));
   if(!had) oilFound(X.n,null,0);
-  const O=oilSt(), w0=had?oilWorth():0, r=i!=null?OIL_RIVALS[i]:null, res=oilGive(r?r[5].split(","):null,V,r?r[4]:(/pipe|transit|transport|gas|canal|express/i.test(X.n)?"m":"p"));
+  const O=oilSt(), w0=had?oilWorth():0, r=i!=null?OIL_RIVALS[i]:null, res=oilGive(r?r[5].split(","):null,V,r?r[4]:(/pipe|transit|transport|gas|canal|express/i.test(X.n)?"m":"p"),i);
   if(!had){ const ids=Object.keys(O.w).concat(Object.keys(O.p).map(k=>k.split("|")[0])); if(ids.length) O.home=ids[0]; OILC.cam=null; }
   try{ const C=oilCalc(), D=365/DPY(); O.last={rev:C.rev*D,cost:C.cost*D,own:C.own,third:C.third,shut:C.shut,px:C.px}; }catch(e){ console.error(e); }
   { const gap=V-(oilWorth()-w0); if(gap>0) O.gw=(O.gw||0)+gap; }
   if(i!=null) (S.oilTaken=S.oilTaken||{})[i]=1; if(T.cos) delete T.cos[X.k]; (T.tk=T.tk||{})[X.k]=1;
-  const what=`${res.kbd>0?`wells giving ${oilKbd(res.kbd)}`:"its leases"}${res.km>0?` and ${num(Math.round(res.km))} km of pipeline`:""}`;
+  const what=`${res.kbd>0?`wells giving ${oilKbd(res.kbd)}`:"its leases"}${res.km>0?` and ${num(Math.round(res.km))} km of pipeline`:""}${res.rn?` on ${res.rn} real line${res.rn===1?"":"s"}`:""}`;
   if(had){ TOAPI.post({t:"xco",list:[{key:X.k,gone:"absorbed"}]}); const d=toReal(i==null?(X.debt||0):Math.max(0,X.xd||0)), c=toReal(i==null?(X.cash||0):(X.xc||0)); if(d>1) coDebtAdd("oil",d); if(Math.abs(c)>1) O.cash+=c;
     news(`${X.n} is folded into ${O.name}: ${what} join your company.`,true); }
   else { T.oseq=(T.oseq||0)+1; (T.okey=T.okey||{}).oil="own:oil#"+T.oseq; (T.rkm=T.rkm||{})[T.okey.oil]=X.k; (T.ap=T.ap||{})[T.okey.oil]={c:0,d:0}; const debt=i==null?(X.debt||0):Math.max(0,X.xd||0); if(debt>1e-6) (T.md=T.md||{}).oil=debt; O.cash=toReal(Math.max(0,X.cash||0));
