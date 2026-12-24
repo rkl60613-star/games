@@ -26,6 +26,8 @@ css+='\n:host{display:block}.tobody{position:relative;height:var(--toh,100dvh);o
 U('new Worker(URL.createObjectURL(new Blob([__WORKER_SRC__],{type:"text/javascript"})),{type:"module"})','new Worker(URL.createObjectURL(new Blob([__WORKER_SRC__],{type:"text/javascript"})))')
 U('Dt("auto",e.state)','Dt(TOOPT.key,e.state)'); U('await It("auto")','await It(TOOPT.key)',2); U('await Dt("auto",o)','await Dt(TOOPT.key,o)')
 U('t?(z({t:"load",state:t}),C(`Welcome back. Resumed at day ${t.day}. Press a speed to play`,!0)):Ut(!0)','t&&TOOPT.accept(t)?z({t:"load",state:t}):TOOPT.fresh(z),TOOPT.ready&&TOOPT.ready()')
+U('case"save":Dt(TOOPT.key,e.state).catch(()=>{});break;','case"save":Dt(TOOPT.key,e.state).catch(()=>{});break;case"snap":try{TOOPT.onSnap&&TOOPT.onSnap(e.js,e.day)}catch(s){}break;')
+U('t&&TOOPT.accept(t)?z({t:"load",state:t}):TOOPT.fresh(z),TOOPT.ready&&TOOPT.ready()','TOOPT.pick&&(t=TOOPT.pick(t)),t&&TOOPT.accept(t)?z({t:"load",state:t}):TOOPT.fresh(z),TOOPT.ready&&TOOPT.ready()')
 U('m.onView=t=>{ve(t),t.dilemma&&t.dilemma.id!==dt&&Yt(t),ht||(ht=requestAnimationFrame(()=>{ht=0,rt(t)}))};','m.onView=t=>{try{TOOPT.onView&&TOOPT.onView(t)}catch(e){}if(!TOOPT.visible())return;ve(t),t.dilemma&&t.dilemma.id!==dt&&Yt(t),ht||(ht=requestAnimationFrame(()=>{ht=0,rt(t)}))};')
 U('window.addEventListener("resize",()=>{m.view&&rt(m.view,!0)});','window.addEventListener("resize",()=>{TOOPT.visible()&&m.view&&rt(m.view,!0)});')
 out='''// ---------- Tender Offer, embedded: the market and deal engine that sits over every company ----------
@@ -36,7 +38,7 @@ function TO_BOOT(TOROOT,TOWRAP,TOOPT){ const document=TO_DOC(TOROOT,TOWRAP), __W
 %s
   function TOEXT(v){ const L=(v.player&&v.player.ext)||[]; if(!L.length) return ""; return `<h2>Your companies</h2><div class="panel">${L.map(x=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${h(String(x.n))}</b><div class="note">${h(String(x.kind||""))}${x.debt>0?` · debt ${r(x.debt)}`:""}${x.cash!=null?` · cash ${r(x.cash)}`:""}</div></div><div style="display:flex;gap:10px;align-items:center"><span class="num">${x.rep?"":r(x.v)}</span><button class="btn" data-ext="${h(String(x.k))}">OPEN</button></div></div>`).join("")}<div class="note" style="margin-top:6px">Companies you run yourself. Open one to step inside it. Each also has its own page here, under your private companies or in the market list, for debt, payouts, listing and sale.</div></div>`; }
   TOROOT.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-ext]"); if(b&&TOOPT.open) TOOPT.open(b.dataset.ext); });
-  return { openCo:(id,tab)=>{ try{ bt(id,tab||"overview"); }catch(e){ console.error(e); } }, post:z, view:()=>m.view, redraw(){ if(m.view){ try{ ve(m.view); rt(m.view,!0); }catch(e){ console.error(e); } } }, stop(){ try{ Bt.terminate(); }catch(e){} } }; }
+  return { cmd:c=>f(c), openCo:(id,tab)=>{ try{ bt(id,tab||"overview"); }catch(e){ console.error(e); } }, post:z, view:()=>m.view, redraw(){ if(m.view){ try{ ve(m.view); rt(m.view,!0); }catch(e){ console.error(e); } } }, stop(){ try{ Bt.terminate(); }catch(e){} } }; }
 ''' % (json.dumps(css), json.dumps(w).replace('</','<\\/'), ui.replace('</','<\\/'))
 open('/home/claude/to/out/to_embed.js','w').write(out)
 print('embed ok', len(out))
