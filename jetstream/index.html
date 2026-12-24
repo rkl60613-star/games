@@ -520,7 +520,8 @@ header .hrow .timebox{display:none}
 </div>
 <div id="sfhost" hidden></div>
 <div id="athost" hidden></div>
-<div id="picker" hidden><div class="pk"><h2 id="pktitle">Where does your airline start?</h2><div class="sortbar" id="pkco"><span class="eyebrow">Your business</span><button class="seg" data-pkco="air" aria-pressed="true">Airline</button><button class="seg" data-pkco="mfr" aria-pressed="false">Plane maker</button><button class="seg" data-pkco="yard" aria-pressed="false">Shipyard</button><button class="seg" data-pkco="ship" aria-pressed="false">Shipping line</button><button class="seg" data-pkco="apt" aria-pressed="false">Airport</button><button class="seg" data-pkco="both" aria-pressed="false">Airline and plane maker</button></div><div class="sortbar" id="pkera"><span class="eyebrow">Start in</span><button class="seg" data-era="1860" aria-pressed="false">1860</button><button class="seg" data-era="1914" aria-pressed="false">1914</button><button class="seg" data-era="1920" aria-pressed="false">1920</button><button class="seg" data-era="1930" aria-pressed="false">1930</button><button class="seg" data-era="1940" aria-pressed="false">1940</button><button class="seg" data-era="1950" aria-pressed="false">1950</button><button class="seg" data-era="1970" aria-pressed="false">1970</button><button class="seg" data-era="0" aria-pressed="true">Today</button><button class="seg" data-era="-1" aria-pressed="false">Challenges</button></div><p class="hint" id="pkhint">You start with one small plane, two gates and $4M. You can fly anywhere later.</p><div class="pkgrid" id="pkgrid"></div></div></div>
+<div id="fundhost" hidden></div>
+<div id="picker" hidden><div class="pk"><h2 id="pktitle">Where does your airline start?</h2><div class="sortbar" id="pkco"><span class="eyebrow">Your business</span><button class="seg" data-pkco="air" aria-pressed="true">Airline</button><button class="seg" data-pkco="mfr" aria-pressed="false">Plane maker</button><button class="seg" data-pkco="yard" aria-pressed="false">Shipyard</button><button class="seg" data-pkco="ship" aria-pressed="false">Shipping line</button><button class="seg" data-pkco="apt" aria-pressed="false">Airport</button><button class="seg" data-pkco="both" aria-pressed="false">Airline and plane maker</button><button class="seg" data-pkco="fund" aria-pressed="false">Financial sponsor</button></div><div class="sortbar" id="pkera"><span class="eyebrow">Start in</span><button class="seg" data-era="1860" aria-pressed="false">1860</button><button class="seg" data-era="1914" aria-pressed="false">1914</button><button class="seg" data-era="1920" aria-pressed="false">1920</button><button class="seg" data-era="1930" aria-pressed="false">1930</button><button class="seg" data-era="1940" aria-pressed="false">1940</button><button class="seg" data-era="1950" aria-pressed="false">1950</button><button class="seg" data-era="1970" aria-pressed="false">1970</button><button class="seg" data-era="0" aria-pressed="true">Today</button><button class="seg" data-era="-1" aria-pressed="false">Challenges</button></div><p class="hint" id="pkhint">You start with one small plane, two gates and $4M. You can fly anywhere later.</p><div class="pkgrid" id="pkgrid"></div></div></div>
 <div id="savebox" hidden><div class="pk"><div class="row"><h2>Save / load</h2><button class="btn ghost" id="saveclose">Close</button></div>
   <p class="hint" id="cloudline">Your game saves automatically in this browser.</p>
   <div class="row" style="justify-content:flex-start;gap:6px"><button class="btn ghost" id="cloudsave" hidden>Save to cloud now</button><button class="btn ghost" id="cloudload" hidden>Load cloud save</button></div>
@@ -4228,7 +4229,7 @@ function registerDesigns(){ if(S&&!S.bureauRangeFix){ S.bureauRangeFix=1; try{ c
 let DD=null; // design on the drawing board
 function designDefault(){ const es=engsNow().filter(id=>!PROP_ENG.has(id)&&engClass(id)==="M"); const eng=es[0]||engsNow()[0], ne=2, d={id:0,name:"",eng,ne,seats:0,range:0,mat:0,wing:0,maker:""};
   d.seats=Math.min(seatCap(eng,ne),Math.max(seatMin(eng),180)); d.range=Math.min(rangeCap(d),5500); d.mat=DMATS.reduce((b,m,i)=>m.y<=dYear()?i:b,0)>1?1:0; d.wing=DWINGS.reduce((b,m,i)=>m.y<=dYear()?i:b,0); const N=designNear(d), mk=designMakers(); d.maker=N&&mk.includes(makerOf(N))?makerOf(N):mk[0]; return d; }
-function designMakers(){ const set=new Set(); for(const k of TYPE_KEYS){ if(k.includes("~")||/^own/.test(k)||/^sf\d/.test(k)) continue; if(available(k)&&canNew(k)) set.add(makerOf(k)); } const L=[...set].filter(Boolean).sort(); const me=SFAPI&&S.co&&S.co.mfr?SFAPI.S.brand:null; return me?[me,...L.filter(x=>x!==me)]:L; }
+function designMakers(){ const set=new Set(); for(const k of TYPE_KEYS){ if(k.includes("~")||/^own/.test(k)||/^sf\d/.test(k)) continue; if(available(k)&&canNew(k)) set.add(makerOf(k)); } const L=[...set].filter(Boolean).sort(); const me=SFAPI&&S.co&&S.co.mfr&&!S.co.fund&&!S.co.shipOnly?SFAPI.S.brand:null; return me?[me,...L.filter(x=>x!==me)]:L; }
 function designAdvPanel(d){ const a=d.adv;
   if(!a) return `<div class="advbox"><div class="row"><b>Advanced design studio</b><button class="btn ghost sm" data-dadv="on">Open advanced controls</button></div><p class="hint">Take full control of the airframe: wingspan, sweep, wing position, cabin width, extra fuel, where the engines go and the tail. Development costs twice as much.</p></div>`;
   const pct=v=>Math.round(v*100)+"%", sl=(k,lab,min,max,step,fmt,why)=>`<label class="f rng">${lab} <b class="mono">${fmt(a[k])}</b> <span class="muted">${why}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${a[k]}" data-dadvk="${k}"></label>`,
@@ -5356,7 +5357,7 @@ function frame(now){ FRAME_N++;
   if(colorAcc>1){ colorAcc=0; safe(()=>{ const n=colors["--night"]; readColors(); if(n!==colors["--night"]) nightAt=-1; },"colors"); }
   if(hudAcc>.2){ hudAcc=0; safe(hud,"header"); safe(renderLog,"flight board"); safe(cobarLive,"company bar"); }
   if(saveAcc>(savePacked?90:S.planes.length>3000?60:S.planes.length>1000?20:5)){ saveAcc=0; safe(()=>save(true),"save"); cloudSave(); }
-  if(VIEW!=="air"){ if(hudAcc===0) safe(cobarClock,"company bar"); } else { if(!DAYJOBS.length) safe(renderPanel,"panel"); if(mapDue(now)) safe(draw,"map"); } if(!choosing) safe(()=>projStep(false),"projection");
+  if(VIEW!=="air"){ if(hudAcc===0){ safe(cobarClock,"company bar"); if(VIEW==="fund") safe(fundLive,"fund"); } } else { if(!DAYJOBS.length) safe(renderPanel,"panel"); if(mapDue(now)) safe(draw,"map"); } if(!choosing) safe(()=>projStep(false),"projection");
   requestAnimationFrame(frame);
 }
 document.addEventListener("visibilitychange",()=>{
@@ -5476,10 +5477,13 @@ function showPicker(){ choosing=true; if((pickEra===1914||pickEra===1860)&&pickC
   $("picker").hidden=false; coPickerUI(); }
 // the start screen follows what you run: a plane maker alone only needs a year, then Skyforge's own company list
 function coPickerUI(){ const mfr=pickCo==="mfr", yard=pickBiz==="yard", apt=pickBiz==="apt", ch=document.querySelector('#pkera [data-era="-1"]'); if(ch) ch.hidden=pickBiz!=="air";
-  document.querySelectorAll("#pkera [data-era]").forEach(b=>{ const y=+b.dataset.era; if(y===1860) b.hidden=!(yard||pickBiz==="ship"); else if(y===1914) b.hidden=!mfr; else if(y>0) b.hidden=apt&&!Object.keys(AT_SITES).some(c=>AT_SITES[c][0][0]<=y); });
+  document.querySelectorAll("#pkera [data-era]").forEach(b=>{ const y=+b.dataset.era; if(y===1860) b.hidden=!(yard||pickBiz==="ship"||pickBiz==="fund"); else if(y===1914) b.hidden=!mfr; else if(y>0) b.hidden=apt&&!Object.keys(AT_SITES).some(c=>AT_SITES[c][0][0]<=y); });
   document.querySelectorAll("#pkco [data-pkco]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.pkco===pickBiz));
-  $("cobar").hidden=true; $("sfhost").hidden=true; $("athost").hidden=true; try{ SFAPI&&SFAPI.closePicker(); }catch(e){}
+  $("cobar").hidden=true; $("sfhost").hidden=true; $("athost").hidden=true; $("fundhost").hidden=true; try{ SFAPI&&SFAPI.closePicker(); }catch(e){}
   $("pktitle").textContent=apt?"Which airport do you run?":yard?"When does your shipyard start?":mfr?"When does your plane maker start?":"Where does your airline start?";
+  if(pickBiz==="fund"){ const y0=pickEra>0?pickEra:2026; $("pktitle").textContent="When does your fund start?";
+    $("pkhint").textContent=`You run a fund${y0<2026?` from ${y0}`:""}, not a company. Buy an airline, airports or a shipping line with the fund's money, run them or leave them to tick over, take cash out, and sell when the price is right. Every deal is scored on what you paid in and what you got back. ${y0<1920?"This early only shipping is on offer: airlines arrive around 1920 and the first airport in 1956. ":y0<1956?"Airports come up for sale from 1956. ":""}A year every 12 days.`;
+    $("pkgrid").innerHTML=`<div class="pksec">Your fund</div><label class="f" style="grid-column:1/-1;max-width:320px">Name<input id="pkfundname" maxlength="26" value="${esc(pickFund||"North Pier Capital")}"></label><button class="pkopt" data-pkfund="1"><b>Open your fund</b><span class="mono">${y0===2026?"Today":y0}</span><p>You begin with cash and no companies. Everything you can buy is listed on the fund's own screen.</p></button>`; return; }
   if(pickBiz==="ship"){ const y0=pickEra>0?pickEra:2026; $("pktitle").textContent="When does your shipping line start?";
     $("pkhint").textContent=`You run a shipping line${y0<2026?` from ${y0}`:""}: buy ships, put them on routes between the world's ports, open terminals and buy canals. Freight rates rise and fall with trade and war. A year every 12 days.`;
     $("pkgrid").innerHTML=`<div class="pksec">Your company</div><label class="f" style="grid-column:1/-1;max-width:320px">Name<input id="pkshipname" maxlength="24" value="${esc(pickShip||"Blue Star")}"></label><button class="pkopt" data-pkship="1"><b>Start your shipping line</b><span class="mono">${y0===2026?"Today":y0}</span><p>You begin with cash and no ships. Buy your first ship on the Fleet tab, then give it a route.</p></button>`; return; }
@@ -5505,8 +5509,8 @@ const PICK={midwest:{title:"Midwest",blurb:"Flat land, lots of small towns, and 
   ny50:{title:"New York vs Pan Atlantic",tag:"Rivalry",blurb:"One war-surplus DC-3 against Pan Atlantic's worldwide network. Jets arrive in 1958."}};
 $("rvchip").addEventListener("click",e=>{ if(e.target.closest("button")){ mapRival=null; rivalMapChip(); panelDirty=true; } });
 $("pkera").addEventListener("click",e=>{ const b=e.target.closest("[data-era]"); if(!b) return; pickEra=+b.dataset.era; showPicker(); });
-$("pkgrid").addEventListener("click",e=>{ const sh=e.target.closest("[data-pkship]"); if(sh){ pickShip=(($("pkshipname")||{}).value||"").trim()||"Blue Star"; pickApt=null; newGame("midwest"); coAfterNew(); return; } const a=e.target.closest("[data-pkapt]"); if(a){ pickApt=a.dataset.pkapt; newGame("midwest"); coAfterNew(); return; } const b=e.target.closest("[data-region]"); if(!b) return; pickApt=null; newGame(b.dataset.region); coAfterNew(); });
-$("pkco").addEventListener("click",e=>{ const b=e.target.closest("[data-pkco]"); if(!b) return; pickBiz=b.dataset.pkco; pickCo=pickBiz==="yard"||pickBiz==="ship"?"mfr":pickBiz==="apt"?"air":pickBiz; if(pickBiz!=="air"&&pickEra===-1) pickEra=0; if(pickBiz==="mfr"&&pickEra===1860) pickEra=1914; if(pickBiz==="apt"&&pickEra>0&&pickEra<1970) pickEra=1970; showPicker(); });
+$("pkgrid").addEventListener("click",e=>{ const fd=e.target.closest("[data-pkfund]"); if(fd){ pickFund=(($("pkfundname")||{}).value||"").trim()||"North Pier Capital"; pickApt=null; newGame("midwest"); coAfterNew(); return; } const sh=e.target.closest("[data-pkship]"); if(sh){ pickShip=(($("pkshipname")||{}).value||"").trim()||"Blue Star"; pickApt=null; newGame("midwest"); coAfterNew(); return; } const a=e.target.closest("[data-pkapt]"); if(a){ pickApt=a.dataset.pkapt; newGame("midwest"); coAfterNew(); return; } const b=e.target.closest("[data-region]"); if(!b) return; pickApt=null; newGame(b.dataset.region); coAfterNew(); });
+$("pkco").addEventListener("click",e=>{ const b=e.target.closest("[data-pkco]"); if(!b) return; pickBiz=b.dataset.pkco; pickCo=pickBiz==="yard"||pickBiz==="ship"||pickBiz==="fund"?"mfr":pickBiz==="apt"?"air":pickBiz; if(pickBiz!=="air"&&pickEra===-1) pickEra=0; if(pickBiz==="mfr"&&pickEra===1860) pickEra=1914; if(pickBiz==="apt"&&pickEra>0&&pickEra<1970) pickEra=1970; showPicker(); });
 // ---------- scenario: take over American Flagship in 2026 ----------
 // fleet as of early 2026 (mainline 1,022 + regional 572), mapped to the closest types in the game, with typical ages
 const AA_FLEET=[["a19n",132,19,"A319"],["a20c",48,24,"A320"],["a21c",218,11,"A321"],["a21n",84,4,"A321neo"],["a21x",2,0,"A321XLR"],["b738",303,14,"737-800"],["b38m",98,3,"737 MAX 8"],
@@ -6476,7 +6480,7 @@ function revFix(){if(S.revV)return;S.revV=1;S.custDep=0;S.orders.forEach(o=>{o.d
 function LED(k,x){const L=S.led||(S.led={});L[k]=(L[k]||0)+x*piNow()*1e6}
 function SLED(sl,r,c){const L=sl.led||(sl.led={rev:0,cost:0,xfer:0}),k=piNow()*1e6;L.rev+=r*k;L.cost+=c*k}
 function earn(x){LED('rev',x);S.cash+=x;S.q.rev+=x;S.today+=x;const M=S.mon||(S.mon={rev:0,cost:0});M.rev+=x}
-function spend(x){LED('cost',x);S.cash-=x;S.q.cost+=x;S.today-=x;const M=S.mon||(S.mon={rev:0,cost:0});M.cost+=x}
+function spend(x){if(S.shell)return;LED('cost',x);S.cash-=x;S.q.cost+=x;S.today-=x;const M=S.mon||(S.mon={rev:0,cost:0});M.cost+=x}
 // airframes and their engines are inventory: cash goes out when built, the cost hits profit when the jet is delivered or sold
 function cogs(fr){if(!fr||!fr.wip)return;const x=fr.wip;fr.wip=0;LED('cost',x);S.q.cost+=x;S.today-=x;const M=S.mon||(S.mon={rev:0,cost:0});M.cost+=x;M.var=(M.var||0)+x}
 let toastT;function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
@@ -6803,7 +6807,7 @@ function newYear(y){
 const DEMAND_EVENTS=[["Low-cost carriers expand fast. Narrowbody demand up.","narrow",1.25],["Long-haul travel booms. Widebody demand up.","wide",1.3],["Hubs retire four-engine jets. Jumbo demand down.","jumbo",.7],
   ["Regional routes win government subsidies. Regional demand up.","regional",1.3],["Thin long-haul routes open. Long-range demand up.","xlr",1.3],["Recession fears. Airlines defer orders in every segment.","*",.8],["Oil prices spike. Airlines scramble for efficient aircraft.","*",1.1]];
 function tick(){
-  const pm=dateOf(S.day);S.day++;S.today=0;if(S.shell){S.cash=0;S.debt=0;S.odOver=0;S.odDrawn=0}
+  const pm=dateOf(S.day);S.day++;S.today=0;if(S.shell===1){S.cash=0;S.debt=0;S.odOver=0;S.odDrawn=0}else if(S.shell===2&&S.cash>0){let fr=0;try{fr=Math.max(0,CAL.short(tNow())-1)/100}catch(e){}if(fr>0){const i=S.cash*fr/365;LED('rev',i);S.cash+=i}}
   {const k=cpiAt(tNow(S.day-1))/cpiAt(tNow());if(k!==1){S.cash*=k;S.debt*=k;if(S.sl&&S.sl.cash)S.sl.cash*=k;const ke=Math.sqrt(k);S.orders.forEach(o=>{const m=modelById(o.model);if(!(m&&SEGS[m.seg].mil))o.price*=ke})}}
   if(dateOf(S.day).getUTCMonth()!==pm.getUTCMonth()){const M=S.mon||{rev:0,cost:0};(S.fin=S.fin||[]).push({y:pm.getUTCFullYear(),m:pm.getUTCMonth(),rev:M.rev,cost:M.cost,vc:M.var||0,capex:M.capex||0,dep:M.dep||0,cash:S.cash,debt:S.debt,back:backlogValue()});S.mon={rev:0,cost:0}}
   const y=year();if(y!==S.lastYear)newYear(y);
@@ -12345,7 +12349,7 @@ function rmcOk(){if(RMC.S!==S||RMC.day!==S.day||RMC.me!==S.me||RMC.y0!==S.y0){RM
     addShare:(seg,k,q)=>{ if(S.share[seg]&&k&&q) addShare(seg,k,q); },
     segFor:(seats,range)=>seats>=380?"jumbo":seats>=230?"wide":range>=7000?(seats>=200?"wide":"xlr"):seats<=90?"regional":"narrow",
     prefOf(name){ const y=year(), L=AIRLINES.filter(x=>x.n===name), a=L.find(x=>x.from<=y&&y<x.to)||L[0]; return a?a.pref.filter(s=>["regional","narrow","xlr","wide","jumbo"].includes(s)):null; },
-    todoList:()=>{ try{ return todoItems(); }catch(e){ return []; } },
+    todoList:()=>{ try{ return S.shell?[]:todoItems(); }catch(e){ return []; } },
     // jets still to deliver, by customer: the airline game shows the same numbers
     ordersBy:()=>{ const o={}; S.orders.forEach(x=>{ const a=AIRLINES[x.air]; if(a&&a.code!=="YOU"&&x.left>0) o[a.n]=(o[a.n]||0)+x.left; }); return o; },
     rfpInfo:()=>S.rfps.filter(r=>!r.done).map(r=>({id:r.id,air:AIRLINES[r.air]?AIRLINES[r.air].n:"",seg:r.seg,qty:r.qty,jt:!!r.jt,bid:!!r.decide,expires:r.expires,day:S.day})),
@@ -12373,14 +12377,14 @@ function rmcOk(){if(RMC.S!==S||RMC.day!==S.day||RMC.me!==S.me||RMC.y0!==S.y0){RM
       const m={id:S.nextId++,name:d.name,seg,seats:clamp(d.seats,C.seats[0],C.seats[1]),range:clamp(d.range,C.range[0],C.range[1]),mat:Math.min(d.mat||0,2),lux:1,wing:Math.min(d.wing||0,2),ne:d.ne||2,engs:[eng],markup:1.3,sold:0,certY:y,cfg:d.cfg||0,...(d.adv?{adv:{...ADV_DEF,...d.adv,cabin:1}}:{}),fromBureau:true};
       S.models.push(m); try{ makePartsFromModels(); }catch(e){} news(`${m.name} joins the range: designed with your airline and certified. Build a line for it to deliver your airline's orders.`,true); lastHTML=""; return m.id; },
     me:()=>S.me||null,
-    todo:()=>{ try{ return S.rfps.filter(r=>!r.decide).length+(S.comps||[]).filter(c=>!c.entry&&S.day<=c.closes&&selling().some(m=>m.seg===c.seg)).length; }catch(e){ return 0; } },
+    todo:()=>{ try{ if(S.shell) return 0; return S.rfps.filter(r=>!r.decide).length+(S.comps||[]).filter(c=>!c.entry&&S.day<=c.closes&&selling().some(m=>m.seg===c.seg)).length; }catch(e){ return 0; } },
     goTab(t){ try{ goTab(t); }catch(e){} },
     field:()=>S.field||null,
     setField(f){ S.field=f; },
     customers:()=>AIRLINES.filter(a=>a.code!=="YOU").map(a=>a.n),
     startCash:me=>{ if(!me) return 600; const ms=HIST.filter(h=>h.mf===me&&h.eis<=pkEra&&pkEra<=h.end); return 400+ms.length*300; } };
 }
-let SFAPI=null, VIEW="air", pickCo="air", pickBiz="air", pickApt=null, pickShip=null, SFPEND=null, SHIPV=false;
+let SFAPI=null, VIEW="air", pickCo="air", pickBiz="air", pickApt=null, pickShip=null, pickFund=null, SFPEND=null, SHIPV=false;
 function coCur(){ return VIEW==="mfr"&&SHIPV?"ship":VIEW; }
 function coOf(){ if(!S.co) S.co={air:true,mfr:false}; return S.co; }
 function sfYearF(){ const A=anchor(); return A.year+(S.t/24+1-A.day)/DPY(); }
@@ -12396,37 +12400,39 @@ function sfOnNew(F){ S.sf=F; F.day=0; if(SFPEND&&SFPEND.pay){ const cost=sfUSD(F
     S.cash-=cost; S.today&&(S.today.capex=(S.today.capex||0)+cost); news(`${S.name} now owns ${F.brand}, paying ${money(cost)}. Switch between them with the bar at the top.`,true); }
   SFPEND=null; S.co.mfr=true; delete S.co.mfrTmp; sfRegister(); cobarRender(); save(true); }
 function sfOnClose(){ if(SFPEND){ SFPEND=null; if(!S.sf||!S.sf.brand||S.co.mfrTmp){ S.co.mfr=false; delete S.co.mfrTmp; setView("air"); } } }
-function setView(v){ const co=coOf(); SHIPV=(v==="ship"||(v==="mfr"&&!!co.shipOnly))&&!!(co.mfr&&SFAPI); if(v==="ship") v="mfr"; if(v==="mfr"&&!co.mfr&&!SFPEND) v="air"; if(/^apt:/.test(v)&&!(S.apts&&S.apts[v.slice(4)])) v="air"; if(v==="air"&&!co.air) v=co.mfr?"mfr":atOwned()[0]?"apt:"+atOwned()[0]:"mfr"; VIEW=v;
+function setView(v){ const co=coOf(); if(co.fund&&v==="mfr") v="fund"; if(v==="fund"&&!co.fund) v="air"; SHIPV=(v==="ship"||(v==="mfr"&&!!co.shipOnly))&&!!(co.mfr&&SFAPI); if(v==="ship") v="mfr"; if(v==="mfr"&&!co.mfr&&!SFPEND) v="air"; if(/^apt:/.test(v)&&!(S.apts&&S.apts[v.slice(4)])) v="air"; if(v==="air"&&!co.air) v=co.fund?"fund":co.mfr?"mfr":atOwned()[0]?"apt:"+atOwned()[0]:"mfr"; VIEW=v; $("fundhost").hidden=v!=="fund";
   $("jtwrap").hidden=v!=="air"; $("sfhost").hidden=v!=="mfr"; $("athost").hidden=!/^apt:/.test(v);
-  if(v==="mfr"&&SFAPI){ if(SFAPI.shipMode) SFAPI.shipMode(SHIPV); SFAPI.refresh(); } else if(/^apt:/.test(v)){ atBoot(); ATAPI.use(S.apts[v.slice(4)],true); } else { panelDirty=true; panelForce=true; landKey=""; try{ resize(); }catch(e){} }
+  if(v==="fund"){ try{ fundRender(); }catch(e){ console.error(e); } } else if(v==="mfr"&&SFAPI){ if(SFAPI.shipMode) SFAPI.shipMode(SHIPV); SFAPI.refresh(); } else if(/^apt:/.test(v)){ atBoot(); ATAPI.use(S.apts[v.slice(4)],true); } else { panelDirty=true; panelForce=true; landKey=""; try{ resize(); }catch(e){} }
   cobarRender(); window.scrollTo(0,0); }
 // found or buy a plane maker with the airline's money, using Skyforge's own company picker (locked to this year)
 function coFoundMfr(){ if(!SFAPI) sfBoot(null); SFPEND={pay:true}; S.co.mfr=true; S.co.mfrTmp=1; setView("mfr"); SFAPI.openPicker(Math.floor(sfYearF())); }
 // start an airline from a plane maker: it pays for the starter airline
 function coStartAir(){ const co=coOf(), D=S.dormant||{cash:4e6,planes:[],routes:[]}, cost=D.cash+D.planes.reduce((s,p)=>s+(TYPES[p.type]?TYPES[p.type].price:0),0), u=usdSF(cost);
   if(!SFAPI||SFAPI.S.cash<u){ toast(`Starting an airline costs ${money(cost)}. ${SFAPI?SFAPI.S.brand:"Your company"} has ${money(SFAPI?sfUSD(SFAPI.S.cash):0)}.`); return; }
-  SFAPI.S.cash-=u; S.planes=D.planes; S.routes=D.routes; S.cash+=D.cash; delete S.dormant; co.air=true; FC=famCounts(); news(`${SFAPI.S.brand} started ${S.name} in ${AP[S.home].city} for ${money(cost)}.`,true); setView("air"); save(true); }
+  SFAPI.S.cash-=u; fundFlow("air",-cost,S.name); S.planes=D.planes; S.routes=D.routes; S.cash+=D.cash; delete S.dormant; co.air=true; FC=famCounts(); news(`${SFAPI.S.brand} started ${S.name} in ${AP[S.home].city} for ${money(cost)}.`,true); setView("air"); save(true); }
 function coMove(dir,amt){ if((dir==="mfrShip"||dir==="shipMfr")&&SFAPI&&SFAPI.shipCashAdd){ const u=usdSF(amt), X=SFAPI.ship(), nm=`${SFAPI.S.brand} Shipping`; if(!(amt>0)||!X.on) return;
-    if(dir==="mfrShip"){ if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} has only ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; SFAPI.shipCashAdd(u); toast(`Moved ${money(amt)} to ${nm}.`); }
-    else { if(X.cash<u) return toast(`${nm} has only ${money(sfUSD(Math.max(0,X.cash)))}.`); SFAPI.shipCashAdd(-u); SFAPI.S.cash+=u; toast(`Moved ${money(amt)} to ${SFAPI.S.brand}.`); }
+    if(dir==="mfrShip"){ if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} has only ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; SFAPI.shipCashAdd(u); fundFlow("ship",-amt); toast(`Moved ${money(amt)} to ${nm}.`); }
+    else { if(X.cash<u) return toast(`${nm} has only ${money(sfUSD(Math.max(0,X.cash)))}.`); SFAPI.shipCashAdd(-u); SFAPI.S.cash+=u; fundFlow("ship",amt); toast(`Moved ${money(amt)} to ${SFAPI.S.brand}.`); }
     SFAPI.refresh(); panelDirty=true; save(true); cobarRender(); return; }
-  if(/^mfrApt:/.test(dir)&&SFAPI){ const st=S.apts&&S.apts[dir.slice(7)], u=usdSF(amt); if(!st||!(amt>0)) return; if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} has only ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; st.cash+=amt; toast(`Moved ${money(amt)} to ${st.name}.`); if(ATAPI) ATAPI.refresh(); SFAPI.refresh(); save(true); cobarRender(); return; }
+  if(/^mfrApt:/.test(dir)&&SFAPI){ const st=S.apts&&S.apts[dir.slice(7)], u=usdSF(amt); if(!st||!(amt>0)) return; if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} has only ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; st.cash+=amt; fundFlow("apt:"+dir.slice(7),-amt); toast(`Moved ${money(amt)} to ${st.name}.`); if(ATAPI) ATAPI.refresh(); SFAPI.refresh(); save(true); cobarRender(); if(VIEW==="fund") fundRender(); return; }
+  if(/^aptMfr:/.test(dir)&&SFAPI){ const st=S.apts&&S.apts[dir.slice(7)]; if(!st||!(amt>0)) return; if(st.cash<amt) return toast(`${st.name} has only ${money(Math.max(0,st.cash))}.`); st.cash-=amt; SFAPI.S.cash+=usdSF(amt); fundFlow("apt:"+dir.slice(7),amt); toast(`Moved ${money(amt)} to ${SFAPI.S.brand}.`); if(ATAPI) ATAPI.refresh(); SFAPI.refresh(); save(true); cobarRender(); if(VIEW==="fund") fundRender(); return; }
   if(/^toApt:/.test(dir)){ const st=S.apts&&S.apts[dir.slice(6)]; if(!st||!(amt>0)) return; if(S.cash<amt) return toast(`${S.name} has only ${money(S.cash)}.`); S.cash-=amt; st.cash+=amt; toast(`Moved ${money(amt)} to ${st.name}.`); if(ATAPI) ATAPI.refresh(); panelDirty=true; save(true); cobarRender(); return; }
-  if(!SFAPI||!(amt>0)) return; if(dir==="toMfr"){ if(S.cash<amt) return toast(`${S.name} has only ${money(S.cash)}.`); S.cash-=amt; SFAPI.S.cash+=usdSF(amt); toast(`Moved ${money(amt)} to ${SFAPI.S.brand}.`); }
-  else { const u=usdSF(amt); if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} has only ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; S.cash+=amt; toast(`Moved ${money(amt)} to ${S.name}.`); }
-  SFAPI.refresh(); panelDirty=true; save(true); cobarRender(); }
+  if(!SFAPI||!(amt>0)) return; if(dir==="toMfr"){ if(S.cash<amt) return toast(`${S.name} has only ${money(S.cash)}.`); S.cash-=amt; SFAPI.S.cash+=usdSF(amt); fundFlow("air",amt); toast(`Moved ${money(amt)} to ${SFAPI.S.brand}.`); }
+  else { const u=usdSF(amt); if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} has only ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; S.cash+=amt; fundFlow("air",-amt); toast(`Moved ${money(amt)} to ${S.name}.`); }
+  SFAPI.refresh(); panelDirty=true; save(true); cobarRender(); if(VIEW==="fund") fundRender(); }
 let cobMove=false, COBM=null;
 // the companies you run, in bar order
 function coList(){ const co=coOf(), L=[];
+  if(co.fund&&SFAPI&&SFAPI.S) L.push({v:"fund",k:"fund",ic:"◆",n:SFAPI.S.brand,cash:()=>sfUSD(SFAPI.S.cash),badge:()=>0,tip:"Your fund: what you own, what each deal has returned, and what is for sale"});
   if(co.air) L.push({v:"air",k:"air",ic:"✈",n:S.name,cash:()=>S.cash,badge:()=>Math.min(99,S.unread||0),tip:"Your airline"});
-  if(co.mfr&&!co.shipOnly&&SFAPI&&SFAPI.S) L.push({v:"mfr",k:"mfr",ic:"▲",n:SFAPI.S.brand,cash:()=>sfUSD(SFAPI.S.cash),badge:()=>SFAPI.todo(),tip:"Your plane maker: open requests for bids"});
+  if(co.mfr&&!co.shipOnly&&!co.fund&&SFAPI&&SFAPI.S) L.push({v:"mfr",k:"mfr",ic:"▲",n:SFAPI.S.brand,cash:()=>sfUSD(SFAPI.S.cash),badge:()=>SFAPI.todo(),tip:"Your plane maker: open requests for bids"});
   if(co.mfr&&SFAPI&&SFAPI.S&&SFAPI.ship&&SFAPI.ship().on) L.push({v:"ship",k:"ship",ic:"⚓",n:`${SFAPI.S.brand} Shipping`,cash:()=>sfUSD(SFAPI.ship().cash),badge:()=>0,tip:`Your shipping line: ships, routes, terminals and canals. Owned by ${SFAPI.S.brand}`});
   for(const c of atOwned()){ const st=S.apts[c]; L.push({v:"apt:"+c,k:"apt",ic:"⌂",n:c,full:st.name,cash:()=>S.apts[c]?S.apts[c].cash:0,badge:()=>Math.min(99,(S.apts[c]&&S.apts[c].unread)||0),tip:`${st.name}${st.owner==="mfr"&&SFAPI?`, owned by ${SFAPI.S.brand}`:""}`}); }
   return L; }
 function moveRoutes(){ const co=coOf(), F=SFAPI&&co.mfr&&!co.shipOnly?SFAPI.S:null, R=[];
   if(co.air&&F) R.push(["toMfr",S.name,F.brand],["toAir",F.brand,S.name]);
   if(F&&SFAPI.ship&&SFAPI.ship().on) R.push(["mfrShip",F.brand,`${F.brand} Shipping`],["shipMfr",`${F.brand} Shipping`,F.brand]);
-  for(const c of atOwned()){ const st=S.apts[c]; if(co.air) R.push([`toApt:${c}`,S.name,st.name]); if(F&&st.owner==="mfr") R.push([`mfrApt:${c}`,F.brand,st.name]); }
+  for(const c of atOwned()){ const st=S.apts[c]; if(co.air) R.push([`toApt:${c}`,S.name,st.name]); if(F&&st.owner==="mfr"){ R.push([`mfrApt:${c}`,F.brand,st.name]); if(co.fund) R.push([`aptMfr:${c}`,st.name,F.brand]); } }
   return R; }
 function cobarRender(){ const el=$("cobar"); if(!el||!S) return; const co=coOf(), L=coList();
   el.hidden=false;
@@ -12450,15 +12456,15 @@ function coMenu(btn,items){ coMenuClose(); const r=btn.getBoundingClientRect(), 
 function coMenuClose(){ if(COBM){ COBM.remove(); COBM=null; } }
 document.addEventListener("click",e=>{ if(COBM&&!e.target.closest("#comenu")&&!e.target.closest('[data-cob="addmenu"],[data-cob="more"]')) coMenuClose(); });
 function addMenu(btn){ const co=coOf(), F=SFAPI&&co.mfr?SFAPI.S:null, it=[];
-  if(!co.air) it.push({c:"startair",t:"Start an airline",d:"Your plane maker pays for a starter airline"},{c:"buyair",t:"Buy an airline",d:"Take over an existing airline: its planes, routes, hub and debt"});
+  if(!co.air) it.push({c:"startair",t:"Start an airline",d:co.fund?(eraMode()&&curYear()<1920?"Airlines arrive around 1920":"The fund pays for a starter airline"):"Your plane maker pays for a starter airline",dis:!!(co.fund&&eraMode()&&curYear()<1920)},{c:"buyair",t:"Buy an airline",d:"Take over an existing airline: its planes, routes, hub and debt"});
   else it.push({c:"takeover",t:"Take over an airline",d:"Buy a rival outright or merge with it, on the Market tab"});
   if(co.air&&!co.mfr) it.push({c:"found",t:"Found or buy a plane maker",d:"Take over a real manufacturer from this year, or start your own"});
-  if(F&&!SFAPI.field()){ const f=fieldFor(); it.push({c:"field",t:`Buy ${f.name}`,d:`A factory airfield for ${F.brand} · ${money(sfUSD(FIELD_PRICE))}`}); }
+  if(F&&!co.fund&&!co.shipOnly&&!SFAPI.field()){ const f=fieldFor(); it.push({c:"field",t:`Buy ${f.name}`,d:`A factory airfield for ${F.brand} · ${money(sfUSD(FIELD_PRICE))}`}); }
   if(SFAPI&&SFAPI.ship&&F){ if(!SFAPI.ship().on) it.push({c:"foundship",t:"Found a shipping line",d:`Cargo ships, tankers, liners and ferries between the world's ports · ${money(sfUSD(SFAPI.ship().cost))}, paid by ${F.brand}`}); }
   else if(!F) it.push({c:"foundship",t:"Found a shipping line",d:"Needs a shipyard: found or buy a plane maker first",dis:true});
-  const free=Object.keys(AT_SITES).filter(c=>atAvail(c)&&!atRuns(c)).length; it.push({c:"buyapt",t:"Buy an airport",d:free?`${free} airport${free>1?"s":""} you can run right now`:"None for sale right now",dis:!free});
+  const free=Object.keys(AT_SITES).filter(c=>co.fund?fundAptOk(c):atAvail(c)&&!atRuns(c)).length; it.push({c:"buyapt",t:"Buy an airport",d:free?`${free} airport${free>1?"s":""} you can run right now`:"None for sale right now",dis:!free});
   coMenu(btn,it); }
-function coFoundShip(){ if(!SFAPI||!SFAPI.shipFound) return; if(SFAPI.shipFound()){ setView("ship"); save(true); } else toast(`${SFAPI.S.brand} can't afford a shipping line yet: it costs ${money(sfUSD(SFAPI.ship().cost))}.`); }
+function coFoundShip(){ if(!SFAPI||!SFAPI.shipFound) return; const c0=sfUSD(SFAPI.ship().cost); if(SFAPI.shipFound()){ fundFlow("ship",-c0); if(coOf().fund) toast("Shipping line founded. It has no cash yet: use Move cash to give it money for ships."); setView("ship"); save(true); } else toast(`${SFAPI.S.brand} can't afford a shipping line yet: it costs ${money(sfUSD(SFAPI.ship().cost))}.`); }
 function moreMenu(btn){ coMenu(btn,[{c:"group",t:"Group overview",d:"Cash, profit and worth for every company"},{c:"keys",t:"Shortcuts",d:"Alt+1 to Alt+9 switch companies · space pauses"},{c:"books",t:"Statements",d:"Income statement, balance sheet and cash flow for every company, by quarter"},{c:"calendar",t:"Shared calendar",d:"Real interest rates, prices, oil and tax from 1860, and what each company uses today"},{c:"savecode",t:"Save code",d:"Copy your whole game as text, to keep or move it"},{sep:1},{c:"newgame",t:"New game",d:"Tap twice: replaces your current game"}]); }
 // moving cash between companies: a small dialog instead of a form squeezed into the bar
 function moveDialog(){ const R=moveRoutes(); if(!R.length) return; let box=$("movebox"); if(!box){ box=document.createElement("div"); box.id="movebox"; box.className="cobox"; document.body.appendChild(box);
@@ -12470,9 +12476,9 @@ function moveDialog(){ const R=moveRoutes(); if(!R.length) return; let box=$("mo
     <p class="hint" id="minfo"></p>
     <div class="buyrow"><label class="f" style="flex:0 1 180px">Amount ($M)<input id="mamt" type="number" min="0" step="any" value="10"></label><span class="chips">${[1,10,100,1000].map(v=>`<button class="chip" data-mq="${v}">$${v>=1000?v/1000+"B":v+"M"}</button>`).join("")}<button class="chip" data-mq="all">All</button></span></div>
     <div class="row"><button class="btn acc" data-mgo="1">Move</button></div>
-    <p class="hint">Companies keep their own cash and debt. Money can go into an airport, but an airport's cash stays with the airport. A shipping line trades cash with the company that owns it.</p></div>`;
+    <p class="hint">Companies keep their own cash and debt. ${coOf().fund?"The fund can put money into an airport and take it out again.":"Money can go into an airport, but an airport's cash stays with the airport."} A shipping line trades cash with the company that owns it.</p></div>`;
   moveDialogInfo(); }
-function moveFrom(){ const v=$("mdir")?$("mdir").value:""; return v==="shipMfr"&&SFAPI&&SFAPI.ship?sfUSD(SFAPI.ship().cash):/^(toMfr|toApt:)/.test(v)?S.cash:SFAPI?sfUSD(SFAPI.S.cash):0; }
+function moveFrom(){ const v=$("mdir")?$("mdir").value:""; if(/^aptMfr:/.test(v)){ const st=S.apts&&S.apts[v.slice(7)]; return st?Math.max(0,st.cash):0; } return v==="shipMfr"&&SFAPI&&SFAPI.ship?sfUSD(SFAPI.ship().cash):/^(toMfr|toApt:)/.test(v)?S.cash:SFAPI?sfUSD(SFAPI.S.cash):0; }
 
 function yrJT(d){ const A=anchor(); return A.year+(d-A.day)/DPY(); }
 function yrAT(st,d){ const A=st.anchor||{day:1,year:2026}; return A.year+(d-A.day)/12; }
@@ -12480,7 +12486,7 @@ function ymLabel(y){ y+=1e-7; return `${MONTHS[Math.min(11,Math.floor((y%1)*12))
 let inboxF="all", todoC={t:0,n:0};
 function groupNews(){ const out=[];
   if(S.co&&S.co.air) for(const n of (S.news||[]).slice(0,80)) out.push({y:yrJT(n.d),who:"air",ic:"✈",name:S.name,t:n.m,imp:!!n.p});
-  if(sfOn()){ const F=SFAPI.S; for(const n of (F.news||[]).slice(0,40)) out.push({y:F.y0+n.d/365.25,who:"mfr",ic:"▲",name:F.brand,t:n.t,imp:!!n.hi}); }
+  if(sfOn()&&!S.co.fund&&!S.co.shipOnly){ const F=SFAPI.S; for(const n of (F.news||[]).slice(0,40)) out.push({y:F.y0+n.d/365.25,who:"mfr",ic:"▲",name:F.brand,t:n.t,imp:!!n.hi}); }
   for(const c of atOwned()){ const st=S.apts[c]; for(const n of (st.news||[]).slice(0,40)) out.push({y:yrAT(st,n.d),who:"apt:"+c,ic:"⌂",name:st.name||c,t:n.t,imp:!!n.imp}); }
   return out.sort((a,b)=>b.y-a.y); }
 function groupTodo(deep){ const out=[];
@@ -12515,7 +12521,7 @@ function moveDialogInfo(){ const el=$("minfo"); if(!el) return; const from=moveF
 $("cobar").addEventListener("click",e=>{ const b=e.target.closest("[data-cob]"); if(!b) return; coCmd(b.dataset.cob,b); });
 document.addEventListener("click",e=>{ const b=e.target.closest("#comenu [data-cob]"); if(!b) return; const c=b.dataset.cob; coMenuClose(); coCmd(c,b); });
 function coCmd(c,b){
-  if(c==="air"||c==="mfr"||c==="ship"||/^apt:/.test(c)) setView(c); else if(c==="foundship") coFoundShip(); else if(c==="found") coFoundMfr(); else if(c==="startair") coStartAir(); else if(c==="buyair"){ groupView(); const g=$("gbuyair"); if(g) g.scrollIntoView({block:"start"}); } else if(c==="takeover"){ setView("air"); setTab("market"); }
+  if(c==="air"||c==="mfr"||c==="ship"||/^apt:/.test(c)) setView(c); else if(c==="foundship") coFoundShip(); else if(c==="found") coFoundMfr(); else if(c==="startair") coStartAir(); else if((c==="buyair"||c==="buyapt")&&coOf().fund){ setView("fund"); } else if(c==="buyair"){ groupView(); const g=$("gbuyair"); if(g) g.scrollIntoView({block:"start"}); } else if(c==="takeover"){ setView("air"); setTab("market"); }
   else if(c==="addmenu") COBM?coMenuClose():addMenu(b); else if(c==="more") COBM?coMenuClose():moreMenu(b);
   else if(c==="field"){ buyField(); cobarRender(); } else if(c==="buyapt"){ groupView(); const g=$("gbuyap"); if(g) g.scrollIntoView({block:"start"}); }
   else if(c==="savecode"){ const b=$("saveio"); if(b) b.click(); }
@@ -12530,7 +12536,9 @@ function coClockChanged(){ try{ if(VIEW==="mfr"&&SFAPI) SFAPI.stats(); else if(/
 window.addEventListener("keydown",e=>{ if(!e.altKey||e.ctrlKey||e.metaKey||!/^Digit[1-9]$/.test(e.code)||choosing) return; const L=coList(), x=L[+e.code.slice(5)-1]; if(!x) return; e.preventDefault(); setView(x.v); });
 function coAfterNew(){ const aptOnly=pickBiz==="apt"&&!!pickApt, co=S.co={air:!aptOnly&&pickCo!=="mfr",mfr:!aptOnly&&pickCo!=="air"}; S.apts={};
   if(!co.air){ S.dormant={cash:S.cash,planes:S.planes,routes:S.routes}; S.planes=[]; S.routes=[]; S.cash=0; FC=famCounts(); }
-  if(co.mfr&&pickBiz==="ship"){ sfBoot(null); SFPEND=null; co.shipOnly=true; const F=SFAPI.fresh(Math.floor(sfYearF()),null); F.day=0; F.brand=pickShip||"Blue Star"; F.shell=1; F.eng=0; S.sf=F; try{ sfRegister(); }catch(e){ console.error(e); }
+  if(co.mfr&&pickBiz==="fund"){ sfBoot(null); SFPEND=null; co.fund=true; const F=SFAPI.fresh(Math.floor(sfYearF()),null); F.day=0; F.brand=pickFund||"North Pier Capital"; F.shell=2; F.eng=0; F.cash=Math.max(0,F.cash)*3; S.sf=F; try{ sfRegister(); }catch(e){ console.error(e); }
+    S.fund={pos:{},done:[],t0:fundT(),y0:fundYr(),raised:Math.round(sfUSD(F.cash)*defl())}; $("picker").hidden=true; choosing=false; setView("fund"); }
+  else if(co.mfr&&pickBiz==="ship"){ sfBoot(null); SFPEND=null; co.shipOnly=true; const F=SFAPI.fresh(Math.floor(sfYearF()),null); F.day=0; F.brand=pickShip||"Blue Star"; F.shell=1; F.eng=0; S.sf=F; try{ sfRegister(); }catch(e){ console.error(e); }
     SFAPI.shipFound(); const sp=Math.max(0,F.cash); F.cash=0; SFAPI.shipCashAdd(sp); $("picker").hidden=true; choosing=false; setView("ship"); }
   else if(co.mfr){ sfBoot(null); SFPEND=null; S.sf=SFAPI.S; setView(co.air?"air":"mfr"); if(!co.air||pickCo==="both"){ setView("mfr"); SFAPI.openPicker(Math.floor(sfYearF())); } }
   else { delete S.sf; S.sfTypes={}; sfApply({}); if(aptOnly){ let ok=false; try{ ok=atAcquire(pickApt); }catch(e){ console.error(e); }
@@ -12545,7 +12553,7 @@ function soldFix(){ if(!S||S.soldFixV) return; S.soldFixV=1; let nm=null; for(co
   if(!RIVAL_INFO[nm]){ if(!w) return; (S.xRivals=S.xRivals||[]).push({n:nm,info:{hub,need:500,color:"#3B6FD6"},reg}); xRivalsApply(); }
   const R=rvState(nm); Object.assign(R,{status:"ok",ctrl:false,dd:0,sz:1,fleet:Math.max(8,Math.round(fl)),cash:Math.max(1e6,R.cash||0)}); delete R.into;
   news(`${nm}, the airline you sold, is flying again as a rival in the market.`); }
-function coAfterLoad(){ try{ soldFix(); }catch(e){ console.error(e); } try{ soldRegApply(); soldFix2(); }catch(e){ console.error(e); } const co=coOf(); delete co.mfrTmp; if(co.mfr&&S.sf) sfBoot(S.sf); else co.mfr=false; if(atOwned().length) atBoot(); setView(co.air?"air":co.mfr?"mfr":"apt:"+atOwned()[0]); }
+function coAfterLoad(){ try{ soldFix(); }catch(e){ console.error(e); } try{ soldRegApply(); soldFix2(); }catch(e){ console.error(e); } const co=coOf(); delete co.mfrTmp; if(co.mfr&&S.sf) sfBoot(S.sf); else co.mfr=false; if(atOwned().length) atBoot(); setView(co.fund?"fund":co.air?"air":co.mfr?"mfr":"apt:"+atOwned()[0]); }
 
 
 // Skyforge's real airlines are the airline game's rivals under their real names; swap the names, and add the rivals Skyforge doesn't have
@@ -12593,9 +12601,9 @@ function kpApply(){ const M=S&&S.kpTypes; if(!M) return; for(const k in M){ cons
 function coPay(v,prefer){ const co=coOf(); if(prefer==="mfr"&&co.mfr&&SFAPI&&SFAPI.S){ SFAPI.S.cash+=usdSF(v); return SFAPI.S.brand; } if(co.air){ S.cash+=v; return S.name; } if(co.mfr&&SFAPI&&SFAPI.S){ SFAPI.S.cash+=usdSF(v); return SFAPI.S.brand; } const c=atOwned()[0]; if(c){ S.apts[c].cash+=v; return S.apts[c].name; } return ""; }
 function coAfterSale(){ const co=coOf(); setView(co.air?"air":co.mfr?"mfr":"apt:"+atOwned()[0]); panelDirty=true; cobarRender(); save(true); }
 function coSellApt(c){ const st=S.apts&&S.apts[c]; if(!st||coCount()<2) return; const X=ATAPI&&ATAPI.summary?ATAPI.summary(st):{value:st.cash}, v=Math.max(0,X.value||0), nm=st.name, owner=st.owner;
-  delete S.apts[c]; S.ownAp=(S.ownAp||[]).filter(x=>x!==c); const to=coPay(v,owner==="mfr"?"mfr":"air");
+  delete S.apts[c]; S.ownAp=(S.ownAp||[]).filter(x=>x!==c); if(owner==="mfr") fundClose("apt:"+c,v,nm); else if(S.fund&&S.fund.pos) delete S.fund.pos["apt:"+c]; const to=coPay(v,owner==="mfr"?"mfr":"air");
   news(`${nm} is sold for ${money(v)}. The money goes to ${to}.`,true); coAfterSale(); }
-function coSellAir(){ const co=coOf(); if(!co.air||coCount()<2) return; const v=Math.max(0,yourEquity()), nm=S.name;
+function coSellAir(){ const co=coOf(); if(!co.air||coCount()<2) return; const v=Math.max(0,co.fund?fundAirWorth():yourEquity()), nm=S.name;
   { const hub=S.home, age=fleetAge(), cash=S.cash, debt=totalDebt(); let pax=(S.yest&&S.yest.pax)||0, fl=S.planes.filter(p=>p.st!=="order").length;
     for(const n of RIVALS){ if(n===nm) continue; const Q=rvState(n); if(Q.status!=="acquired") continue; if((S.subs||[]).includes(n)){ const k=Q.subShare??1; pax+=rivalBasePax(n)*Q.sz*k*MKT_PER_TIER/9000; fl+=Q.fleet*k*rvFleetMult(); } Q.status="merged"; Q.into=nm; }
     if(!RIVAL_INFO[nm]){ const g=REG_OF[hub]||"NE", sh=Math.max(.002,Math.min(.6,pax/Math.max(1,marketSize(g,0))));
@@ -12608,9 +12616,9 @@ function coSellAir(){ const co=coOf(); if(!co.air||coCount()<2) return; const v=
   for(const n in (S.stakes||{})) if(S.rv&&S.rv[n]) S.rv[n].ctrl=false;
   for(const c of atOwned()) if(S.apts[c].owner!=="mfr"&&co.mfr) S.apts[c].owner="mfr";
   delete S.dormant; S.planes=[]; S.routes=[]; S.gates={}; S.hubs=[]; S.idle={}; S.slots={}; S.loans=[]; S.cash=0; S.rev=0; S.subs=[]; S.allies=[]; S.stakes={}; S.pool={}; S.bulk=[]; S.ownAp=[];
-  co.air=false; fillCache={}; DEM.t=-1; FC=famCounts(); const to=coPay(v,"mfr");
+  co.air=false; fillCache={}; DEM.t=-1; FC=famCounts(); fundClose("air",v,nm); const to=coPay(v,"mfr");
   S.name="New Airline"; news(`${nm} is sold for ${money(v)}, with its planes, routes and debt. The money goes to ${to}. It keeps flying as a rival.`,true); coAfterSale(); }
-function coSellShip(){ if(!SFAPI||!SFAPI.shipSell||!SFAPI.ship().on) return; if(coOf().shipOnly){ toast("The shipping line is your only company, so it can't be sold."); return; } const nm=`${SFAPI.S.brand} Shipping`, was=coCur()==="ship", v=Math.max(0,sfUSD(SFAPI.shipSell())), to=coPay(v,"mfr");
+function coSellShip(){ if(!SFAPI||!SFAPI.shipSell||!SFAPI.ship().on) return; if(coOf().shipOnly){ toast("The shipping line is your only company, so it can't be sold."); return; } const nm=`${SFAPI.S.brand} Shipping`, was=coCur()==="ship", v=Math.max(0,sfUSD(SFAPI.shipSell())), to=(fundClose("ship",v,nm),coPay(v,"mfr"));
   news(`${nm} is sold for ${money(v)}, with its ships, terminals and canals. The money goes to ${to}.`,true); if(was) setView("mfr"); else if(SFAPI.refresh) SFAPI.refresh(); panelDirty=true; cobarRender(); save(true); }
 function coSellMfr(){ const co=coOf(); if(!co.mfr||!SFAPI||!SFAPI.S||coCount()<2) return; const F=SFAPI.S, v=Math.max(0,sfUSD(SFAPI.value()))+(SFAPI.ship&&SFAPI.ship().on?Math.max(0,sfUSD(SFAPI.ship().worth)):0), brand=F.brand;
   // planes your airline flies or has ordered from it keep their type for good; orders still on its lines arrive on their dates
@@ -12625,15 +12633,16 @@ function coSellMfr(){ const co=coOf(); if(!co.mfr||!SFAPI||!SFAPI.S||coCount()<2
 function groupView(){ let box=$("groupbox"); if(!box){ box=document.createElement("div"); box.id="groupbox"; box.style.cssText="position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:16px"; document.body.appendChild(box); box.addEventListener("click",e=>{ if(e.target===box||e.target.closest("[data-gclose]")) return box.remove(); const o=e.target.closest("[data-gopen]"); if(o){ box.remove(); setView(o.dataset.gopen); return; } const sl=e.target.closest("[data-gsell]"); if(sl){ const k=sl.dataset.gsell; if(!confirmArm("sell"+k)) return; box.remove(); if(k==="air") coSellAir(); else if(k==="mfr") coSellMfr(); else if(k==="ship") coSellShip(); else coSellApt(k.slice(4)); return; }
     const ba=e.target.closest("[data-gbuyair]"); if(ba){ if(ba.disabled) return; if(!confirmArm("buyair"+ba.dataset.gbuyair)){ toast(`Tap again to buy ${ba.dataset.gbuyair}.`); return; } box.remove(); coBuyAir(ba.dataset.gbuyair); return; } const b=e.target.closest("[data-gbuy],[data-gfield]"); if(!b) return; if(b.dataset.gfield) buyField(); else { const [c,who]=b.dataset.gbuy.split("|"); groupBuyAp(c,who); } groupView(); }); }
   const rows=[], q=S.hist.slice(-qDays()).reduce((a,h)=>a+h.profit,0);
-  if(S.co&&S.co.air) rows.push([`✈ ${S.name}`,"Airline",S.cash,q,"last quarter",yourEquity(),"air"]);
-  if(SFAPI&&S.co&&S.co.mfr&&!S.co.shipOnly){ const F=SFAPI.S; rows.push([`▲ ${F.brand}`,"Plane maker",sfUSD(F.cash),sfUSD(SFAPI.lastQ()),"last quarter",sfUSD(SFAPI.value()),"mfr"]); }
+  if(S.co&&S.co.air) rows.push([`✈ ${S.name}`,"Airline",S.cash,q,"last quarter",S.co.fund?fundAirWorth():yourEquity(),"air"]);
+  if(SFAPI&&S.co&&S.co.fund){ const F=SFAPI.S; rows.push([`◆ ${F.brand}`,"Financial sponsor: the fund's own cash",sfUSD(F.cash),0,"",sfUSD(F.cash),"fund"]); }
+  else if(SFAPI&&S.co&&S.co.mfr&&!S.co.shipOnly){ const F=SFAPI.S; rows.push([`▲ ${F.brand}`,"Plane maker",sfUSD(F.cash),sfUSD(SFAPI.lastQ()),"last quarter",sfUSD(SFAPI.value()),"mfr"]); }
   if(SFAPI&&S.co&&S.co.mfr&&SFAPI.ship&&SFAPI.ship().on){ const X=SFAPI.ship(); rows.push([`⚓ ${SFAPI.S.brand} Shipping`,(S.co.shipOnly?"Shipping line":`Shipping line, owned by ${esc(SFAPI.S.brand)}`),sfUSD(X.cash),sfUSD(X.last),"last month",sfUSD(X.worth),"ship"]); }
   for(const c of atOwned()){ const st=S.apts[c], X=ATAPI?ATAPI.summary(st):{cash:st.cash,profit:0,value:st.cash}; rows.push([`⌂ ${st.name}`,`Airport (${c}), owned by ${st.owner==="mfr"&&SFAPI?esc(SFAPI.S.brand):esc(S.name)}`,X.cash,X.profit,"last month",X.value,"apt:"+c]); }
   const FLD=SFAPI&&S.co&&S.co.mfr?SFAPI.field():null; if(FLD) rows.push([`✈ ${FLD.name}`,`Factory airfield (${FLD.code}), owned by ${esc(SFAPI.S.brand)}`,0,-sfUSD(FIELD_UPKEEP)*DPY()/4,"upkeep a quarter",sfUSD(FIELD_PRICE)*.8]);
   const tot=rows.reduce((a,r)=>a+r[5],0);
   box.innerHTML=`<div class="pk" style="max-width:720px;width:100%"><div class="row"><h2>Your group</h2><button class="btn ghost" data-gclose="1">Close</button></div>
     <table class="tbl"><tr><th style="text-align:left">Company</th><th class="r">Cash</th><th class="r">Profit</th><th class="r">Worth</th></tr>
-    ${rows.map(r=>`<tr><td><b>${esc(r[0])}</b>${r[6]&&r[6]!==coCur()?` <button class="btn ghost sm" data-gopen="${r[6]}">Open ›</button>`:""}${r[6]&&(coCount()>1||r[6]==="ship")?` <button class="btn ghost sm" data-gsell="${r[6]}" title="Sell it for what it's worth; the money goes to a company you keep">Sell · ${money(Math.max(0,r[5]))}</button>`:""}<div class="hint">${r[1]}</div></td><td class="r">${money(r[2])}</td><td class="r ${r[3]<0?"neg":"pos"}">${money(r[3])}<div class="hint">${r[4]}</div></td><td class="r">${money(r[5])}</td></tr>`).join("")}
+    ${rows.map(r=>`<tr><td><b>${esc(r[0])}</b>${r[6]&&r[6]!==coCur()?` <button class="btn ghost sm" data-gopen="${r[6]}">Open ›</button>`:""}${r[6]&&r[6]!=="fund"&&(coCount()>1||r[6]==="ship")?` <button class="btn ghost sm" data-gsell="${r[6]}" title="Sell it for what it's worth; the money goes to a company you keep">Sell · ${money(Math.max(0,r[5]))}</button>`:""}<div class="hint">${r[1]}</div></td><td class="r">${money(r[2])}</td><td class="r ${r[3]<0?"neg":"pos"}">${r[6]==="fund"?"":money(r[3])}<div class="hint">${r[4]}</div></td><td class="r">${money(r[5])}</td></tr>`).join("")}
     <tr><td><b>Whole group</b></td><td class="r">${money(rows.reduce((a,r)=>a+r[2],0))}</td><td></td><td class="r"><b>${money(tot)}</b></td></tr></table>
     ${groupBuy()}${groupBuyAir()}
     <p class="hint">Worth: the airline is valued like a takeover (planes, cash, stakes, minus debt, plus three years of profit); the plane maker on its own Company tab terms; each airport at ten times a year's operating profit plus cash, minus debt; the shipping line at its cash, its ships at resale value, its terminals at eight years of fees and its canals at 90% of their price.</p></div>`; }
@@ -12649,19 +12658,19 @@ const FIELDS={boeing:["BFI","Boeing Field"],douglas:["LGB","Long Beach Airport"]
 function fieldFor(){ const me=SFAPI.me(), f=FIELDS[me]; return f?{code:f[0],name:f[1]}:{code:"SKY",name:`${SFAPI.S.brand} Field`}; }
 function buyField(){ if(!SFAPI||SFAPI.field()) return; const F=SFAPI.S, f=fieldFor(); if(F.cash<FIELD_PRICE) return toast(`${F.brand} needs ${money(sfUSD(FIELD_PRICE))} for its own airfield. It has ${money(sfUSD(F.cash))}.`);
   F.cash-=FIELD_PRICE; SFAPI.setField({...f,y:Math.floor(curYear())}); news(`${F.brand} now owns ${f.name} (${f.code}) next to its plant: test flying and deliveries happen on its own runway. Programs certify 10% faster and on-time deliveries build reputation 50% faster.`,true); SFAPI.refresh(); save(true); }
-function groupBuyAp(c,who){ if(!atAvail(c)||atRuns(c)) return; const price=apPrice(c); { const w=who==="mfr"?sfDebtBlock():debtCapBlock(0); if(w) return toast(w); }
-  if(who==="mfr"){ if(!SFAPI) return; const u=usdSF(price); if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} needs ${money(price)} for ${AP[c].city}'s airport. It has ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; if(atAcquire(c,1,"mfr")){ if(S.rvAp) delete S.rvAp[c]; } else SFAPI.S.cash+=u; return; }
+function groupBuyAp(c,who){ if(!atAvail(c)||atRuns(c)) return; const price=coOf().fund?fundAptPrice(c):apPrice(c); { const w=who==="mfr"?sfDebtBlock():debtCapBlock(0); if(w) return toast(w); }
+  if(who==="mfr"){ if(!SFAPI) return; const u=usdSF(price); if(SFAPI.S.cash<u) return toast(`${SFAPI.S.brand} needs ${money(price)} for ${AP[c].city}'s airport. It has ${money(sfUSD(SFAPI.S.cash))}.`); SFAPI.S.cash-=u; if(atAcquire(c,1,"mfr")){ if(S.rvAp) delete S.rvAp[c]; fundFlow("apt:"+c,-price); } else SFAPI.S.cash+=u; return; }
   if(S.cash<price) return toast(`Buying ${AP[c].city}'s airport costs ${money(price)}. ${S.name} has ${money(S.cash)}.`); S.cash-=price; S.ownAp=(S.ownAp||[]).concat([c]); if(SLOT[c]) delete S.slots[c]; if(S.rvAp) delete S.rvAp[c]; atAcquire(c,1,"air"); }
 function groupBuy(){ const co=coOf(), F=SFAPI&&co.mfr&&!co.shipOnly?SFAPI.S:null; let h="";
-  if(F&&!SFAPI.field()){ const f=fieldFor(); h+=`<h3 style="margin-top:12px">Factory airfield</h3><div class="row" style="justify-content:space-between;gap:10px"><span><b>${esc(f.name)}</b> (${f.code}) for ${esc(F.brand)}: its own runway for test flights and deliveries. Programs certify 10% faster; on-time deliveries build reputation 50% faster. Upkeep ${money(sfUSD(FIELD_UPKEEP))} a month.</span><button class="btn" data-gfield="1">Buy · ${money(sfUSD(FIELD_PRICE))}</button></div>`; }
+  if(F&&!co.fund&&!SFAPI.field()){ const f=fieldFor(); h+=`<h3 style="margin-top:12px">Factory airfield</h3><div class="row" style="justify-content:space-between;gap:10px"><span><b>${esc(f.name)}</b> (${f.code}) for ${esc(F.brand)}: its own runway for test flights and deliveries. Programs certify 10% faster; on-time deliveries build reputation 50% faster. Upkeep ${money(sfUSD(FIELD_UPKEEP))} a month.</span><button class="btn" data-gfield="1">Buy · ${money(sfUSD(FIELD_PRICE))}</button></div>`; }
   const free=Object.keys(AT_SITES).filter(c=>atAvail(c)&&!atRuns(c));
-  if(free.length&&(co.air||F)) h+=`<h3 style="margin-top:12px" id="gbuyap">Airports for sale</h3><table class="tbl">${free.map(c=>`<tr><td><b>${c}</b> ${esc(AP[c].city)}${rvOwnsAp(c)?`<div class="hint">Owned by ${esc(S.rvAp[c])}</div>`:""}</td><td class="r">${money(apPrice(c))}</td><td class="r">${co.air?`<button class="btn ghost sm" data-gbuy="${c}|air">${esc(S.name)} buys</button>`:""} ${F?`<button class="btn ghost sm" data-gbuy="${c}|mfr">${esc(F.brand)} buys</button>`:""}</td></tr>`).join("")}</table><p class="hint">An airport your airline buys also gives your airline free gates and lower fees there. One your plane maker buys is run the same way, without those airline perks.</p>`;
+  if(free.length&&(co.air||F)&&!co.fund) h+=`<h3 style="margin-top:12px" id="gbuyap">Airports for sale</h3><table class="tbl">${free.map(c=>`<tr><td><b>${c}</b> ${esc(AP[c].city)}${rvOwnsAp(c)?`<div class="hint">Owned by ${esc(S.rvAp[c])}</div>`:""}</td><td class="r">${money(apPrice(c))}</td><td class="r">${co.air?`<button class="btn ghost sm" data-gbuy="${c}|air">${esc(S.name)} buys</button>`:""} ${F?`<button class="btn ghost sm" data-gbuy="${c}|mfr">${esc(F.brand)} buys</button>`:""}</td></tr>`).join("")}</table><p class="hint">An airport your airline buys also gives your airline free gates and lower fees there. ${co.fund?"One the fund buys":"One your plane maker buys"} is run the same way, without those airline perks.</p>`;
   return h; }
 
 // inside the plane maker's design office: a line back to your airline, which can fly what you certify
 function sfDesignNote(){ if(!S||!S.co||!S.co.air||!SFAPI||!SFAPI.S) return ""; return `<div class="jtnote"><span>Airliners <b>${esc(SFAPI.S.brand)}</b> certifies go on sale to every airline. <b>${esc(S.name)}</b> can put them on its routes.</span><button class="btn ghost sm" data-jtgo="routes">${esc(S.name)} routes ›</button></div>`; }
 $("sfhost").addEventListener("click",e=>{ const t=e.composedPath()[0], b=t&&t.closest&&t.closest("[data-jtgo]"); if(!b) return; setView("air"); setTab(b.dataset.jtgo); });
-function designHub(){ const co=coOf(), F=SFAPI&&co.mfr?SFAPI.S:null, sp=(S.specs||[]).length, ds=S.designs||[], dev=ds.filter(d=>S.day<d.due).length;
+function designHub(){ const co=coOf(), F=SFAPI&&co.mfr&&!co.fund&&!co.shipOnly?SFAPI.S:null, sp=(S.specs||[]).length, ds=S.designs||[], dev=ds.filter(d=>S.day<d.due).length;
   return `<div class="card designhub"><h3>Design</h3><p class="hint">Three ways to get the plane you want. <b>Specs</b> change a plane you can already buy: engines, cabin and options. The <b>design bureau</b> draws up a new plane for your airline only. ${F?`<b>${esc(F.brand)}</b> designs whole families, builds them on its lines and sells them to every airline.`:"A <b>plane maker</b> designs whole families and sells them to every airline."}</p>
     <div class="kv"><span>Specs <b>${sp}</b></span><span>Bureau designs <b>${ds.length}</b>${dev?` (${dev} in development)`:""}</span>${F?`<span>${esc(F.brand)} models on sale <b>${SFAPI.airliners().length}</b></span>`:""}</div>
     <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${F?`<button class="btn ghost" data-cobview="mfr" data-sftab="design">Open ${esc(F.brand)}'s design office ›</button><span class="hint">Pick ${esc(F.brand)} as the builder in the bureau below and your own factory builds the plane.</span>`:co.air?`<button class="btn ghost" data-cobfound="1">Found or buy a plane maker</button>`:""}</div></div>`; }
@@ -12674,7 +12683,7 @@ function groupFin(){ const co=coOf(), R=[];
     if((S.rev||0)>0) L.push({what:"Revolving credit",bal:S.rev});
     R.push({v:"air",ic:"✈",n:S.name,kind:"Airline",cash:S.cash,q,debt:totalDebt(),worth:yourEquity(),loans:L}); }
   if(co.mfr&&SFAPI&&SFAPI.S){ const F=SFAPI.S, x=SFAPI.fin?SFAPI.fin():{debt:0,limit:0,rate:0};
-    if(!co.shipOnly) R.push({v:"mfr",ic:"▲",n:F.brand,kind:"Plane maker",cash:sfUSD(F.cash),q:sfUSD(SFAPI.projQ?SFAPI.projQ():SFAPI.lastQ()),debt:sfUSD(x.debt),worth:sfUSD(SFAPI.value()),loans:x.debt>0?[{what:`Credit line, ${money(sfUSD(x.limit))} limit`,bal:sfUSD(x.debt),apr:x.rate*100}]:[]}); }
+    if(co.fund) R.push({v:"fund",ic:"◆",n:F.brand,kind:"Financial sponsor",cash:sfUSD(F.cash),q:0,debt:0,worth:sfUSD(F.cash),loans:[]}); else if(!co.shipOnly) R.push({v:"mfr",ic:"▲",n:F.brand,kind:"Plane maker",cash:sfUSD(F.cash),q:sfUSD(SFAPI.projQ?SFAPI.projQ():SFAPI.lastQ()),debt:sfUSD(x.debt),worth:sfUSD(SFAPI.value()),loans:x.debt>0?[{what:`Credit line, ${money(sfUSD(x.limit))} limit`,bal:sfUSD(x.debt),apr:x.rate*100}]:[]}); }
   if(co.mfr&&SFAPI&&SFAPI.S&&SFAPI.ship&&SFAPI.ship().on){ const X=SFAPI.ship(); R.push({v:"ship",ic:"⚓",n:`${SFAPI.S.brand} Shipping`,kind:co.shipOnly?"Shipping line":`Shipping line, owned by ${SFAPI.S.brand}`,cash:sfUSD(X.cash),q:sfUSD(X.last)*3,debt:0,worth:sfUSD(X.worth),loans:[],monthly:1}); }
   for(const c of atOwned()){ const st=S.apts[c], X=ATAPI?ATAPI.summary(st):{cash:st.cash,profit:0,value:st.cash,debt:0,loans:[]};
     R.push({v:"apt:"+c,ic:"⌂",n:st.name,kind:`Airport (${c})${st.owner==="mfr"&&SFAPI&&SFAPI.S?`, owned by ${SFAPI.S.brand}`:""}`,cash:X.cash,q:(X.proj!=null?X.proj:X.profit)*3,debt:X.debt||0,worth:X.value,loans:X.loans||[],monthly:1}); }
@@ -12701,17 +12710,17 @@ document.addEventListener("click",e=>{ const t=e.composedPath()[0], b=t&&t.close
 
 // ---- buying an existing airline: the plane maker pays, and the airline it buys becomes your airline ----
 function airForSale(){ return RIVALS.filter(n=>rivalAlive(n)&&RIVAL_INFO[n]&&AP[RIVAL_INFO[n].hub]).map(n=>({n,p:buyPrice(n),I:RIVAL_INFO[n],R:rvState(n)})).sort((a,b)=>a.p-b.p); }
-function coBuyAir(n){ const co=coOf(); if(co.air||!SFAPI||!SFAPI.S||!rivalAlive(n)) return; { const w=sfDebtBlock(); if(w){ toast(w); return; } } const F=SFAPI.S, price=buyPrice(n), u=usdSF(price);
+function coBuyAir(n){ const co=coOf(); if(co.air||!SFAPI||!SFAPI.S||!rivalAlive(n)) return; { const w=sfDebtBlock(); if(w){ toast(w); return; } } const F=SFAPI.S, price=co.fund?fundAirPrice(n):buyPrice(n), u=usdSF(price);
   if(F.cash<u){ toast(`${n} costs ${money(price)}. ${F.brand} has ${money(sfUSD(F.cash))}.`); return; }
-  F.cash-=u; const I=RIVAL_INFO[n];
+  F.cash-=u; fundFlow("air",-price,n); const I=RIVAL_INFO[n];
   // it replaces the starter airline that was waiting in the wings
   delete S.dormant; S.planes=[]; S.routes=[]; S.gates={}; S.hubs=[]; S.idle={}; S.slots={}; S.loans=[]; S.cash=0; S.rev=0; S.subs=[]; S.allies=[]; S.stakes={};
   S.name=n; S.home=I.hub; co.air=true; fillCache={}; DEM.t=-1;
-  acquire(n,"buy",0,true); FC=famCounts(); RV.from=null; RV.c=null;
+  acquire(n,"buy",0,true); if(co.fund) S.hist=[]; FC=famCounts(); RV.from=null; RV.c=null;
   try{ $("airline").value=S.name; fitName.v=""; }catch(e){}
   news(`${F.brand} bought ${n} for ${money(price)}. It's your airline now: ${S.routes.length} routes and ${num(S.planes.length)} planes, run from ${AP[I.hub].city} (${I.hub}).`,true);
   setView("air"); viewInit=false; requestAnimationFrame(()=>{ try{ resize(); }catch(e){} }); panelDirty=true; save(true); cobarRender(); }
-function groupBuyAir(){ const co=coOf(), F=SFAPI&&co.mfr?SFAPI.S:null; if(co.air||!F) return ""; const L=airForSale(); if(!L.length) return "";
+function groupBuyAir(){ const co=coOf(), F=SFAPI&&co.mfr?SFAPI.S:null; if(co.air||!F||co.fund) return ""; const L=airForSale(); if(!L.length) return "";
   const cash=sfUSD(F.cash);
   return `<h3 style="margin-top:12px" id="gbuyair">Airlines for sale</h3><p class="hint">Buy an airline outright and it becomes your airline, with its planes, routes, hub and debt. ${esc(F.brand)} pays, and has ${money(cash)}.</p>
     <div style="flex:none;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:5px"><table class="tbl">${L.map(x=>`<tr><td><b>${esc(x.n)}</b><div class="hint">${esc(AP[x.I.hub].city)} (${x.I.hub}) · ${num(rvFleetShown(x.n))} planes${x.R.status==="distressed"?" · losing money, cheaper":""}</div></td><td class="r">${money(x.p)}</td><td class="r"><button class="btn ghost sm" data-gbuyair="${esc(x.n)}"${sfDebtBlock()?` disabled title="${esc(sfDebtBlock())}"`:cash<x.p?` disabled title="${esc(F.brand)} needs ${money(x.p-cash)} more"`:""}>${esc(F.brand)} buys</button></td></tr>`).join("")}</table></div>`; }
@@ -16469,6 +16478,136 @@ function booksView(){ let box=$("bkbox"); if(box) box.remove(); calCss();
   box.addEventListener("keydown",e=>{ if(e.key==="Escape") box.remove(); });
   draw(); }
 function bkCopyOld(t,done){ try{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); done(); }catch(e){ toast("Couldn't copy from this browser."); } }
+
+// ---------- financial sponsor: a fund that owns companies instead of running one ----------
+// The fund is the group's holding company (the empty Skyforge company behind it has S.shell===2 and S.co.fund is set).
+// It pays for what the group buys and collects what the group sells. S.fund keeps the money trail of each holding:
+// every dollar paid in and taken out, in dollars of the day, so each deal has a multiple and a yearly return.
+function fundOn(){ return !!(S&&S.co&&S.co.fund&&SFAPI&&SFAPI.S); }
+function fundT(){ return S.day/DPY(); }
+function fundYr(){ return Math.floor(yrJT(S.day)+1e-6); }
+function fundSt(){ if(!S.fund) S.fund={pos:{},done:[],t0:fundT(),y0:fundYr(),raised:0}; if(!S.fund.pos) S.fund.pos={}; if(!S.fund.done) S.fund.done=[]; return S.fund; }
+function fundName(key){ if(key==="air") return S.name; if(key==="ship") return `${SFAPI.S.brand} Shipping`; const st=S.apts&&S.apts[key.slice(4)]; return st?st.name:key.slice(4); }
+function fundKind(key){ return key==="air"?"Airline":key==="ship"?"Shipping line":`Airport (${key.slice(4)})`; }
+// real: the amount in the game's own money (2026 dollars). Negative is money the fund paid in, positive is money it took out.
+function fundFlow(key,real,name){ if(!fundOn()||!(Math.abs(real)>0)) return; const Fd=fundSt();
+  const P=Fd.pos[key]||(Fd.pos[key]={n:name||fundName(key),kind:fundKind(key),t0:fundT(),y0:fundYr(),fl:[]});
+  P.fl.push([+fundT().toFixed(4),Math.round(real*defl())]); if(P.fl.length>400){ const a=P.fl.splice(0,200), t=a[0][0]; let i=0,o=0; for(const f of a){ if(f[1]<0) i+=f[1]; else o+=f[1]; } P.fl.unshift([t,i],[t,o]); } }
+function fundIRR(fl,tv,tNow){ const F=fl.filter(f=>f[1]).map(f=>[f[0],f[1]]); if(tv>0) F.push([tNow,tv]); if(F.length<2) return null; const t0=F[0][0]; if(tNow-t0<.25) return null;
+  if(!F.some(f=>f[1]<0)||!F.some(f=>f[1]>0)) return F.some(f=>f[1]>0)?null:-1;
+  const npv=r=>F.reduce((a,f)=>a+f[1]/Math.pow(1+r,f[0]-t0),0); let lo=-.99, hi=50; if(npv(lo)<0) return -1; if(npv(hi)>0) return hi;
+  for(let i=0;i<70;i++){ const m=(lo+hi)/2; if(npv(m)>0) lo=m; else hi=m; } return (lo+hi)/2; }
+function fundSum(P,worthNom){ let i=0,o=0; for(const f of (P?P.fl:[])){ if(f[1]<0) i-=f[1]; else o+=f[1]; } return {in:i,out:o,moic:i>0?(o+worthNom)/i:null,irr:P?fundIRR(P.fl,worthNom,fundT()):null}; }
+function fundClose(key,real,name){ if(!fundOn()) return; const Fd=fundSt(), P=Fd.pos[key]||{n:name||fundName(key),kind:fundKind(key),t0:fundT(),y0:fundYr(),fl:[]};
+  if(real>0) P.fl.push([+fundT().toFixed(4),Math.round(real*defl())]); const s=fundSum(P,0);
+  Fd.done.unshift({n:name||P.n,kind:P.kind,y0:P.y0,y1:fundYr(),yrs:+(fundT()-P.t0).toFixed(2),in:s.in,out:s.out,irr:s.irr}); if(Fd.done.length>40) Fd.done.length=40; delete Fd.pos[key]; }
+// What an airline is worth in the fund's hands, found by a dry run of the takeover on an empty airline: the planes and routes it would
+// arrive with, less its debt, plus three years of the profit that network projects. This is the same yardstick the airline is sold on
+// later (yourEquity), so buying one and selling it straight away makes nothing.
+const FDAPP={};
+function fundAppKey(n){ const R=rvState(n); return `${Math.round(R.fleet)}|${R.status}|${Math.round((R.debt||0)/1e6)}`; }
+function fundAppGet(n){ const c=FDAPP[n]; return c&&c.key===fundAppKey(n)&&Math.abs(c.t-fundT())<1.5?c.v:null; } // NaN: the dry run failed, so only the asking price is known
+function fundAppraise(n){ const co=coOf(); if(co.air||!rivalAlive(n)||!RIVAL_INFO[n]) return null; const got=fundAppGet(n); if(got!=null) return got;
+  const R=rvState(n), I=RIVAL_INFO[n], K={routes:S.routes,planes:S.planes,gates:S.gates,owned:S.owned,nextId:S.nextId,sub:R.subShare,hubs:S.hubs,home:S.home,loans:S.loans,name:S.name,slots:S.slots,idle:S.idle};
+  const wipe=()=>{ fillCache={}; DEM.t=-1; MEMO.t=0; UCNT.t=-1e9; try{ FC=famCounts(); }catch(e){} };
+  let v=null;
+  try{ S.routes=[]; S.planes=[]; S.gates={}; S.owned={...(K.owned||{})}; S.hubs=[]; S.home=I.hub; S.loans=[]; S.slots={}; S.idle={}; S.name=n; wipe();
+    if(R.debt>0) S.loans.push({id:-1,planeId:null,type:null,label:"debt",bal:R.debt,spread:RATINGS[rating()].spread+.5,rate:realApr(RATINGS[rating()].spread+.5)/100/DPY(),pmt:0,days:Math.round(8*DPY()),v:3});
+    S.gates[I.hub]=gatesAt(I.hub)+6; S.hubs.push(I.hub); transferRoutes(n);
+    const fv=fleetValue(), pd=projDaily(); v=fv+Math.max(0,R.cash)-Math.max(0,R.debt)+Math.max(0,pd)*.6*DPY()*3; } // .6: a network that has just changed hands earns about that share of its projection while its routes settle
+  catch(e){ console.error(e); }
+  finally{ S.routes=K.routes; S.planes=K.planes; S.gates=K.gates; S.owned=K.owned; S.nextId=K.nextId; R.subShare=K.sub; S.hubs=K.hubs; S.home=K.home; S.loans=K.loans; S.name=K.name; S.slots=K.slots; S.idle=K.idle; wipe(); }
+  FDAPP[n]={t:fundT(),key:fundAppKey(n),v:v==null?NaN:v}; return v==null?NaN:v; }
+// the fund pays the asking price or the appraised worth, whichever is more; an airline in trouble sells at 30% off its worth
+function fundAirPrice(n,app){ const ask=buyPrice(n), a=app!==undefined?app:fundAppraise(n); return a==null||isNaN(a)?ask:Math.max(ask,a*(rvState(n).status==="distressed"?.7:1)); }
+// an airport is appraised the same way: set it up as the airport game would on the day you buy it and read off what it would sell for.
+// The fund pays that, and never less than a quarter of the asking price.
+const FDAPT={};
+function fundAptGet(c){ const x=FDAPT[c]; return x&&Math.abs(x.t-fundT())<3?x.v:null; }
+function fundAptApp(c){ const g=fundAptGet(c); if(g!=null) return g; let v=NaN; try{ atBoot(); const st=ATAPI.create(c,sfYearF()); if(st) v=+ATAPI.summary(st).value; }catch(e){ console.error(e); } FDAPT[c]={t:fundT(),v}; return v; }
+function fundAptPrice(c,app){ const ask=apPrice(c), a=app!==undefined?app:fundAptApp(c); return a==null||isNaN(a)?ask:Math.max(a,ask*.25); }
+function fundAptOk(c){ return atAvail(c)&&!atRuns(c)&&AT_SITES[c][0][0]<=curYear(); }
+// what the fund's airline sells for: the game's usual takeover value, except in its first months under the fund, when there is
+// too little profit history to go on and the projection it was bought on is used instead
+function fundAirWorth(){ if(S.hist.length>=4) return yourEquity(); let w=yourEquity(); try{ w=Math.max(0,fleetValue()+stakesValue()+S.cash-totalDebt()+Math.max(0,projDaily())*.6*DPY()*3); }catch(e){} return w; }
+function fundHoldings(){ const co=coOf(), H=[]; if(co.air){ const w=fundAirWorth(); H.push({key:"air",ic:"✈",n:S.name,kind:"Airline",cash:S.cash,debt:totalDebt(),worth:w}); }
+  if(SFAPI.ship&&SFAPI.ship().on){ const X=SFAPI.ship(); H.push({key:"ship",ic:"⚓",n:`${SFAPI.S.brand} Shipping`,kind:"Shipping line",cash:sfUSD(X.cash),debt:0,worth:sfUSD(X.worth)}); }
+  for(const c of atOwned()){ const st=S.apts[c]; let X={cash:st.cash,value:st.cash,debt:0}; try{ if(ATAPI&&ATAPI.summary) X=ATAPI.summary(st); }catch(e){}
+    H.push({key:"apt:"+c,ic:"⌂",n:st.name,kind:`Airport (${c})${st.owner!=="mfr"&&co.air?`, held through ${S.name}`:""}`,cash:X.cash,debt:X.debt||0,worth:X.value||0,sub:st.owner!=="mfr"&&co.air}); }
+  return H; }
+// money that is already dollars of the day, shown through the game's formatter
+function fundM(nom){ const d=defl(); return money(d>0?nom/d:nom); }
+function fundPct(r){ if(r==null||!isFinite(r)) return "–"; if(r<=-.99) return "−100%"; if(r>=50) return "over 5,000%"; const p=r*100; return (p<0?"−":"")+Math.abs(p).toFixed(Math.abs(p)<100?1:0)+"%"; }
+function fundX(m){ return m==null||!isFinite(m)?"–":m.toFixed(2)+"×"; }
+function fundCss(){ if($("fundcss")) return; const st=document.createElement("style"); st.id="fundcss";
+  st.textContent=`#fundhost{padding:16px 16px 40px;max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#fundhost h1{margin:2px 0 0;font-family:var(--display);font-weight:900;font-size:40px;line-height:1.02;text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+#fundhost .fdtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;border:1px solid var(--line);border-radius:5px;background:var(--line);overflow:hidden}
+#fundhost .fdtile{padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:3px;min-width:0}
+#fundhost .fdtile b{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.1}
+#fundhost .fdtile small{font-family:var(--mono);font-size:11px;color:var(--muted)}
+#fundhost .fdgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+#fundhost .fdcol{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(max-width:980px){#fundhost .fdgrid{grid-template-columns:1fr}#fundhost h1{font-size:30px}}
+#fundhost table{width:100%;border-collapse:collapse;font-size:13px}
+#fundhost th{font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+#fundhost td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+#fundhost tr:last-child td{border-bottom:0}
+#fundhost .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#fundhost .fdlist{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:5px}
+#fundhost .tw{overflow-x:auto}
+#fundhost .btn{width:auto;white-space:nowrap}
+#fundhost .fdown td:first-child{min-width:200px}
+#fundhost .fdnm{display:flex;flex-direction:column;gap:1px}#fundhost .fdnm small{color:var(--muted);font-size:11.5px}
+#fundhost .fdact{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+#cobar .cotab.k-fund .ic{color:#D8CBA8}`; document.head.appendChild(st); }
+let fundDay=-1;
+function fundRender(){ const el=$("fundhost"); if(!el||!fundOn()) return; fundCss(); fundDay=S.day; const Fd=fundSt(), F=SFAPI.S, d=defl(), co=coOf();
+  const keep={}; el.querySelectorAll("[data-keep]").forEach(n=>keep[n.dataset.keep]=n.scrollTop);
+  const cash=sfUSD(F.cash), H=fundHoldings(), port=H.filter(h=>!h.sub).reduce((a,h)=>a+Math.max(0,h.worth),0), nav=cash+port;
+  const raised=Fd.raised||0, navN=nav*d, fIrr=raised>0?fundIRR([[Fd.t0,-raised]],navN,fundT()):null, fX=raised>0?navN/raised:null;
+  const real=Fd.done.reduce((a,x)=>a+x.out-x.in,0), yrs=fundT()-Fd.t0, rate=(()=>{ try{ return Math.max(0,CAL.short(SFAPI.econ().y)-1); }catch(e){ return 0; } })();
+  const tiles=[["Fund value",money(nav),raised>0?`${fundX(fX)} the ${fundM(raised)} you started with`:"cash plus what you own"],
+    ["Cash to invest",money(cash),rate>0?`earning ${rate.toFixed(1)}% a year in the bank`:"earning nothing in the bank"],
+    ["Companies",String(H.length),H.length?`worth ${money(port)} after their debt`:"nothing bought yet"],
+    ["Return a year",fundPct(fIrr),yrs<.25?"shown after the first quarter":`over ${yrs<2?yrs.toFixed(1):Math.round(yrs)} year${yrs>=1.05||yrs<.95?"s":""}`],
+    ["Sold so far",Fd.done.length?fundM(real):"–",Fd.done.length?`profit on ${Fd.done.length} sale${Fd.done.length>1?"s":""}`:"no company sold yet"]];
+  const prow=h=>{ const P=Fd.pos[h.key], s=fundSum(P,Math.max(0,h.worth)*d);
+    return `<tr><td><div class="fdnm"><b>${h.ic} ${esc(h.n)}</b><small>${esc(h.kind)}${P?` · since ${P.y0}`:""}</small><span class="fdact"><button class="btn ghost sm" data-fopen="${h.key}">Open ›</button> <button class="btn ghost sm" data-fsell="${h.key}" title="Sell it for what it's worth today; the money comes back to the fund">Sell · ${money(Math.max(0,h.worth))}</button></span></div></td><td class="r">${P&&s.in?fundM(s.in):"–"}</td><td class="r">${P&&s.out?fundM(s.out):"–"}</td><td class="r">${money(h.worth)}${h.debt>0?`<div class="hint">after ${money(h.debt)} debt</div>`:""}</td><td class="r">${fundX(s.moic)}</td><td class="r ${s.irr!=null&&s.irr<0?"neg":""}">${fundPct(s.irr)}</td></tr>`; };
+  const portH=`<div class="card"><h3>What you own</h3>${H.length?`<div class="tw"><table class="fdown"><thead><tr><th>Company</th><th class="r">Paid in</th><th class="r">Taken out</th><th class="r">Worth today</th><th class="r">Multiple</th><th class="r">Return a year</th></tr></thead><tbody>${H.map(prow).join("")}</tbody></table></div>
+    <p class="hint">Multiple is what you've taken out plus what it's worth today, over what you paid in. Use <b>Move cash</b> in the top bar to put more money into a company or take money out of one: both count here.</p>`:`<p class="hint">Nothing yet. Pick a company on the right, pay for it from the fund, and then run it or leave it to tick over. Sell it later for what it's worth then.</p>`}</div>`;
+  const doneH=Fd.done.length?`<div class="card"><h3>Sold</h3><div class="tw"><table><thead><tr><th>Company</th><th class="r">Held</th><th class="r">Paid in</th><th class="r">Got back</th><th class="r">Multiple</th><th class="r">Return a year</th></tr></thead><tbody>${Fd.done.map(x=>`<tr><td><div class="fdnm"><b>${esc(x.n)}</b><small>${esc(x.kind)}</small></div></td><td class="r">${x.y0}${x.y1!==x.y0?` to ${x.y1}`:""}</td><td class="r">${fundM(x.in)}</td><td class="r">${fundM(x.out)}</td><td class="r">${x.in>0?fundX(x.out/x.in):"–"}</td><td class="r ${x.irr!=null&&x.irr<0?"neg":""}">${fundPct(x.irr)}</td></tr>`).join("")}</tbody></table></div></div>`:"";
+  // ---- what's for sale ----
+  const blk=sfDebtBlock(), y=curYear(); let deals="";
+  if(!co.air){ const L=airForSale(), D=S.dormant||{cash:4e6,planes:[],routes:[]}, sc=D.cash+D.planes.reduce((s,p)=>s+(TYPES[p.type]?TYPES[p.type].price:0),0), early=eraMode()&&y<1920;
+    deals+=`<div class="card"><h3>Airlines</h3>${L.length?`<p class="hint">Buy one outright and it's yours, with its planes, routes, hub and debt. <b>Worth to you</b> is its planes and cash, less its debt, plus three years of the profit its network should make: much the same yardstick it sells on later. You pay that or the asking price, whichever is more. The fund holds one airline at a time.</p>
+      <div class="fdlist" data-keep="air"><table><thead><tr><th>Airline</th><th class="r">Worth to you</th><th class="r">Price</th><th></th></tr></thead><tbody>${L.map(x=>{ const ap=fundAppGet(x.n), bad=ap!=null&&isNaN(ap), p=ap==null?x.p:fundAirPrice(x.n,ap); return {x,ap,bad,p,poor:ap!=null&&!bad&&ap<p*.6}; }).sort((a,b)=>a.p-b.p).map(({x,ap,bad,p,poor})=>{ return `<tr><td><div class="fdnm"><b>${esc(x.n)}</b><small>${esc(AP[x.I.hub].city)} (${x.I.hub}) · ${num(rvFleetShown(x.n))} planes${x.R.status==="distressed"?" · losing money, 30% off":""}${poor?" · asks more than it's worth":""}</small></div></td><td class="r ${ap!=null&&ap<0?"neg":""}">${ap==null?"…":bad?"–":money(ap)}</td><td class="r">${ap==null?"…":money(p)}</td><td class="r"><button class="btn ghost sm" data-fbuyair="${esc(x.n)}"${blk?` disabled title="${esc(blk)}"`:ap==null?" disabled":cash<p?` disabled title="The fund needs ${money(p-cash)} more"`:""}>Buy</button></td></tr>`; }).join("")}</tbody></table></div>`:`<p class="hint">${early?"There are no airlines yet. The first ones appear around 1920.":"No airline is for sale right now."}</p>`}
+      ${early?"":`<div class="row" style="gap:10px"><span class="hint">Or start one from nothing in ${esc(AP[S.home].city)}.</span><button class="btn ghost sm" data-fund="startair"${cash<sc?` disabled title="The fund needs ${money(sc-cash)} more"`:""}>Start an airline · ${money(sc)}</button></div>`}</div>`; }
+  else deals+=`<div class="card"><h3>Airlines</h3><p class="hint">You own <b>${esc(S.name)}</b>. The fund holds one airline at a time. To grow it, buy rivals on its Market tab; to buy a different one, sell this one first.</p></div>`;
+  { const X=SFAPI.ship?SFAPI.ship():null; if(X&&!X.on){ const c=sfUSD(X.cost); deals+=`<div class="card"><h3>Shipping</h3><div class="row" style="gap:10px"><span class="hint">Found a shipping line: cargo ships, tankers, liners and ferries between the world's ports, with terminals and canals to buy.</span><button class="btn ghost sm" data-fund="ship"${cash<c?` disabled title="The fund needs ${money(c-cash)} more"`:""}>Found a line · ${money(c)}</button></div></div>`; } }
+  { const free=Object.keys(AT_SITES).filter(fundAptOk).sort((a,b)=>apPrice(a)-apPrice(b)), any=Object.keys(AT_SITES).some(c=>AP[c]);
+    if(any) deals+=`<div class="card"><h3>Airports</h3>${free.length?`<p class="hint">Buy an airport and run it yourself: terminals, runways, airline deals and shops. You pay what it is worth as a business on the day, and it sells on the same terms.</p><div class="fdlist" data-keep="apt"><table><thead><tr><th>Airport</th><th class="r">Worth to you</th><th class="r">Price</th><th></th></tr></thead><tbody>${free.map(c=>{ const ap=fundAptGet(c), bad=ap!=null&&isNaN(ap), p=ap==null?apPrice(c):fundAptPrice(c,ap), poor=ap!=null&&!bad&&ap<p*.6; return `<tr><td><div class="fdnm"><b>${esc(AP[c].city)}</b><small>${c}${rvOwnsAp(c)?` · owned by ${esc(S.rvAp[c])}`:""}${poor?" · asks more than it's worth":""}</small></div></td><td class="r ${ap!=null&&ap<0?"neg":""}">${ap==null?"…":bad?"–":money(ap)}</td><td class="r">${ap==null?"…":money(p)}</td><td class="r"><button class="btn ghost sm" data-fbuyap="${c}"${blk?` disabled title="${esc(blk)}"`:ap==null?" disabled":cash<p?` disabled title="The fund needs ${money(p-cash)} more"`:""}>Buy</button></td></tr>`; }).join("")}</tbody></table></div>`:`<p class="hint">${eraMode()&&y<1956?"No airport in the game can be run this early. The first comes up for sale in 1956.":"No airport is for sale right now."}</p>`}</div>`; }
+  el.innerHTML=`<div><div class="eyebrow">Financial sponsor · since ${Fd.y0}</div><h1>${esc(F.brand)}</h1></div>
+    <div class="fdtiles">${tiles.map(t=>`<div class="fdtile"><span class="eyebrow">${t[0]}</span><b>${t[1]}</b><small>${t[2]}</small></div>`).join("")}</div>
+    <div class="fdgrid"><div class="fdcol">${portH}${doneH}</div><div class="fdcol"><div class="eyebrow">For sale</div>${deals}</div></div>`;
+  el.querySelectorAll("[data-keep]").forEach(n=>{ if(keep[n.dataset.keep]) n.scrollTop=keep[n.dataset.keep]; });
+  if(!fundAppT&&fundPending()) fundAppT=setTimeout(fundAppStep,30); }
+let fundAppT=0;
+function fundPending(){ return (!coOf().air&&airForSale().some(x=>fundAppGet(x.n)==null))||Object.keys(AT_SITES).some(c=>fundAptOk(c)&&fundAptGet(c)==null); }
+// appraisals run a little at a time so the screen stays live: airlines first (quick), then airports one by one (each takes a moment)
+function fundAppStep(){ fundAppT=0; if(VIEW!=="fund"||!fundOn()) return; const t0=performance.now(); let did=false, more=false;
+  if(!coOf().air){ for(const x of airForSale()){ if(fundAppGet(x.n)!=null) continue; if(did&&performance.now()-t0>24){ more=true; break; } fundAppraise(x.n); did=true; } }
+  if(more){ fundAppT=setTimeout(fundAppStep,16); return; }
+  if(!did){ const A=Object.keys(AT_SITES).filter(c=>fundAptOk(c)&&fundAptGet(c)==null).sort((a,b)=>apPrice(a)-apPrice(b)); if(A.length) fundAptApp(A[0]); }
+  if(armKey&&Date.now()<armT){ fundAppT=setTimeout(fundAppStep,700); return; }
+  fundRender(); }
+function fundLive(){ if(VIEW!=="fund"||!fundOn()) return; if(fundDay!==S.day&&!(armKey&&Date.now()<armT)) fundRender(); }
+function fundClick(e){ const t=e.target; let b=t.closest("[data-fopen]"); if(b){ setView(b.dataset.fopen); return; }
+  b=t.closest("[data-fsell]"); if(b){ const k=b.dataset.fsell; if(!confirmArm("fsell"+k)){ toast(`Tap again to sell ${fundName(k)}.`); return; } if(k==="air") coSellAir(); else if(k==="ship") coSellShip(); else coSellApt(k.slice(4)); setView("fund"); return; }
+  b=t.closest("[data-fbuyair]"); if(b){ if(b.disabled) return; const n=b.dataset.fbuyair; if(!confirmArm("fbuyair"+n)){ toast(`Tap again to buy ${n}.`); return; } coBuyAir(n); return; }
+  b=t.closest("[data-fbuyap]"); if(b){ if(b.disabled) return; const c=b.dataset.fbuyap; if(!confirmArm("fbuyap"+c)){ toast(`Tap again to buy ${AP[c].city}'s airport.`); return; } groupBuyAp(c,"mfr"); if(VIEW==="fund") fundRender(); cobarRender(); return; }
+  b=t.closest("[data-fund]"); if(b){ if(b.disabled) return; if(b.dataset.fund==="ship") coFoundShip(); else if(b.dataset.fund==="startair") coStartAir(); if(VIEW==="fund") fundRender(); return; } }
+$("fundhost").addEventListener("click",fundClick);
 
 // ---------- self-test ----------
 const STATES=new Set(["order","stand","await","board","fly","hold","turn"]);
