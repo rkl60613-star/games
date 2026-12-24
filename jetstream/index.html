@@ -6225,7 +6225,7 @@ const TECHS=[
  {id:"alli",n:"Aluminum-lithium alloys",rd:140,y:1986,ind:1,d:"Structure option worth +2 efficiency."},
  {id:"winglets",n:"Winglets",rd:180,y:1990,need:"supercrit",ind:1,d:"Wing option worth +6 efficiency."},
  {id:"lean",n:"Lean assembly",rd:180,y:1990,ind:1,d:"Every line pulses 15% faster."},
- {id:"lineMgr",n:"Line manager",rd:700,y:1985,d:"A production chief who assigns idle lines, moves lines to the models with orders, sets line speed and clears old white tails. Costs $0.2M a day."},
+ {id:"lineMgr",n:"Line manager",rd:700,y:1860,d:"A production chief who assigns idle lines, moves lines to the models with orders, sets line speed and clears old white tails. Hiring one costs about a month of your sales, and the pay is about 1% of sales."},
  {id:"compwing",n:"Composite wings",rd:200,y:1995,ind:1,d:"Structure option worth +3: carbon fiber wings on a metal fuselage."},
  {id:"composite",n:"Full composite airframe",rd:350,y:2005,ind:1,d:"Structure option worth +6 efficiency."},
  {id:"foldwing",n:"Folding wingtips",rd:380,y:2018,need:"winglets",ind:1,d:"Wing option worth +8 efficiency."},
@@ -6238,7 +6238,11 @@ const TECHS=[
  {id:"advDesign",n:"Advanced design studio",rd:10000,y:2027,d:"Full control over every design parameter: span, sweep, wing position, cabin width, engine placement, tail, fuel and cabin class. Advanced programs cost twice as much and the studio burns $1M a day."},
  {id:"h2",n:"Hydrogen-electric propulsion",rd:1400,y:2030,need:"engineDiv",d:"In-house engines can be hydrogen hybrids (efficiency 48)."}
 ];
-const techCost=t=>Math.round(t.rd*.6);
+// the line manager is priced to the company: a small works pays a foreman's wage, a giant pays what it always did
+const lmSales=()=>{try{const q=S.lastQ&&S.lastQ.rev>0?S.lastQ.rev:(S.q&&S.q.rev>0?S.q.rev*91/Math.max(1,S.day%91||91):0);return q*4}catch(e){return 0}};
+const lmWage=()=>Math.max(.001,Math.min(.2,lmSales()*.012/365));
+const lmHire=()=>Math.max(1,Math.min(420,Math.round(lmSales()*.08)));
+const techCost=t=>t.id==="lineMgr"?lmHire():Math.round(t.rd*.6);
 const TECH_GRP={narrowCert:"Certification",xlrCert:"Certification",wideCert:"Certification",jumboCert:"Certification",bizCert:"Certification",milCert:"Certification",bomberCert:"Certification",etops:"Certification",sales:"Sales",mro:"Services",lean:"Production",robots:"Production",lineMgr:"Production",engineDiv:"Engineering",fbw:"Design technology",singlepilot:"Design technology"};
 const techGrp=t=>TECH_GRP[t.id]||"Design technology";
 const ERAS=[1914,1940,1950,1970,1990,2010,2027];
@@ -6866,7 +6870,7 @@ function tick(){
     repChange((S.delivered>0?.25:-.2)+.3*UG("brand"),"Steady operations")}
   if(S.day%91===0){S.lastQ={...S.q};S.q={rev:0,cost:0};const pr=S.lastQ.rev-S.lastQ.cost;S.lastTax=pr>0?pr*taxRate():0;if(S.lastTax){LED('tax',S.lastTax);spend(S.lastTax)}}
   if(has("advDesign"))spend(1);
-  if(has("lineMgr")){spend(.2);if(S.day%7===0)runLineManager()}
+  if(has("lineMgr")){spend(lmWage());if(S.day%7===0)runLineManager()}
   if(S.overtime>0)S.overtime--;if(S.otCd>0)S.otCd--;if(S.demoCd>0)S.demoCd--;
   S.hist.push(S.today);if(S.hist.length>30)S.hist.shift();
   if(S.day%5===0)save();
@@ -11010,7 +11014,7 @@ function lineCard(l){
   <div class="stations">${STN.map((s,k)=>{const fr=l.slots[k];return`<div class="stn ${fr?"on":""}"><small>${s}</small><b class="mono">${fr?"MSN "+fr.msn:"Empty"}</b><span>${fr?(fr.air!=null?AIRLINES[fr.air].code:"White tail")+" · "+esc((engById(fr.eng)||{n:""}).n):""}</span></div>`}).join("")}</div>
   <label class="chk"><input type="checkbox" id="lo${l.id}" data-lineorder="${l.id}" ${l.toOrder?"checked":""}> Build only against firm orders</label></div>`}
 
-/* ---------- line manager (late-game automation) ---------- */
+/* ---------- line manager (automation, from the first day) ---------- */
 const lmCfg=()=>S.lm||(S.lm={assign:true,balance:true,rate:true,dump:true,expand:false});
 const LM_RULES=[["assign","Staff idle lines","Gives every idle line the model with the longest queue that its hall can build."],["balance","Move lines to demand","Takes lines off models with no orders, or with more lines than their orders need, and gives them to the longest queues."],["rate","Set line speed","Surge when deliveries are late, Standard when on time, Slow when the queue is empty."],["dump","Clear old white tails","Sells jets parked more than 180 days to leasing companies."],["expand","Build lines","Opens new lines, up to three a week, for any model whose queue is over a year long, while cash allows."]];
 function lmNeed(m){return unstarted(m.id)}
@@ -11027,7 +11031,7 @@ function runLineManager(){const cfg=lmCfg(),log=[];
     if(m&&m.days>365&&lmLines(m.m.id)<3&&S.cash>cost+300){ensureHalls();const h=hallRoomFor(m.m);if(h>=0){capex(cost);const l=mkLine(S.lines.length+1);l.hall=h;l.model=m.m.id;l.retool=20;S.lines.push(l);log.push(`built line ${l.id} in ${S.halls[h].n} for ${m.m.name}`)}}}
   if(log.length)news("Line manager: "+log.join(", ")+".")}
 function lmPanel(){if(!has("lineMgr")){const t=TECHS.find(x=>x.id==="lineMgr");return`<div class="card locked"><div class="row"><h3>Line manager</h3>${pill(year()<t.y?`From ${t.y}`:fm(techCost(t)),"")}</div><p class="hint">Hire a production chief to run your lines for you. Buy it in the Upgrades tab (${fm(techCost(t))}, from ${t.y}).</p></div>`}
-  const cfg=lmCfg();return`<div class="card hot"><div class="row"><h3>Line manager</h3>${pill(`On duty · ${fm(.2)}/d`,"good")}</div><p class="hint">Reviews every line once a week. Turn off anything you want to run by hand.</p>
+  const cfg=lmCfg();return`<div class="card hot"><div class="row"><h3>Line manager</h3>${pill(`On duty · ${fm(lmWage())}/d`,"good")}</div><p class="hint">Reviews every line once a week. Turn off anything you want to run by hand.</p>
   <div class="lmrules">${LM_RULES.map(([k,n,d])=>`<div class="lmrule"><div><b>${n}</b><span class="hint">${d}</span></div><div class="segs"><button class="seg" data-act="lm" data-id="${k}" data-v="1" aria-pressed="${!!cfg[k]}">On</button><button class="seg" data-act="lm" data-id="${k}" data-v="0" aria-pressed="${!cfg[k]}">Off</button></div></div>`).join("")}</div>
   <div class="row" style="justify-content:flex-end"><button class="btn ghost sm" data-act="lmNow">Review lines now</button></div></div>`}
 function lineStatus(l){const m=modelById(l.model);return l.retool>0?[`Retooling ${l.retool} d`,"warn"]:!m?["Idle",""]:l.next!==undefined?[`Switching to ${l.next==="none"?"idle":esc((modelById(l.next)||{name:"?"}).name)}`,"warn"]:l.stall?["Stalled: cash","bad"]:l.slots.some(Boolean)?["Building","good"]:["Waiting for orders",""]}
