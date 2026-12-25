@@ -5383,21 +5383,37 @@ function cloudPath(i){ return `data/users/${cloud.uid}/save${i}`; }
 async function cloudInit(){ try{ if(!window.claude||!window.claude.use) return; const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]); if(!db||!user) return;
     const uid=await user.id(); if(!uid) return; cloud.db=db; cloud.uid=uid; cloud.status="on";
     const h=await db.doc(cloudPath(0)).get(); if(h.exists){ const d=h.data(); cloud.remote={t:d.t,day:d.day,name:d.name,era:d.era,n:d.n,sid:d.sid};
-      if((firstRun||d.t>(S.last||0)+60000)&&d.sid!==SID){ let no=0; try{ no=+localStorage.getItem("jt_cloudno")||0; }catch(_){} if(no!==d.t){ $("cloudbar").innerHTML=`<span>A newer save of ${esc(d.name)} (${d.era?dateOf(d.day):"day "+d.day}) is in your cloud save. Tap to load it.</span><span class="cbx" data-cbx="${d.t}" role="button" aria-label="Dismiss this notice" title="Dismiss">×</span>`; $("cloudbar").hidden=false; } } }
+      cloud.remote.slot=d.slot||""; cloud.remote.run=d.run||""; cloud.remote.label=d.label||"";
+      if((firstRun||d.t>(S.last||0)+60000)&&d.sid!==SID&&!(d.run&&d.run===S.runId&&d.day<=S.day)){ let no=0; try{ no=+localStorage.getItem("jt_cloudno")||0; }catch(_){} if(no!==d.t){ $("cloudbar").innerHTML=`<span>${firstRun?"A save":"A newer save"}${d.label?` (${esc(d.label)})`:""}, made ${cloudAgo(d.t)}, is in your cloud save. Tap to load it${firstRun?"":" in place of this game"}.</span><span class="cbx" data-cbx="${d.t}" role="button" aria-label="Dismiss this notice" title="Dismiss">×</span>`; $("cloudbar").hidden=false; } } }
   }catch(e){ cloud.status="error"; } cloudRender(); }
+function cloudLabel(){ let n=""; try{ n=coList().slice(0,2).map(c=>c.n).filter(Boolean).join(" and "); }catch(e){} let d=""; try{ d=dateText(); }catch(e){} return (n||S.name||"Your game")+(d?", "+d:""); }
+function cloudAgo(t){ const m=Math.max(0,Math.round((Date.now()-t)/60000)); return m<2?"just now":m<90?`${m} minutes ago`:m<36*60?`${Math.round(m/60)} hours ago`:`${Math.round(m/1440)} days ago`; }
+async function cloudZip(js){ if(typeof CompressionStream!=="function") return null; const buf=new Uint8Array(await new Response(new Blob([js]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); let b=""; for(let i=0;i<buf.length;i+=32768) b+=String.fromCharCode.apply(null,buf.subarray(i,i+32768)); return btoa(b); }
+async function cloudUnzip(b64){ const bin=atob(b64), buf=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i); return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+function cloudPiece(slot,i){ return slot?`data/users/${cloud.uid}/save${slot}${i}`:cloudPath(i); }
 async function cloudSave(force){ if(!cloud.db||cloud.busy||choosing) return; if(!force&&Date.now()-cloud.last<120000) return; cloud.busy=true;
-  try{ const js=toSaveJS(JSON.stringify(S)), n=Math.ceil(js.length/CLOUD_CHUNK), t=Date.now();
-    for(let i=n-1;i>=0;i--) await cloud.db.doc(cloudPath(i)).set(Object.assign({i,n,t,s:js.slice(i*CLOUD_CHUNK,(i+1)*CLOUD_CHUNK)},i===0?{day:S.day,name:S.name,era:S.era||0,sid:SID}:{}));
-    cloud.last=Date.now(); cloud.remote={t,day:S.day,name:S.name,era:S.era||0,n,sid:SID}; cloud.status="on"; }
-  catch(e){ cloud.status="error"; } finally{ cloud.busy=false; cloudRender(); } }
-async function cloudLoad(){ if(!cloud.db) return; try{ const h=(await cloud.db.doc(cloudPath(0)).get()).data(); if(!h) return; let js=h.s;
-    for(let i=1;i<h.n;i++){ const c=(await cloud.db.doc(cloudPath(i)).get()).data(); if(!c||c.t!==h.t) throw new Error("mismatch"); js+=c.s; }
-    const s=JSON.parse(js); if(!s||s.v!==5||!s.planes) throw new Error("bad");
-    saveWrite(JSON.stringify(s)); load({state:s}); FC=famCounts(); $("airline").value=S.name; netOrigin=nrFrom=S.home; landKey=""; focusOn(AP[S.home],5.5); panelDirty=true;
-    $("cloudbar").hidden=true; $("savebox").hidden=true; $("picker").hidden=true; choosing=false; firstRun=false; lastT=performance.now(); toast("Cloud save loaded"); }
-  catch(e){ toast("Couldn't load the cloud save. Try again in a moment."); } }
+  try{ const raw=toSaveJS(JSON.stringify(S)); let z=null; try{ z=await cloudZip(raw); }catch(e){ z=null; } const js=z||raw, n=Math.max(1,Math.ceil(js.length/CLOUD_CHUNK)), t=Date.now(), slot=cloud.remote&&cloud.remote.slot==="a"?"b":"a";
+    for(let i=n-1;i>=1;i--) await cloud.db.doc(cloudPiece(slot,i)).set({i,n,t,s:js.slice(i*CLOUD_CHUNK,(i+1)*CLOUD_CHUNK)});
+    const head={i:0,n,t,s:js.slice(0,CLOUD_CHUNK),slot,z:z?1:0,day:S.day,name:S.name,era:S.era||0,sid:SID,run:S.runId||"",label:cloudLabel()}; await cloud.db.doc(cloudPath(0)).set(head);
+    cloud.last=Date.now(); cloud.remote={t,day:S.day,name:S.name,era:S.era||0,n,sid:SID,slot,run:head.run,label:head.label}; cloud.status="on"; cloud.err=""; }
+  catch(e){ cloud.status="error"; cloud.err=String(e&&e.message||e).slice(0,120); } finally{ cloud.busy=false; cloudRender(); } }
+async function cloudLoad(){ if(!cloud.db) return; let back=null, why="", done=false;
+  try{ toast("Fetching your cloud save…"); const h=(await cloud.db.doc(cloudPath(0)).get()).data(); if(!h){ toast("There is no cloud save to load."); $("cloudbar").hidden=true; return; } let js=h.s;
+    for(let i=1;i<h.n;i++){ const c=(await cloud.db.doc(cloudPiece(h.slot,i)).get()).data(); if(!c||c.t!==h.t){ why="cut"; throw new Error("cut"); } js+=c.s; }
+    if(h.z){ why="unzip"; js=await cloudUnzip(js); } why="read"; const s=JSON.parse(js); if(!s||s.v!==5||!s.planes) throw new Error("bad");
+    why="open"; try{ if(SFAPI&&S.co&&S.co.mfr) S.sf=SFAPI.S; back=toSaveJS(JSON.stringify(S)); }catch(e){ back=null; }
+    saveWrite(JSON.stringify(s)); load({state:s}); done=true;
+    try{ FC=famCounts(); $("airline").value=S.name; netOrigin=nrFrom=S.home; landKey=""; if(AP[S.home]) focusOn(AP[S.home],5.5); panelDirty=true; }catch(e){ console.error(e); }
+    $("cloudbar").hidden=true; $("savebox").hidden=true; $("picker").hidden=true; choosing=false; firstRun=false; lastT=performance.now(); try{ cobarRender(); }catch(e){} cloud.remote=Object.assign({},cloud.remote||{},{t:h.t,slot:h.slot||"",sid:SID}); toast(`Cloud save loaded: ${h.label||S.name}.`); }
+  catch(e){ console.error(e);
+    if(!done&&why==="open"&&back){ try{ const b=JSON.parse(back); saveWrite(back); load({state:b}); }catch(e2){ console.error(e2); } }
+    const head=(()=>{ try{ return cloud.remote&&cloud.remote.t; }catch(_){ return 0; } })();
+    if(why==="cut"){ try{ if(head) localStorage.setItem("jt_cloudno",String(head)); }catch(_){} $("cloudbar").hidden=true; toast("That cloud save is incomplete: it was cut off while it was being saved, so it cannot be opened. Your game is unchanged, and it will take the cloud save's place in a moment."); try{ cloud.last=0; cloudSave(true); }catch(_){} }
+    else if(why==="open") toast("That cloud save would not open in this version of the game. Your game is unchanged.");
+    else if(why==="unzip"||why==="read") toast("That cloud save could not be read. Your game is unchanged.");
+    else toast("Couldn't reach your cloud save. Check the connection and try again."); } }
 function cloudRender(){ const el=$("cloudline"); if(!el) return; const on=!!cloud.db;
-  el.textContent=on?`Cloud save is on: your game saves to your Claude account every couple of minutes, so you can pick it up on another device.${cloud.last?` Last saved ${Math.max(0,Math.round((Date.now()-cloud.last)/60000))} min ago.`:""}${cloud.status==="error"?" The last cloud save failed; it will retry.":""}`
+  el.textContent=on?`Cloud save is on: your game saves to your Claude account every couple of minutes, so you can pick it up on another device.${cloud.last?` Last saved ${Math.max(0,Math.round((Date.now()-cloud.last)/60000))} min ago.`:""}${cloud.status==="error"?` The last cloud save failed${cloud.err?" ("+cloud.err+")":""}; it will retry.`:""}`
     :"Your game saves automatically in this browser. Cloud save isn't available here, so use the backup code below to move it to another device.";
   $("cloudsave").hidden=!on; $("cloudload").hidden=!on||!cloud.remote; }
 $("cloudbar").addEventListener("click",e=>{ const x=e.target.closest("[data-cbx]"); if(x){ e.stopPropagation(); try{ localStorage.setItem("jt_cloudno",x.dataset.cbx); }catch(_){} $("cloudbar").hidden=true; return; } cloudLoad(); });
