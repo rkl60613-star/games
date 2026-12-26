@@ -11,12 +11,23 @@ def W(x,y,n=1):
 def U(x,y,n=1):
     global ui
     assert ui.count(x)==n,(ui.count(x),x[:70]); ui=ui.replace(x,y)
-# ---- tables: 1,308 months in front of each (1871-01 to 1979-12)
+# ---- tables: 1,440 months in front of each (1860-01 to 1979-12; the stand-alone game still offers 1871 and 1980, the host game can start any year from 1860)
 for k in ['rt','Nt','xo','$o','Mo','To','So','Fo','Co','Eo','so']:
     mm=re.search(r'([,; ])'+re.escape(k)+r'=\[',w); assert mm and len(re.findall(r'[,; ]'+re.escape(k)+r'=\[',w))==1,k
     w=w[:mm.end()]+','.join(TB[k])+','+w[mm.end():]
 W('Io="','Io="'+TB['Io'])
-EV=[("1873-09-18","Jay Cooke & Company, the banker to the Northern Pacific, shuts its doors. The Panic of 1873 begins",-5),
+EV=[("1860-11-06","Abraham Lincoln is elected president. Southern states talk of leaving the Union and Southern debts to Northern merchants stop being paid",-3),
+("1861-04-12","Confederate guns open fire on Fort Sumter. The Civil War begins",-4),
+("1861-12-30","New York banks stop paying out gold. The country is off specie",-2),
+("1862-02-25","The Legal Tender Act: the Treasury will pay its bills in paper greenbacks",1),
+("1863-07-04","Gettysburg is won and Vicksburg has surrendered. The Union holds the Mississippi",3),
+("1864-07-11","Gold touches 285 in greenbacks as Early's raiders reach the edge of Washington",-3),
+("1865-04-10","Lee has surrendered at Appomattox. The war is all but over",2),
+("1865-04-15","President Lincoln dies of his wound. The exchanges close",-3),
+("1866-05-11","Overend, Gurney & Company fails in London. British money is called home from New York",-3),
+("1869-05-10","The golden spike is driven at Promontory: rails now run from the Atlantic to the Pacific",1),
+("1869-09-24","Black Friday: the Gould and Fisk corner in gold breaks when the Treasury sells, and brokers fail by the dozen",-5),
+("1873-09-18","Jay Cooke & Company, the banker to the Northern Pacific, shuts its doors. The Panic of 1873 begins",-5),
 ("1873-09-20","The New York Stock Exchange closes for ten days to stop the selling",0),
 ("1877-07-16","The Great Railroad Strike spreads from West Virginia across the country",-2),
 ("1879-01-02","Specie payments resume: a greenback is worth its face in gold again",1),
@@ -77,7 +88,7 @@ CT='e<1909?0:e<1916?.01:e<1917?.02:e<1918?.06:e<1919?.12:e<1922?.1:e<1925?.125:e
 ERA='{IND:[[1900,"Iron Works & Machinery"]],AER:[[1915,"Carriages & Car Works"],[1946,"Aircraft & Motors"]],EP:[[1960,"Oil Producers"]],MID:[[1950,"Pipe Lines"]],UTL:[[1890,"Gas Light & Water"],[1935,"Electric Light & Traction"]],REI:[[1960,"Land & Building Trusts"]],PHM:[[1940,"Patent Medicines & Drugs"],[1980,"Pharmaceuticals"]],SFT:[[1900,"Telegraph & Telephone"],[1960,"Business Machines"],[1980,"Computers & Electronics"]],SVC:[[1930,"Express & Forwarding"]],STP:[[1930,"Packers, Sugar & Tobacco"]],RTL:[[1930,"Dry Goods & Mail Order"]]}'
 ESUF='{MID:[[1950,["Pipe Line","Canal & Navigation","Gas Light","Express","Oil Transit","Natural Gas"]]],SFT:[[1900,["Telegraph","Telephone","Cable Co"]],[1960,["Business Machines","Instruments","Radio","Electric"]],[1980,["Computer","Data Systems","Electronics","Instruments"]]],AER:[[1915,["Car Works","Car & Foundry","Carriage Co","Wagon Works"]],[1946,["Aircraft","Motors","Aero"]]],REI:[[1960,["Land Co","Realty","Building Trust","Estates"]]],PHM:[[1940,["Drug Co","Chemical & Drug","Remedies","Laboratories"]],[1980,["Pharmaceuticals","Laboratories","Drug Co"]]],UTL:[[1890,["Gas Light","Water Works","Gas & Coke"]],[1935,["Electric Light","Traction","Power & Light","Gas & Electric"]]],SVC:[[1930,["Express","Forwarding Co","Warehouse Co","Trading Co"]]],RTL:[[1930,["Dry Goods","Mercantile","Mail Order","Stores"]]],STP:[[1930,["Packing","Sugar Refining","Tobacco","Flour Mills","Biscuit"]]],IND:[[1900,["Iron Works","Machine Works","Steel","Foundry"]]],EP:[[1960,["Oil","Petroleum","Oil & Refining"]]]}'
 W('const Ne=1980,Bt=(2027-Ne)*252,',
-  'const Ne=1871,UB0=__UB0__,HY={y1871:1871,y1980:1980},Bt=t=>(2027-(t.startYear??1980))*252,ML0=t=>t.startYear===1980?107.94:z(so,(t.startYear-Ne)*12),'
+  'const Ne=1860,UB0=__UB0__,HY={y1871:1871,y1980:1980},Bt=t=>(2027-(t.startYear??1980))*252,ML0=t=>t.startYear===1980?107.94:z(so,(t.startYear-Ne)*12),'
   'UB=t=>{const y=dt(t.day);return y>=1980?uo.base:y<1946?UB0:UB0+(uo.base-UB0)*(y-1946)/34},SK=t=>{if(!j(t))return 1;const y=dt(t.day);return y>=1980?1:Math.exp(Math.log(.15)*(1980-y)/109)},CT=e=>'+CT+',ERA='+ERA+',ESUF='+ESUF+','
   'SN=(t,e)=>{if(j(t)){const y=dt(t.day);for(const[a,n]of ERA[e]||[])if(y<a)return n}return G[e].name},R71={IND:18,AER:5,CHM:6,CU:10,AU:10,EP:6,MID:30,UTL:8,REI:6,PHM:5,SFT:5,SVC:8,STP:14,RTL:10},')
 W('t.day>=Bt||','t.day>=Bt(t)||'); W('(Bt-t.day)/(3*252)','(Bt(t)-t.day)/(3*252)'); W('historyEnds:j(t)?Bt-t.day:0','historyEnds:j(t)?Bt(t)-t.day:0')
@@ -108,7 +119,7 @@ U('d=o==="y1980"?+(a*.2296).toPrecision(2):a','d=o==="y1980"?+(a*.2296).toPrecis
 U('${b.m.sector===o.id?"selected":""}>${o.name}</option>','${b.m.sector===o.id?"selected":""}>${(t.macro.sectorPerf.find(s=>s.id===o.id)||o).name}</option>')
 U('follow the real monthly record from 1980 to 2026','follow the real monthly record from ${t.macro.startYear} to 2026')
 # ---- any start year from 1871 on (scenario "yNNNN"), and a clock the host page can drive (Jetstream embeds this engine)
-W('HY={y1871:1871,y1980:1980},','HY={y1871:1871,y1980:1980},HYF=o=>HY[o]||(/^y(18[7-9]\\d|19\\d\\d|20[0-2]\\d)$/.test(o)&&+o.slice(1)>=1871&&+o.slice(1)<=2026?+o.slice(1):0),')
+W('HY={y1871:1871,y1980:1980},','HY={y1871:1871,y1980:1980},HYF=o=>HY[o]||(/^y(18[6-9]\\d|19\\d\\d|20[0-2]\\d)$/.test(o)&&+o.slice(1)>=1860&&+o.slice(1)<=2026?+o.slice(1):0),')
 W('r=!!HY[o];en(r?HY[o]:2027)','r=!!HYF(o);en(r?HYF(o):Y0||2027)'); W('startYear:r?HY[o]:2027','startYear:r?HYF(o):Y0||2027')
 W(':"January 2, 1871. The railroads',':s.startYear!==1871?`January 2, ${s.startYear}. Trading opens. Rates, prices and the big market days follow the real record until 2027. Amounts are in ${s.startYear} dollars`:"January 2, 1871. The railroads')
 W('case"new":H=nr(','case"new":Y0=e.y0||0,XHOSTED=e.cash0!=null?1:0,H=nr(')
@@ -138,7 +149,8 @@ W('ext:t.ext?t.ext.items:[],','ext:t.ext?t.ext.items.map(b=>({...b,rep:XR(t,b.xk
 W('function pi(t,e,o){if(!o.lbo||o.lbo.owner!==e.id)return g("Not your portfolio company");','function pi(t,e,o){if(!o.lbo||o.lbo.owner!==e.id)return g("Not your portfolio company");if(o.xlast)return g("This is the only company you run. Buy or start another one first, then you can sell it");')
 W('if(o.lbo){const s=_(o)/Math.max(1,o.ltm.ebitda);if(o.ltm.ebitda<=0||s>o.lbo.covenant-.5)return g(`Lenders block payouts','if(o.lbo&&!o.xown){const s=_(o)/Math.max(1,o.ltm.ebitda);if(o.ltm.ebitda<=0||s>o.lbo.covenant-.5)return g(`Lenders block payouts')
 W('H.nwHistory=[H.stats.startNetWorth]),ht=0','H.nwHistory=[H.stats.startNetWorth],H.settings={...H.settings??{},dilemmas:!1}),ht=0')
-W('function un(t,e,o){if(e.xk)return{','function un(t,e,o){if(e.xk&&!e.xfree)return{')
+W('function un(t,e,o){if(e.xk)return{','function un(t,e,o){if(e.xk&&!e.xfree&&e.lever!=="none"){if(e.lever==="cost"){e.xpm=Math.min(.06,(e.xpm||0)+.006)}--e.leverQuarters<=0&&(e.lever="none")}if(e.xk&&!e.xfree)return{')
+W('function jt(t,e,o,n){return kt(e,o)?','function jt(t,e,o,n){if(n==="growth"&&o.xk&&!o.xfree)return g(`${o.name} is run in the game, so it grows by what is built there. A cost program does work on it`);return kt(e,o)?')
 W('function nt(){H&&Ce({t:"save",state:H})}','let SNP=0;function nt(F){if(!H)return;Ce({t:"save",state:H});if(H.ext){const n=performance.now();if(F||n-SNP>2500){SNP=n;try{Ce({t:"snap",js:XSlim(H),day:H.day,f:F?1:0})}catch(e){}}}}')
 W('i.push({id:l.id,ticker:l.ticker,name:l.name,sector:l.sector,price:l.price,','i.push({id:l.id,xk:l.xk,sh:l.shares,ticker:l.ticker,name:l.name,sector:l.sector,price:l.price,')
 W('xown:XV(t,e),','xown:XV(t,e),xst:t.xst||0,xsq:t.xsq||0,xsm:t.xsm||"",xm:XM(t),')
