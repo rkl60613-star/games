@@ -255,7 +255,7 @@ function build(M,P){const A_=Sea.arms(M,P,{L:P.L,skip:/^(edge|nets)$/}),S=design
  b.sec("hullnum","Anchors and hull fittings",[0,-4,0]);{const Q=b.mesh;for(const g of[1,-1]){const s=h0+HL*.045,y=Math.min(top,FD)*.62,w=half(s,y)+.1,x=X(s);bx(Q,x-m(1),x+m(1),y-m(1.3),y+m(.9),Math.min(g*w-.3,g*w+.3),Math.max(g*w-.3,g*w+.3),K.dark);if(hi&&S.num&&yr>=1938&&/^\d/.test(S.num)&&!S.gate)b.num(S.num,.085,top*.42,m(1.05))}}
  },{staff:0})}finally{Sea.PLAN.cvh=keep}
  // the armory paints brass and warning colors quite bright: calm them down to match
- for(const p of M.parts){if(p.id==="bottom")continue;const c=p.m.c;for(let i=0;i<c.length;i+=3){const a=Math.max(c[i],c[i+1],c[i+2]),e=Math.min(c[i],c[i+1],c[i+2]);if(a-e>.3){const g=c[i]*.35+c[i+1]*.5+c[i+2]*.15;for(let j=0;j<3;j++)c[i+j]=lerp(c[i+j],g,.5)}}}
+ for(const p of M.parts){if(p.id==="bottom"||p.pad)continue;const c=p.m.c;for(let i=0;i<c.length;i+=3){const a=Math.max(c[i],c[i+1],c[i+2]),e=Math.min(c[i],c[i+1],c[i+2]);if(a-e>.3){const g=c[i]*.35+c[i+1]*.5+c[i+2]*.15;for(let j=0;j<3;j++)c[i+j]=lerp(c[i+j],g,.5)}}}
  for(const id of["bottom","sides","deck"]){const p=M.parts.find(p=>p.id===id);for(let i=0;i<p.m.p.length;i+=3)p.m.p[i]+=dx}A_.done()}
 const mixc=Sea.mix;
 // ---------- radars, drawn round their own middle so they can turn ----------

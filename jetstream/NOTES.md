@@ -51,3 +51,6 @@ v90: the works is one live 3D map (W3, w3..., Works in models3d.js): dry docks s
 
 
 v91: the works map moves like a map: drag to move, scroll to zoom at the pointer, right-drag or the turn buttons to turn, two fingers on a phone; the backs of the dry docks stand in one line and the campus sits closer. Weapons can be chosen on every naval ship (arms4.js, P.sv.fit, M.fits): carriers, cruisers, frigates, corvettes, amphibious ships, ironclads, sailing ships, armed merchants and liners. (3D works chat)
+
+
+v92: every train in 3D (types/steam.js, dielec.js, trainsets.js, railkit.js): 26 locomotives and trainsets, coaches and freight cars, the locomotive works as a map, a live view on its design page, and your trains passing your station (loco4.js, L4, l4...). Naval engines in 3D (types/shipeng.js, neng4.js): an engine room on every ship's design page with every engine and what it changes, ship engines of your own design, and a Naval kind in the engine works from 1840 (it was called Aero Engine Works). Every weapon says what it fits and why not: missiles, bombs and radars on ships, planes and trucks (weap4.js). Show pads marks every mounting point on every naval ship (arms4.js, M.fits). Submarines can't take steam or gas turbines. Ship engines stay on sale until their real last years. (3D works chat)

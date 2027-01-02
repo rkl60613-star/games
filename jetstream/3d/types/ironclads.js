@@ -80,7 +80,7 @@ function masted(M,V,o){const hi=!M.lite,{L,B,T,Hm,d}=V,pal={...PAL[V.c],...V.pal
 const F0=(Hm,L,V)=>Hm+L*.008;
 const TURSHIP={
  scorpion:{L:66,B:12.9,T:5,Hm:2.6,d:-.7,low:1,bow:"plough",c:"uk",rows:[],fc:.2,poop:.8,fch:2.7,pph:2.5,fm:[.165,.535,.845],rig:"ttg",ht:[30,33,27],y:18,fun:[.47],fr:.95,fh:7.6,tur:[[.335,0,"Forward turret"],[.665,180,"After turret"]],tr:3.45,th2:2.35,mid:[.42,.585,1.9],fly:[.2,.8,1.35],flyh:3,flyg:[],boats:[.75],posts:[.26,.4,.6,.74],by:1,up:14,belt:[.03,.97,-1,1.75],win:0},
- captain:{L:96.5,B:16.2,T:7.6,Hm:2.9,d:-.85,low:1,bow:"plough",c:"uk",rows:[],fc:.225,poop:.775,fch:4.3,pph:4.1,fm:[.17,.535,.85],rig:"sss",ht:[46,50,40],y:29,fun:[.465],fr:1.45,ov:1.25,fh:10.6,tur:[[.335,0,"Forward turret"],[.665,180,"After turret"]],tr:4.1,th2:2.75,mid:[.415,.585,2.5],fly:[.225,.775,3.6],flyh:4.25,flyg:[.3,.38,.61,.7],flyb:[.425,.6],boats:[.9],posts:[.25,.39,.61,.75],tripod:1,stub:1,up:15,belt:[.03,.97,-1.4,2],win:0}};
+ captain:{L:96.5,B:16.2,T:7.6,Hm:2.9,d:-.85,low:1,bow:"plough",c:"uk",rows:[],fc:.225,poop:.775,fch:4.3,pph:4.1,fm:[.17,.535,.85],rig:"sss",ht:[46,50,40],y:29,fun:[.465],fr:1.45,ov:1.25,fh:10.6,tur:[[.335,0,"Forward turret"],[.665,180,"After turret"]],tr:4.1,th2:2.75,mid:[.415,.585,2.5],piv:[[.055,0,.9],[.945,180,.9]],fly:[.225,.775,3.6],flyh:4.25,flyg:[.3,.38,.61,.7],flyb:[.425,.6],boats:[.9],posts:[.25,.39,.61,.75],tripod:1,stub:1,up:15,belt:[.03,.97,-1.4,2],win:0}};
 // ---------- monitors: a flat armored raft almost level with the water, over a smaller hull ----------
 const MON={
  monitor:{L:54.6,B:12.6,T:3.2,fb:.45,raft:1.5,low:[37.8,10.4],kind:"raft",tur:[.47],tr:3.35,th:2.75,pilot:.115,stacks:.7,blow:.79},

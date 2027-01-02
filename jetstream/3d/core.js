@@ -29,7 +29,7 @@ const get=d=>d.t||(d.t={...d.make({Kit,Mesh,I,...lib()}),id:d.id});
 const lib=()=>({Air:typeof Air!=="undefined"?Air:null,Sea:typeof Sea!=="undefined"?Sea:null,Arms,FTR,FIT,weapon:(id,loaded=true,raise)=>FIT.weapon(id,loaded,raise).m||FIT.weapon(id,loaded,raise)});
 const typeOf=P=>{for(const d of defs){const t=get(d);if(t.on(P))return t}return null};
 let n0=0;const I=()=>n0=n0%229+1;
-const keyOf=(P,o)=>{const{id,name,hist,from,to,maker,...k}=P;return JSON.stringify([P.hist?name:"",k,o.lite?1:0,o.livery||0])};
+const keyOf=(P,o)=>{const{id,name,hist,from,to,maker,...k}=P;return JSON.stringify([P.hist?name:"",k,o.lite?1:0,o.livery||0,...(o.pads?[1]:[]),...(o.open?["open"]:[]),...(/^(loco|railcar|shipeng)$/.test(P.seg)?[id]:[])])};
 function build(P,o={}){const t=typeOf(P);if(!t)return null;const k=t.id+keyOf(P,o);let m=made.get(k);if(m){made.delete(k);made.set(k,m);return m}n0=0;FTR.t.reset();m=new Model(P,o);m.type=t.id;t.build(m,P,o);if(m.nuk)noStacks(m);m.parts=m.parts.filter(p=>p.m.p.length);m.done();made.set(k,m);while(made.size>24)made.delete(made.keys().next().value);return m}
 // ---------- in a live view ----------
 const ease=t=>t*t*(3-2*t);
@@ -49,7 +49,7 @@ for(const k in ANG){const[a,e]=ANG[k],s=Math.sin(a),c=Math.cos(a),E=Math.sin(e),
 let ST=null;
 function studio(){if(ST)return ST;const o={stage:document.createElement("div"),range:[-700,900],dist:300,home:()=>ST.home,points:()=>ST.pts};ST={home:[0,0,0],pts:[[1,0,0]]};const V=ST.V=Kit.viewer(o);V.addSet({ground:{sx:1,sz:1,kind:"floor",y:-50}});V.sets[0].G.visible=false;return ST}
 // draws one now. o: {w, h, view, tall: meters the picture is high, stage, f, paint, livery, lite}. Gives a canvas
-function still(P,o={}){const m=build(P,{lite:o.lite,livery:o.livery});if(!m)return null;return stillOf(m,o)}
+function still(P,o={}){const m=build(P,{lite:o.lite,livery:o.livery,...(o.open?{open:o.open}:{})});if(!m)return null;return stillOf(m,o)}
 function stillOf(m,o={}){const S=studio(),[az,el]=Array.isArray(o.view)?o.view:ANG[o.view||"angle"],w=Math.round(o.w||256),h=Math.round(o.h||128);S.home=m.home;S.pts=m.pts;const x=put(S.V,m,{shadow:false});if(o.stage!=null)x.set(o.stage,o.f==null?1:o.f,o.paint==null?1:o.paint);else if(o.paint!=null)x.set(99,1,o.paint);
  const d=S.V.shot(w,h,az,el,o.tall,o.at),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").putImageData(d,0,0);x.drop();return c}
 // pictures for lists and floors: asked for by key, drawn one at a time when the game is idle, then reused

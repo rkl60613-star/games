@@ -164,4 +164,4 @@ return{n:"Sailing ships",on:P=>P.seg==="ship"&&(P.cfg===53||(P.cfg===46||P.cfg==
  build(M,P,o={}){Sea.arms(M,P);const set=o.livery==="sails"||o.sails==="set"||P.sails==="set",q={set};
   if(isWar(P)){const r=P.hist&&NAMES.find(n=>P.name.includes(n[0]));war(M,r?{...WAR[r[1]],...r[2]}:pick(P),q)}
   else merchant(M,P,q);
-  K.finish(M,P.L)}}});
+  M.arms.done();K.finish(M,P.L)}}});
