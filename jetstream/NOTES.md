@@ -4,7 +4,7 @@ NOTE FOR ANY CHAT EDITING THIS GAME. More than one chat works on this file, so n
 1. Right before saving, check the artifact's current version. If it is not the one your copy came from, read the live file again and redo only your own change on top of it.
 2. Never save an older full copy, and never pass a new base version with an old file.
 3. Push the same file to GitHub after saving (jetstream/index.html in the games repo), and add one line to the log below.
-Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The submarine chat = submarines in 3D (SUBR, SUB, and b3..., B3_... in the ship designer). The main chat = everything else.
+Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The submarine chat = submarines in 3D (SUBR, SUB, and b3..., B3_... in the ship designer). Chat "3D battleships" = battleships in 3D (BG, BB, B_..., and bFit, bMain, bDraw and the rest in the ship designer; not b3...). The main chat = everything else.
 
 ## Log
 
@@ -21,3 +21,6 @@ v78: fighters in 3D in the military design bureau, with a model of every fighter
 
 
 v79: every submarine from 1864 on can be fitted out in 3D (SUBR, SUB, b3..., B3_...). Two small hooks outside that: the flat picture is hidden for submarines, and a button jumps to the 3D card. (submarine chat)
+
+
+v80: battleships in 3D: all 27 real layouts plus Iowa rebuilt, Yamato and the Trump class, guns changed spot by spot (BG, BB, B_..., b... in the ship designer); Yamato and the Trump class are for sale, and battleships can be designed again from 2026. Small edits to castOn, shipOk and the preview line; no f3... or o... function was rewritten. (3D battleships chat)

@@ -3,13 +3,14 @@ NOTE FOR ANY CHAT EDITING THIS GAME. More than one chat works on this file, so n
 1. Right before saving, check the artifact's current version. If it is not the one your copy came from, read the live file again and redo only your own change on top of it.
 2. Never save an older full copy, and never pass a new base version with an old file.
 3. Push the same file to GitHub after saving (jetstream/index.html in the games repo), and add one line to the log below.
-Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The submarine chat = submarines in 3D (SUBR, SUB, and b3..., B3_... in the ship designer). The main chat = everything else.
+Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The submarine chat = submarines in 3D (SUBR, SUB, and b3..., B3_... in the ship designer). Chat "3D battleships" = battleships in 3D (BG, BB, B_..., and bFit, bMain, bDraw and the rest in the ship designer; not b3...). The main chat = everything else.
 LOG
 v73, v74: 3D spot-by-spot fitting for modern destroyers, gun and missile toggle (Nightjar chat)
 v75: 13 modern sea projects in the X Lab; rotor and wing sails (windOf, windSpots, rotS, wngS); closed gun housings (gunEnc, encG); railgun and laser can come early. In the 3D fitting only f3ItemY changed. (main chat)
 v76: the 3D fitting works for older destroyers too, 1893 to 1985 (ODPLAN, buildOld, and o..., O_..., OV in the ship designer). Only the 3D fitting parts changed. (Nightjar chat)
 v78: fighters in 3D in the military design bureau, with a model of every fighter engine (FTR3_LIB, fp3...). The SpaceX Merlin is now engine id "merlin1", because it shared "merlin" with the Rolls-Royce one. (Fighter engines chat)
 v79: every submarine from 1864 on can be fitted out in 3D (SUBR, SUB, b3..., B3_...). Two small hooks outside that: the flat picture is hidden for submarines, and a button jumps to the 3D card. (submarine chat)
+v80: battleships in 3D: all 27 real layouts plus Iowa rebuilt, Yamato and the Trump class, guns changed spot by spot (BG, BB, B_..., b... in the ship designer); Yamato and the Trump class are for sale, and battleships can be designed again from 2026. Small edits to castOn, shipOk and the preview line; no f3... or o... function was rewritten. (3D battleships chat)
 --><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jetstream Tycoon</title><meta name="theme-color" content="#0B1117"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Jetstream"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.advbox{border:1px dashed var(--line);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin:6px 0}.advbox.on{border-style:solid;border-color:var(--accent)}.advbox .row{gap:8px;align-items:center;flex-wrap:wrap}.advbox label.rng .muted{font-size:11.5px;text-transform:none;letter-spacing:0;font-family:inherit;font-weight:400}
 </style></head><body>
 <title>Jetstream Tycoon</title>
@@ -6126,8 +6127,8 @@ const mat=(shade="")=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:U
  void main(){vec3 m=normalize(n);float d=dot(m,sun);float v=d>.86?1.1:d>.5?1.:d>.12?.87:.74;if(m.y<-.35)v*=.86;${shade?"if(v>.8&&shaded())v=.74;":""}gl_FragColor=vec4(c*v,1.);}`});
 const plain=mat();
 const ID=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:VS,fragmentShader:`varying float id;void main(){float z=gl_FragCoord.z*255.;gl_FragColor=vec4(id/255.,floor(z)/255.,fract(z),1.);}`});
-const shadowM=(y,inside)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{...U,y:{value:y},b:{value:new THREE.Vector2(1,1)}},stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.ReplaceStencilOp,
- vertexShader:`uniform vec3 sun;uniform float y;varying vec3 q;varying float h;void main(){vec4 p=modelMatrix*vec4(position,1.);h=p.y-y;p.xyz-=sun*(h/sun.y);p.y=y+${inside?".06":".03"};q=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+const shadowM=(y,inside,yf)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{...U,y:{value:y},b:{value:new THREE.Vector2(1,1)}},stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.ReplaceStencilOp,
+ vertexShader:`uniform vec3 sun;uniform float y;varying vec3 q;varying float h;${yf?`float Y(float x){return ${yf};}`:""}void main(){vec4 p=modelMatrix*vec4(position,1.);${yf?"h=p.y-Y(p.x);h=p.y-Y(p.x-sun.x*h/sun.y);p.xyz-=sun*(h/sun.y);p.y=Y(p.x)+.07;":`h=p.y-y;p.xyz-=sun*(h/sun.y);p.y=y+${inside?".06":".03"};`}q=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`uniform vec2 b;varying vec3 q;varying float h;void main(){if(h<0.||${inside||"abs(q.x)>b.x||abs(q.z)>b.y"})discard;gl_FragColor=vec4(.07,.1,.14,.3);}`});
 const C=(o.cell||2.5).toFixed(2);
 const ground=(g)=>new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{...U,sp:{value:g.speed||0}},vertexShader:`attribute float pid;varying vec3 q;varying float id;void main(){id=pid;q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -6142,7 +6143,7 @@ const sets=[], casters=[], noId=[], extra=[], q={az:0,el:.4,z:1,x:0,y:0,zz:0,set
 const SH=shadowM(0);
 const mesh=(m,mt=plain)=>new THREE.Mesh(m instanceof Mesh?m.geo():m,mt);
 const cast=(m)=>{const t=new THREE.Mesh(m.geometry,SH);t.matrixAutoUpdate=false;t.frustumCulled=false;t.userData.sh=1;scene.add(t);casters.push([m,t]);return m};
-const castOn=(m,y,inside)=>{const t=new THREE.Mesh(m.geometry,shadowM(y,inside));t.matrixAutoUpdate=false;t.frustumCulled=false;t.userData.sh=1;scene.add(t);casters.push([m,t]);return m};
+const castOn=(m,y,inside,yf)=>{const t=new THREE.Mesh(m.geometry,shadowM(y,inside,yf));t.matrixAutoUpdate=false;t.frustumCulled=false;t.userData.sh=1;scene.add(t);casters.push([m,t]);return m};
 const shown=m=>{for(let p=m;p;p=p.parent)if(!p.visible)return false;return true};
 function addSet({model,ground:g,extras=[]}){const G=new THREE.Group(),f=new Mesh(),{sx,sz,y}=g;f.quad([-sx,y,-sz],[sx,y,-sz],[sx,y,sz],[-sx,y,sz],"#ffffff",250,[0,1,0]);G.add(mesh(f,g.mat||ground(g)));
  const e=new Mesh(),c=g.kind==="water"?"#546C7A":"#565B62",y0=y-(g.deep||1.6);for(const s of[1,-1]){e.quad([-sx,y0,s*sz],[sx,y0,s*sz],[sx,y,s*sz],[-sx,y,s*sz],c,251,[0,0,s]);e.quad([s*sx,y0,-sz],[s*sx,y0,sz],[s*sx,y,sz],[s*sx,y,-sz],c,251,[s,0,0])}G.add(mesh(e));
@@ -7306,7 +7307,629 @@ function ball(M,x,y,z,r,c){dome(M,x,y,z,r,c,1);dome(M,x,y,z,r,c,-1)}
 // the front of a torpedo, poking out of its tube toward +x
 function nose(r,o={}){const M=new Mesh(),c=o.c||"#5F6B57",h=o.n||"#A5793F";rev(M,[[0,r],[.95,r]],c,I(),12);rev(M,[[.95,r],[1.3,r*.9],[1.48,r*.6],[1.54,.01]],h,I(),12);return M}
 return{build,KINDS,ST,K}})();
-return{Kit,Arms,DD,FIT,SUB}}
+// ---------- battleships: turrets, the builder, every real ship, and the version the designer uses ----------
+// Battleship turrets the armory doesn't have yet. x is the way the guns point, y = 0 is the bottom of the mount.
+const BG=(()=>{
+const {def,C,t:T}=Arms,{Mesh,rev,I,xz,sym,pr,sd,cy,hz,hx,bx,bz,two,tb,bar,walls,lid,lerp,big,RAD,TAU}=T,DECK={deck:"wood"},LT={h1:"#A6B0B7",h2:"#8C979F",h3:"#78838C"};
+const round=(r,k=1,n=7,x=0)=>{const o=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI;o.push([x+r*k*Math.cos(a),Math.max(0,r*Math.sin(a))])}return o};
+// shape numbers for every turret, so a light version can be drawn for the fleet view
+const S={
+ // British and Japanese 12-inch of the 1890s
+ tw12b:{like:"mikasa",rb:4.3,hb:1.3,h:2.35,b:[[3.9,0],[3.7,2.2],[2.2,3.5],[-3,3.5],[-4.8,2.6],[-5.3,0]],t:[[2.6,0],[2.5,2],[1.4,3.2],[-2.8,3.2],[-4.6,2.4],[-5,0]],py:2.6,z:[-1.05,1.05],L:9.4,r0:.46,r1:.26},
+ iron135:{like:"iron135",rb:5.1,hb:1.9,h:2.55,b:[[5.2,0],[5,2.4],[3.3,4.2],[-3.4,4.4],[-6,3.3],[-6.5,0]],t:[[4.1,0],[4,2.2],[2.6,3.9],[-3.3,4.1],[-5.8,3.1],[-6.2,0]],py:3.35,z:[-1.25,1.25],L:12.3,r0:.56,r1:.3},
+ penn14:{like:"penn14",rb:5.1,hb:1.7,h:2.6,b:[[5,0],[4.9,3],[3.6,4.6],[-3.4,4.9],[-6.6,3.6],[-7.1,0]],t:[[3.7,0],[3.6,2.8],[2.7,4.2],[-3.3,4.5],[-6.4,3.4],[-6.8,0]],py:3.15,z:[-1.5,0,1.5],L:12.5,r0:.56,r1:.32},
+ nelson16:{like:"nelson16",rb:5.9,hb:1.6,h:3,b:[[6.2,0],[6,3.6],[4.4,5.2],[-4.4,5.2],[-8,3.4],[-8.4,0]],t:[[5.4,0],[5.2,3.4],[3.8,4.9],[-4.2,4.9],[-7.7,3.2],[-8.1,0]],py:3.3,z:[-2.45,0,2.45],L:14.9,r0:.66,r1:.36},
+ iowa16:{like:"iowa16",rb:5.9,hb:1.7,h:3.1,b:[[6.3,0],[6.2,3.1],[4.6,5],[-5,5.4],[-9,4.2],[-9.4,0]],t:[[4.5,0],[4.4,2.9],[3.4,4.6],[-4.8,5],[-8.8,4],[-9.2,0]],py:3.3,z:[-2.9,0,2.9],L:17.4,r0:.72,r1:.37},
+ dunk13:{like:"dunk13",rb:5.9,hb:1.6,h:3,b:[[6,0],[5.8,4.2],[4.2,5.7],[-4,5.7],[-8.2,4.2],[-8.8,0]],t:[[4.7,0],[4.5,4],[3.3,5.2],[-3.8,5.2],[-7.9,3.9],[-8.5,0]],py:3.2,z:[-3.35,-1.65,1.65,3.35],L:14.6,r0:.6,r1:.32},
+ // American drums of the 1890s: straight sides, flat lid
+ id13:{n:"13-inch twin turret",yr:1895,on:"Indiana-class battleship",size:"13 in",rb:5.1,hb:.5,h:2.7,b:round(5),t:round(4.85),py:1.95,px:2.6,ph:.7,pw:.5,z:[-1.25,1.25],L:8.2,r0:.58,r1:.3,bore:.33,el:[-5,15],e0:4,hoods:[[1.4,-2.2],[1.4,2.2],[-1.6,0]],c:C.g1},
+ us8d:{n:"8-inch twin turret",yr:1895,on:"Indiana and Virginia classes",size:"8 in",rb:3.3,hb:.5,h:2,b:round(3.2),t:round(3.1),py:1.55,px:1.6,ph:.5,pw:.34,z:[-.8,.8],L:6.6,r0:.34,r1:.18,bore:.203,el:[-7,13],e0:2,hoods:[[.6,-1.4,.7,.5,.3],[.6,1.4,.7,.5,.3]],c:C.g1},
+ kear:{n:"Two-story turret, 13-inch under 8-inch",yr:1900,on:"Kearsarge-class battleship",size:"13 in and 8 in",rb:5.2,hb:.5,h:2.5,b:round(5.1),t:round(5),py:1.85,px:2.6,ph:.7,pw:.5,z:[-1.25,1.25],L:8.7,r0:.58,r1:.3,bore:.33,el:[-5,15],e0:0,back:0,c:C.g1,up:{x:-.9,o:round(3.5),t:round(3.35),h:2,y:1.15,z:.85,L:7.6,r0:.34,r1:.18}},
+ mn12:{n:"12-inch twin turret",yr:1902,on:"Maine-class battleship",size:"12 in",rb:4.7,hb:.8,h:2.5,b:[[4.9,0],[4.6,2],[3.2,3.7],[0,4.4],[-3.2,3.9],[-4.9,2.2],[-5.3,0]],t:[[3.1,0],[3,1.8],[2.1,3.3],[-.2,4],[-3.1,3.6],[-4.7,2],[-5.1,0]],py:2.2,px:1.8,ph:.7,pw:.46,z:[-1.1,1.1],L:10.2,r0:.48,r1:.27,bore:.305,el:[-5,15],e0:1,hoods:[[.8,-2.2],[.8,2.2],[-2,0]],c:C.g1},
+ virg:{n:"Two-story turret, 12-inch under 8-inch",yr:1906,on:"Virginia-class battleship",size:"12 in and 8 in",rb:4.7,hb:.8,h:2.5,b:[[4.9,0],[4.6,2],[3.2,3.7],[0,4.4],[-3.2,3.9],[-4.9,2.2],[-5.3,0]],t:[[3.1,0],[3,1.8],[2.1,3.3],[-.2,4],[-3.1,3.6],[-4.7,2],[-5.1,0]],py:2.2,px:1.8,ph:.7,pw:.46,z:[-1.1,1.1],L:10.2,r0:.48,r1:.27,bore:.305,el:[-5,15],e0:0,back:0,c:C.g1,up:{x:-1.1,o:[[3.6,0],[3.4,1.7],[2.2,2.9],[-2.2,2.9],[-3.3,1.7],[-3.6,0]],t:[[2.3,0],[2.2,1.5],[1.5,2.6],[-2.1,2.7],[-3.1,1.6],[-3.4,0]],h:2,y:1.15,z:.8,L:7.8,r0:.34,r1:.18}},
+ us12:{n:"12-inch twin turret",yr:1910,on:"Delaware and Wyoming classes",size:"12 in",rb:4.8,hb:1.2,h:2.55,b:[[5.1,0],[4.9,2.7],[3.7,3.9],[-3.4,4.3],[-5.9,3.2],[-6.3,0]],t:[[3.3,0],[3.2,2.5],[2.4,3.6],[-3.3,4],[-5.7,3],[-6,0]],py:2.6,px:2,ph:.8,pw:.48,z:[-1.15,1.15],L:12.6,r0:.5,r1:.28,bore:.305,el:[-5,15],e0:1,hoods:[[1,-2.3],[1,2.3]],seams:[-.4,-3],c:C.g1,ct:"#6C7882"},
+ // French
+ bd37:{n:"14.6-inch barbette gun",yr:1888,on:"Amiral Baudin-class battleship",size:"14.6 in",open:1,py:2,L:10.2,z:[0],r0:.78,r1:.34},
+ fr305:{n:"12-inch twin turret",yr:1899,on:"Charlemagne-class battleship",size:"12 in",rb:3.9,hb:.9,h:2.45,b:round(3.9),t:round(3.6),py:2.15,px:1.8,ph:.7,pw:.44,z:[-.95,.95],L:11.2,r0:.46,r1:.26,bore:.305,el:[-5,15],e0:1,hoods:[[-.6,0,1.6,1.3,.35]],c:LT.h1,ct:LT.h2,gc:LT.h2},
+ dn305:{n:"12-inch twin turret",yr:1911,on:"Danton-class battleship",size:"12 in",rb:3.9,hb:1.5,h:2.5,b:[[4,0],[3.8,1.6],[2.6,2.9],[-3,3],[-4.4,1.9],[-4.8,0]],t:[[2.9,0],[2.8,1.4],[1.9,2.5],[-2.8,2.6],[-4,1.6],[-4.3,0]],py:2.9,px:1.5,ph:.75,pw:.44,z:[-.95,.95],L:11.4,r0:.47,r1:.26,bore:.305,el:[-5,12],e0:1,seams:[-.6],hoods:[[-1.2,0,1.8,1.2,.35]],c:LT.h1,ct:LT.h2,gc:LT.h2},
+ dn240:{n:"9.4-inch twin turret",yr:1911,on:"Danton-class battleship",size:"9.4 in",rb:3.3,hb:1.5,h:2.3,b:[[3.6,0],[3.4,1.5],[2.3,2.5],[-2.7,2.6],[-3.8,1.6],[-4.1,0]],t:[[2.6,0],[2.5,1.3],[1.7,2.2],[-2.5,2.3],[-3.5,1.4],[-3.7,0]],py:2.75,px:1.3,ph:.6,pw:.36,z:[-.8,.8],L:9.4,r0:.38,r1:.21,bore:.24,el:[-5,13],e0:1,hoods:[[-1,0,1.5,1,.3]],c:LT.h1,ct:LT.h2,gc:LT.h2},
+ fr34:{n:"13.4-inch twin turret",yr:1915,on:"Bretagne-class battleship",size:"13.4 in",rb:4.9,hb:1.6,h:2.7,b:[[4.9,0],[4.7,2.4],[3.3,4.2],[-3,4.5],[-5.3,3.1],[-5.8,0]],t:[[3.9,0],[3.8,2.2],[2.7,3.8],[-2.9,4.1],[-5,2.8],[-5.4,0]],py:3.1,px:1.9,ph:.9,pw:.52,z:[-1.2,1.2],L:13,r0:.56,r1:.3,bore:.34,el:[-5,18],e0:1,hoods:[[1.2,-2.6],[1.2,2.6],[-2,0,1.6,1.2,.35]],c:LT.h1,ct:LT.h2,gc:LT.h2},
+ fr13q:{n:"130 mm quad turret",yr:1937,on:"Dunkerque-class battleship",size:"5.1 in",rb:3,hb:.4,h:2.5,b:[[3.3,0],[3.2,2.4],[2.2,3.3],[-2.2,3.4],[-3.8,2.2],[-4,0]],t:[[2.3,0],[2.2,2.1],[1.6,2.9],[-2,3],[-3.5,2],[-3.7,0]],py:1.6,px:1.2,ph:.5,pw:.24,z:[-1.9,-1.35,1.35,1.9],L:5.9,r0:.2,r1:.1,bore:.13,el:[-10,75],e0:4,c:LT.h1,ct:LT.h2,gc:LT.h2},
+ fr13d:{n:"130 mm twin turret",yr:1937,on:"Dunkerque-class battleship",size:"5.1 in",rb:2.3,hb:.4,h:2.3,b:[[2.7,0],[2.6,1.5],[1.8,2.4],[-1.8,2.5],[-3,1.6],[-3.2,0]],t:[[1.9,0],[1.8,1.3],[1.3,2.1],[-1.6,2.2],[-2.7,1.4],[-2.9,0]],py:1.5,px:1,ph:.5,pw:.24,z:[-.5,.5],L:5.7,r0:.2,r1:.1,bore:.13,el:[-10,75],e0:4,c:LT.h1,ct:LT.h2,gc:LT.h2},
+ // German
+ kf24:{n:"9.4-inch twin turret",yr:1898,on:"Kaiser Friedrich III-class battleship",size:"9.4 in",rb:3.7,hb:.9,h:2.4,b:[[3.9,0],[3.6,1.8],[2.2,3.1],[-1.8,3.3],[-3.8,2],[-4.2,0]],t:[[1.9,0],[1.8,1.3],[1,2.2],[-1.6,2.4],[-3,1.4],[-3.3,0]],py:1.95,px:1.3,ph:.6,pw:.36,z:[-.8,.8],L:8.6,r0:.38,r1:.21,bore:.24,el:[-5,30],e0:2,c:LT.h1,ct:LT.h2,gc:LT.h3},
+ kf15:{n:"15 cm single turret",yr:1898,on:"Kaiser Friedrich III-class battleship",size:"5.9 in",rb:1.75,hb:.4,h:1.9,b:round(1.8,1,6),t:round(1.15,1,6,-.15),py:1.25,px:.6,ph:.4,pw:.24,z:[0],L:5,r0:.24,r1:.13,bore:.15,el:[-7,20],e0:2,back:0,c:LT.h1,ct:LT.h2,gc:LT.h3},
+ de305:{n:"12-inch twin turret",yr:1912,on:"Kaiser-class battleship",size:"12 in",rb:4.6,hb:1.2,h:2.6,b:[[4.9,0],[4.7,2.5],[3.3,4],[-3.2,4.3],[-5.8,3],[-6.3,0]],t:[[3.1,0],[3,1.9],[2.1,3.1],[-2.9,3.3],[-5.1,2.3],[-5.5,0]],py:2.55,px:1.9,ph:.8,pw:.46,z:[-1.15,1.15],L:13.4,r0:.5,r1:.27,bore:.305,el:[-8,16],e0:1,hoods:[[.6,-1.6,.8,.5,.3],[.6,1.6,.8,.5,.3]],seams:[-1],c:LT.h1,ct:LT.h2,gc:LT.h3},
+ // Russian, Japanese, British light
+ ru12t:{n:"12-inch triple turret",yr:1914,on:"Gangut-class battleship",size:"12 in",rb:5,hb:.9,h:2.6,b:[[5.1,0],[5,3],[3.2,4.7],[-3.4,4.7],[-6.4,3],[-6.7,0]],t:[[3.7,0],[3.6,2.7],[2.3,4.2],[-3.3,4.2],[-6,2.7],[-6.3,0]],py:2.35,px:1.9,ph:.8,pw:.46,z:[-1.7,0,1.7],L:13.3,r0:.5,r1:.27,bore:.305,el:[-5,25],e0:1,hoods:[[-.8,0,1.2,1.2,.5]],seams:[.2],c:LT.h1,ct:LT.h2,gc:LT.h2},
+ jp14:{n:"14-inch twin turret",yr:1913,on:"Kongō-class battlecruiser",size:"14 in",rb:5.2,hb:1.6,h:2.7,b:[[5.5,0],[5.3,2.8],[3.4,4.4],[-3.6,4.5],[-6.2,3.2],[-6.6,0]],t:[[3.6,0],[3.5,2.3],[2.2,3.7],[-3.2,3.8],[-5.7,2.7],[-6.1,0]],py:3,px:2,ph:.9,pw:.54,z:[-1.3,1.3],L:13.6,r0:.58,r1:.32,bore:.356,el:[-5,25],e0:2,hoods:[[.6,-2.2],[.6,2.2],[-2.6,0,1.4,1.2,.5]],seams:[-.9],c:C.g2,ct:C.g3,gc:C.g2},
+ n6tw:{n:"6-inch twin turret",yr:1927,on:"Nelson-class battleship",size:"6 in",rb:2.9,hb:.7,h:2.6,b:[[3.5,0],[3.4,2],[2.6,2.9],[-3,2.9],[-4,2],[-4.2,0]],t:[[2.8,0],[2.7,1.9],[2.1,2.7],[-2.9,2.7],[-3.8,1.9],[-4,0]],py:2.1,px:1.5,ph:.55,pw:.3,z:[-.9,.9],L:6.9,r0:.26,r1:.14,bore:.152,el:[-5,60],e0:3,hoods:[[.6,-1.6,.6,.4,.25],[.6,1.6,.6,.4,.25]],c:C.g1},
+ rs135:{n:"13.5-inch open barbette",yr:1892,on:"Royal Sovereign-class battleship",size:"13.5 in",open:2,py:2.15,L:10.2,z:[-1.35,1.35],r0:.72,r1:.31},
+ benbow:{n:"16.25-inch open barbette",yr:1888,on:"HMS Benbow",size:"16.25 in",open:1,py:2.5,L:10.4,z:[0],r0:.82,r1:.4},
+ // Yamato's guns
+ yam18:{n:"18.1-inch triple turret",yr:1941,on:"Yamato-class battleship",size:"18.1 in",rb:7.1,hb:1.5,h:3.5,b:[[7.9,0],[7.7,3.4],[5.6,6],[-5.6,6.5],[-9.3,5],[-9.7,0]],t:[[6,0],[5.8,3.1],[4.2,5.4],[-5.4,5.9],[-9,4.7],[-9.4,0]],py:3.2,px:3,ph:1.15,pw:.72,z:[-3.05,0,3.05],L:20.9,r0:.86,r1:.44,bore:.46,el:[-5,45],e0:1,boot:C.g4,ears:[-7,1.3,1.3,5,8.2,3.7],seams:[.6,-3],hoods:[[2.4,-3.8],[2.4,3.8]],c:"#8B959D",ct:"#7C868E",gc:"#7F8991"},
+ yam61:{n:"6.1-inch triple turret",yr:1941,on:"Yamato-class battleship",size:"6.1 in",rb:2.9,hb:.6,h:2.5,b:[[3.7,0],[3.5,2],[2.4,3],[-3,3.1],[-4.6,2.2],[-4.8,0]],t:[[2.5,0],[2.4,1.7],[1.6,2.6],[-2.8,2.7],[-4.3,1.9],[-4.5,0]],py:1.95,px:1.4,ph:.5,pw:.28,z:[-1.05,0,1.05],L:9.1,r0:.27,r1:.13,bore:.155,el:[-7,55],e0:3,ears:[-2.9,.7,.7,2.5,4.1,2],c:"#8B959D",ct:"#7C868E",gc:"#7F8991"},
+ jp5:{n:"5-inch twin mount",yr:1932,on:"Yamato-class battleship",size:"5 in",rb:2.1,hb:.3,h:2.5,b:[[2.3,0],[2.2,1.2],[1.5,2.2],[-.6,2.5],[-2,1.7],[-2.5,0]],t:[[1.1,0],[1.05,.8],[.7,1.5],[-.5,1.7],[-1.5,1.1],[-1.8,0]],py:1.6,px:.6,ph:.55,pw:.22,z:[-.4,.4],L:4.9,r0:.18,r1:.09,bore:.127,el:[-8,90],e0:22,back:0,c:"#8B959D",ct:"#7C868E",gc:"#7F8991"},
+ // the railgun planned for the Trump class: the armory's gun a third larger
+ rail32:{like:"rail",k:1.36,n:"32-megajoule railgun",py:2.24,rb:2.7,hb:.5,h:3.4,b:[[3.9,0],[3.5,1.6],[1.9,2.9],[-3.7,2.9],[-4.4,0]],t:[[1.6,0],[1.5,.9],[.5,1.6],[-2.7,1.6],[-3.4,0]],z:[0],L:11.7,r0:.42,r1:.4,c:"#A6B0B7",ct:"#8C979F"},
+ tw5:{like:"tw5",py:1.6,rb:2.1,hb:.2,h:2.6,b:[[2.2,0],[2.1,1.9],[1.6,2.3],[-2.2,2.3],[-2.5,1.9],[-2.6,0]],t:[[1.5,0],[1.4,1.8],[1.1,2.1],[-2,2.1],[-2.3,1.7],[-2.4,0]],z:[-1.05,1.05],L:5,r0:.17,r1:.09}};
+// the upper story of a two-story turret rides on the lower one
+const upper=(M,o,u)=>{const y=o.hb+.14+o.h,c=C.g1;pr(M,sym(u.o.map(([x,z])=>[x+u.x,z])),y-.02,y+u.h,c,{o1:sym(u.t.map(([x,z])=>[x+u.x,z])),top:C.g2});for(const z of[-u.z,u.z]){bar(M,[[u.x+1.6,u.r0],[u.x+3.6,u.r0],[u.x+3.8,u.r0*.8],[u.x+u.L-.3,u.r1],[u.x+u.L,u.r1*1.15]],C.g2,{y:y+u.y,z,n:10})}bx(M,u.x-.7,u.x+.7,y+u.h-.03,y+u.h+.35,-.6,.6,c)};
+for(const id in S){const o=S[id];if(o.like||o.open)continue;def(6,id,o.n,o.yr,o.size,"","",o.on,"",DECK,k=>{const r=big(k,o);if(o.up)upper(k.Y,o,o.up);return r})}
+// the open mounts, where the gun sits in an armored pen with no roof
+def(6,"rs135",S.rs135.n,1892,"13.5 in","","",S.rs135.on,"",DECK,k=>{const{B,Y}=k,o=sym([[5.7,0],[5.2,2.4],[3.9,4.1],[1.4,5.2],[-1.6,4.9],[-6.4,2.9],[-8.8,1.3],[-9.3,0]]);walls(B,o,0,1.5,.5,C.g1,{in:C.g4,top:C.g2});pr(B,o.map(([x,z])=>[x*.93,z*.9]),0,.35,C.g4,{top:C.g5});cy(Y,0,0,4,.3,.6,C.g3,{n:24});two(g=>sd(Y,[[-4,.6],[2.4,.6],[2.2,1.6],[-4,1.5]],g*1.35-.62,g*1.35+.62,C.g3));for(const z of S.rs135.z)k.gun([[-4.4,.5],[-4.3,.72],[-1,.72],[-.9,.62],[2.5,.58],[2.6,.5],[9.6,.31],[9.7,.37],[10.2,.35]],C.g2,{z,bore:.17,n:12});return{piv:[0,2.15,0],el:[-5,13],e0:1}});
+def(6,"benbow1",S.benbow.n,1888,"16.25 in","","",S.benbow.on,"",DECK,k=>{const{B,Y}=k,R=(r,n=14)=>{const o=[];for(let i=0;i<n;i++){const a=(i+.5)*TAU/n;o.push([r*Math.cos(a),r*Math.sin(a)])}return o};walls(B,R(6.1),0,1.7,.6,C.g1,{in:C.g4,top:C.g2});pr(B,R(5.6),0,.3,C.g4,{top:C.g5});cy(Y,0,0,4.5,.3,.65,C.g3,{n:24});two(g=>sd(Y,[[-4.4,.65],[3.4,.65],[3.2,1.6],[1.2,2.3],[-1.2,2.3],[-4.4,1.6]],g*1.15-.22,g*1.15+.22,C.g2));bx(Y,-4.2,2.8,.9,1.5,-.95,.95,C.g3);k.gun([[-4.6,.6],[-4.5,.86],[.6,.86],[.7,.74],[3,.68],[3.1,.58],[5.6,.5],[5.7,.45],[9.9,.37],[10,.43],[10.4,.42]],C.g2,{bore:.21,n:14});return{piv:[0,2.5,0],el:[-5,13],e0:1}});
+def(6,"bd37",S.bd37.n,1888,"14.6 in","","",S.bd37.on,"",DECK,k=>{const{B,Y}=k,o=sym([[4.5,0],[4,2.2],[2.6,3.7],[.4,4.4],[-1.8,3.8],[-5.2,1.1],[-5.9,0]]);walls(B,o,0,.95,.45,LT.h2,{in:C.g4,top:LT.h3});pr(B,o.map(([x,z])=>[x*.92,z*.9]),0,.3,C.g4,{top:C.g5});cy(Y,0,0,3.1,.3,.7,C.g3,{n:22});bx(Y,-3.4,2.6,.7,1.3,-.9,.9,C.g3);pr(Y,sym([[-1.1,0],[-1.1,1.5],[-1.9,2],[-4,2],[-4.8,1.3],[-4.9,0]]),.7,3.1,LT.h1,{o1:sym([[-1.3,0],[-1.3,1.3],[-2,1.7],[-3.8,1.7],[-4.4,1.1],[-4.5,0]]),top:LT.h2});k.gun([[-3.6,.7],[-1,.78],[1.6,.74],[1.7,.62],[4.6,.52],[4.7,.46],[9.7,.34],[9.8,.4],[10.2,.38]],LT.h3,{bore:.19,n:12});return{piv:[0,2,0],el:[-5,15],e0:2}});
+
+// ---------- turn a weapon into one still mesh ----------
+const M4=()=>new THREE.Matrix4(),mv=(x,y,z)=>M4().makeTranslation(x,y,z),rz=a=>M4().makeRotationZ(a*RAD),mul=(...m)=>m.reduce((a,b)=>a.multiply(b),M4()),v3=new THREE.Vector3(),n3=new THREE.Matrix3();
+const put=(D,M,m)=>{if(!M||!M.p)return D;n3.getNormalMatrix(m);for(let i=0;i<M.p.length;i+=3){v3.set(M.p[i],M.p[i+1],M.p[i+2]).applyMatrix4(m);D.p.push(v3.x,v3.y,v3.z);v3.set(M.n[i],M.n[i+1],M.n[i+2]).applyMatrix3(n3).normalize();D.n.push(v3.x,v3.y,v3.z)}for(const c of M.c)D.c.push(c);for(const c of M.i)D.i.push(c);return D};
+const cache={};
+function full(id,raise){const key=id+"/"+(raise??"");if(cache[key])return cache[key];const wid=S[id]&&S[id].like||(id==="benbow"?"benbow1":id),w=Arms.LIST.find(w=>w.id===wid),{k,r}=Arms.parts(w),D=new Mesh(),piv=r.piv||[0,1,0],e=raise!==undefined?raise:r.e0===undefined?Math.max(0,(r.el||[0])[0]):r.e0,root=M4(),yaw=mv(r.ox||0,0,0),pit=mul(yaw,mv(...piv),rz(e)),on={B:root,Y:yaw,P:pit};
+ put(D,k.B,root);put(D,k.Y,yaw);put(D,k.P,pit);k.guns.forEach(g=>put(D,g.M,pit));k.spins.forEach(s=>put(D,s.M,mul(pit,mv(...s.at))));k.hatch.forEach(h=>put(D,h.M,mul(h.on==="Y"?yaw:root,mv(...h.at))));
+ k.rounds.forEach(q=>put(D,q.M,mul(on[q.on],mv(...q.at),M4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),new THREE.Vector3(...q.dir).normalize())))));const sc=S[id]&&S[id].k;if(sc)for(let i=0;i<D.p.length;i++)D.p[i]*=sc;return cache[key]=D}
+function lite(id){const key="~"+id;if(cache[key])return cache[key];const o=S[id],M=new Mesh(),c=o.c||C.g1,ct=o.ct||C.g2;
+ if(o.open){const w=o.open===2?5.2:4.6;pr(M,sym([[w,0],[w*.7,w*.75],[0,w],[-w*.9,w*.5],[-w*1.3,0]]),0,1.4,c,{top:C.g4});for(const z of o.z)M.tube([-3.5,o.py,z],[o.L,o.py,z],o.r0,C.g3,I(),6,o.r1)}
+ else{const th=a=>a.filter((p,i)=>a.length<7||i%2===0||i===a.length-1);cy(M,0,0,o.rb*.96,0,o.hb+.1,C.g3,{n:10});pr(M,sym(th(o.b)),o.hb+.1,o.hb+.14+o.h,c,{o1:sym(th(o.t)),top:ct});for(const z of o.z)M.tube([1,o.py,z],[o.L,o.py+.15,z],o.r0*.95,C.g3,I(),5,o.r1);if(o.up){const u=o.up,y=o.hb+.14+o.h;pr(M,sym(th(u.o).map(([x,z])=>[x+u.x,z])),y,y+u.h,c,{o1:sym(th(u.t).map(([x,z])=>[x+u.x,z])),top:ct});for(const z of[-u.z,u.z])M.tube([u.x+1,y+u.y,z],[u.x+u.L,y+u.y,z],u.r0,C.g3,I(),5,u.r1)}}return cache[key]=M}
+return{S,full,lite,put}})();
+// Every battleship in the game, drawn from plans and photos by one builder.
+// f = how far back from the bow (0 to 1), w = meters out from the middle (+ starboard), y = meters above the waterline.
+const BB=(()=>{
+const {lerp,cl,curve,Mesh,rev,man}=Kit,{sym,loft,pr,cy,hz,bx,two,tb,lid,disc,band,walls,I,TAU,RAD}=Arms.t;
+const KINDS=[{id:"main",n:"Main guns",c:"#F08A1D",d:"#A85A0E"},{id:"sec",n:"Secondary guns",c:"#2F78D8",d:"#1D4F96"},{id:"light",n:"Small guns",c:"#F3D33E",d:"#A88C14"},{id:"launch",n:"Missile launchers",c:"#A06BDB",d:"#6A3DA3"},{id:"dir",n:"Aiming gear",c:"#4CC8DA",d:"#25818F"}];
+const KC={};for(const k of KINDS)KC[k.id]=k;
+// deck shapes: share of full width at each point along the ship
+const PLAN={
+ pre:[[0,.03],[.03,.16],[.06,.28],[.1,.43],[.15,.6],[.2,.73],[.27,.87],[.35,.95],[.45,1],[.55,1],[.65,.97],[.75,.88],[.83,.74],[.9,.55],[.95,.36],[.98,.19],[1,.05]],
+ us:[[0,.03],[.03,.15],[.06,.27],[.1,.42],[.15,.59],[.2,.73],[.27,.87],[.35,.96],[.45,1],[.58,1],[.68,.97],[.77,.9],[.85,.76],[.91,.59],[.955,.4],[.985,.22],[1,.05]],
+ fr:[[0,.03],[.04,.13],[.08,.3],[.12,.48],[.18,.66],[.25,.82],[.35,.95],[.45,1],[.55,1],[.66,.95],[.76,.84],[.85,.65],[.92,.42],[.97,.2],[1,.04]],
+ dn:[[0,.03],[.03,.15],[.06,.27],[.1,.43],[.15,.59],[.2,.71],[.28,.85],[.38,.96],[.48,1],[.6,1],[.7,.96],[.8,.84],[.88,.64],[.94,.43],[.975,.25],[1,.06]],
+ ru:[[0,.03],[.03,.17],[.06,.33],[.1,.5],[.15,.67],[.2,.79],[.28,.92],[.38,.99],[.48,1],[.64,1],[.74,.96],[.82,.86],[.9,.64],[.95,.44],[.98,.27],[1,.06]],
+ fast:[[0,.02],[.03,.15],[.08,.24],[.13,.38],[.165,.54],[.2,.69],[.24,.78],[.28,.84],[.325,.9],[.38,.97],[.42,1],[.75,1],[.8,.99],[.865,.95],[.914,.86],[.963,.68],[.988,.49],[1,.24]],
+ nel:[[0,.02],[.03,.11],[.06,.21],[.1,.34],[.15,.48],[.2,.61],[.3,.82],[.4,.95],[.5,1],[.6,1],[.7,.97],[.8,.83],[.9,.53],[.95,.34],[.98,.19],[1,.06]],
+ yam:[[0,.03],[.017,.2],[.05,.34],[.096,.47],[.175,.63],[.254,.81],[.333,.93],[.41,.99],[.46,1],[.72,1],[.78,.98],[.84,.93],[.88,.86],[.92,.72],[.955,.53],[.985,.3],[1,.08]],
+ mod:[[0,.02],[.02,.1],[.05,.21],[.1,.38],[.15,.54],[.2,.68],[.26,.82],[.32,.92],[.39,.985],[.45,1],[.84,1],[.93,.97],[1,.93]],
+ dunk:[[0,.03],[.03,.14],[.06,.23],[.1,.34],[.15,.48],[.2,.61],[.3,.83],[.4,.97],[.5,1],[.6,.97],[.7,.87],[.8,.69],[.9,.44],[.95,.3],[.98,.18],[1,.06]]};
+// how the waterline compares with the deck edge, for each kind of hull
+const WET={pre:[[0,.95],[.3,1.02],[.7,1.02],[1,.85]],us:[[0,.95],[.3,1.01],[.7,1.01],[1,.8]],fr:[[0,1],[.3,1.02],[.7,1.02],[1,.9]],dn:[[0,.7],[.1,.78],[.22,.92],[.35,1],[.75,1],[.9,.9],[1,.7]],ru:[[0,.75],[.1,.85],[.25,1],[.75,1],[.9,.88],[1,.7]],fast:[[0,.15],[.08,.45],[.16,.66],[.25,.84],[.36,.97],[.45,1],[.8,1],[.9,.84],[1,.4]],yam:[[0,.1],[.05,.42],[.1,.56],[.18,.74],[.28,.9],[.4,1],[.76,1],[.88,.86],[.95,.72],[1,.4]],mod:[[0,.1],[.05,.45],[.1,.58],[.18,.74],[.3,.9],[.42,.98],[.85,.98],[1,.92]],nel:[[0,.5],[.1,.72],[.25,.92],[.4,1],[.75,1],[.9,.88],[1,.6]],dunk:[[0,.35],[.1,.6],[.22,.82],[.36,1],[.78,1],[.9,.85],[1,.5]]};
+
+function lines(S){const{L,B,T}=S,hb=B/2,CX=L/2,secs=S.dk.map(d=>({a:d[0]*L,b:d[1]*L,c:curve(d[2].map(([f,h])=>[f*L,h]))})),end=secs[secs.length-1];
+ const top=s=>{for(const q of secs)if(s<q.b)return q.c(s);return end.c(s)};
+ const pc=curve(PLAN[S.pl]),wc=curve(WET[S.pl]),th=S.th||0,bump=curve([[0,.1],[.15,.6],[.3,1],[.75,1],[.9,.7],[1,.3]]);
+ const t0=top(0),bow=S.bow,ds=bow.k==="ram"?bow.ds:0,tip=bow.k==="ram"?-(bow.y??3):0,ke=bow.ke||L*.1;
+ const hiB=bow.hi?curve(bow.hi):bow.k==="ram"?curve([[0,tip],[ds*.25,tip+1.5],[ds*.55,tip*.25+.6],[ds*.82,top(ds)*.55],[ds,top(ds)]]):null;
+ const loB=bow.k==="ram"?curve(bow.lo||[[0,tip],[ds*.6,tip-1.1],[ds*.6+2.4,lerp(tip,-T,.5)],[ke*.62,-T*.93],[ke,-T]]):curve([[0,t0],[bow.r*.55,t0*.42],[bow.r,0],[bow.r*1.25+.6,-T*.42],[bow.r*1.5+2,-T*.78],[ke,-T]]);
+ const st=S.stern||"old",os=st==="old"?1.3:0;
+ const loS=st==="old"?curve([[L*.86,-T],[L-7.5,-T*.9],[L-6,-T*.52],[L-4.2,-2.1],[L-2,-.9],[L-.7,.6],[L,2]]):st==="flat"?curve([[L*.8,-T],[L*.88,-T*.74],[L*.94,-T*.34],[L*.985,-.7],[L,-.4]]):curve([[L*.76,-T],[L*.85,-T*.72],[L*.92,-T*.34],[L*.965,-.9],[L-2.2,.6],[L-.6,2.4],[L,top(L-.1)*.72]]);
+ const lo=s=>s<ke?loB(s):s>L*.75?loS(s):-T, de=L-os, hi=s=>s<ds?hiB(s):s>de?lerp(top(de),2.4,Math.pow((s-de)/os,2)):top(s);
+ const D=s=>{const f=s/L,c=s<ds?0:Math.min(1,Math.pow((s-ds)/3.2+.01,.62)),e=s>de?.0:Math.min(1,Math.pow((de-s)/3.4+.03,.5));return hb*pc(f)*(1-th*bump(f))*c*e};
+ const W=s=>{const f=s/L,e=Math.min(1,Math.pow((L-s)/3.4+.02,.5));return Math.min(hb,hb*pc(f)*wc(f))*e};
+ const fp=curve([[0,1],[L*.08,1.25],[L*.2,2],[L*.35,3.6],[L*.5,5],[L*.68,4],[L*.82,2.2],[L*.92,1.5],[L,1.2]]);
+ const we=s=>s<ds?lerp(.12,Math.max(.5,W(ds)*.8),s/ds):lerp(Math.max(D(de-.05),1.2),.3,cl((s-de)/os,0,1));
+ const half=(s,y)=>{const t=top(s),h=hi(s),k=lo(s);if(s<ds||s>de){const m=(h+k)/2,r=Math.max(.01,(h-k)/2);return we(s)*Math.sqrt(Math.max(0,1-((y-m)/r)**2))}
+  if(k>=0)return D(s)*Math.pow(cl((y-k)/Math.max(.01,t-k),0,1),.62);
+  if(y>=0)return lerp(W(s),D(s),Math.pow(cl((y-(th>.1?1.6:0))/(t-(th>.1?1.6:0)),0,1),th>.1?.85:1.15));
+  return W(s)*Math.pow(Math.max(0,1-Math.pow(cl(y/k,0,1),fp(s))),1/fp(s))};
+ return{L,CX,top,hi,lo,D,W,half,ds,de,secs,T}}
+
+// one paint scheme: hull, upperworks, funnels and masts
+const GRAY={k:{hull:"#848F98",hull2:"#737E87",wall:"#98A3AB",wall2:"#89949D",top:"#66717A",fun:"#8B969F",mast:"#7F8A93"}};
+const mix=(a,b,t)=>"#"+[1,3,5].map(i=>Math.round(lerp(parseInt(a.slice(i,i+2),16),parseInt(b.slice(i,i+2),16),t)).toString(16).padStart(2,"0")).join("");
+const NAVY={uk:["#7E8991","#929DA5"],us:["#949EA6","#A5AFB6"],jp:["#78838B","#8B969E"],fr:["#87929B","#9BA6AE"],de:["#98A1A7","#AAB3B8"],ru:["#838D92","#98A3A8"]};
+const PERIOD={uk:["#343A40","#CFCCC1","#B9A273"],us:["#D5D6D1","#BFAA80","#BFAA80"],jp:["#343A40","#CFCCC1","#B9A273"],fr:["#3A4046","#B9B39F","#B9B39F"],de:["#CFD1CC","#BBA67B","#BBA67B"]};
+function paint(S,period,hue){const p=period&&S.yr<1904&&PERIOD[S.nv],n=hue||NAVY[S.nv],h=p?p[0]:n[0],u=p?p[1]:n[1],f=p?p[2]:mix(n[0],n[1],.4);
+ return{hull:h,hull2:mix(h,"#20262C",p?.12:.16),wall:u,wall2:mix(u,"#30383F",.14),top:p?mix(u,"#4A4238",.34):mix(u,"#30383F",.42),fun:f,mast:mix(f,"#30383F",.08),cap:"#353C43",deck:"#AE9468",edge:p?"#7D7362":mix(h,"#30383F",.3),steel:"#59626A",dark:"#2A3138",glass:"#26333F",boot:"#23292F",anti:"#6E4A44",boat:p?"#D9D6CB":"#A9B2B8",cover:"#8C8571",bronze:"#B98A35",lou:"#555F68",p:!!p}}
+
+function build(S,o={}){const hi=!o.lite,K=paint(S,o.period,o.hue),H=lines(S),{L,CX,T}=H,hull=new Mesh(),dk=new Mesh(),B=new Mesh(),A=new Mesh(),GM=o.sites,sites=[],pads={};let P=new Mesh();const at_=(s,q)=>{if(!GM)return false;P=pads[s]||(pads[s]=new Mesh());sites.push({s,...q});return true},X=f=>CX-f*L,pt=(f,y,w)=>[CX-f*L,y,w],cnt={};
+ const ps=(s,y,w)=>[CX-s,y,w],out=a=>sym(a.map(([f,w])=>[X(f),w])),dkY=f=>H.top(cl(f*L,H.ds,H.de-.05));
+ // ---------- hull ----------
+ {const St=[];const n0=hi?14:5;if(H.ds)for(let i=0;i<=(hi?7:3);i++)St.push(lerp(.01,H.ds-.02,(i/(hi?7:3))**1.2));for(let i=0;i<=n0;i++)St.push(lerp(H.ds+.02,L*.13,(i/n0)**1.35));const step=hi?L/46:L/16;for(let s=L*.13+step;s<L*.93;s+=step)St.push(s);for(let i=0;i<=(hi?10:4);i++)St.push(lerp(L*.935,H.de-.02,(i/(hi?10:4))**.8));if(H.de<L)for(const k of hi?[.15,.4,.65,.85,1]:[.5,1])St.push(lerp(H.de,L-.005,k));for(const q of H.secs.slice(0,-1)){St.push(q.b-.01,q.b+.01)}{let k=H.lo(H.ds+.05);for(let s=H.ds+.1;s<H.de;s+=.05){const v=H.lo(s);if(v<0!==k<0)St.push(s-.05,s);k=v}}St.sort((a,b)=>a-b);
+  const U=hi?7:3,V=hi?6:3,BT=.7;
+  for(const g of[1,-1])hull.grid(St.map(s=>{const k=H.lo(s),t=H.hi(s),r=[];for(let j=0;j<=U;j++){const y=k<0?Math.min(t,0)+(k-Math.min(t,0))*(1-(j/U)**1.35):k;r.push(ps(s,y,g*H.half(s,y)))}const b0=Math.max(k,0);for(let j=0;j<=V;j++){const y=t<=.01?t:j?lerp(Math.max(b0,Math.min(BT,t)),t,j/V):Math.min(t,Math.max(b0,Math.min(BT,t)));r.push(ps(s,y,g*H.half(s,y)))}return r}),i=>ps(St[i],(H.lo(St[i])+H.hi(St[i]))/2,0),(i,j)=>j<U?[K.anti,2]:j===U?[K.boot,3]:[K.hull,1],1);
+  // close the very end
+  {const s=L-.005,k=H.lo(s),t=H.hi(s);if(st2(S))for(let j=0;j<6;j++){const a=lerp(k,t,j/6),b=lerp(k,t,(j+1)/6);hull.quad(ps(s,a,-H.half(s,a)),ps(s,a,H.half(s,a)),ps(s,b,H.half(s,b)),ps(s,b,-H.half(s,b)),K.hull,1,[-1,0,0])}}
+  if(S.bulb&&hi){const[x0,r,y]=S.bulb;rev(hull,[[CX-x0,.05],[CX-x0-r*.35,r*.55],[CX-x0-r*1.1,r*.92],[CX-x0-r*2.4,r],[CX-x0-r*4.4,r*.8],[CX-x0-r*7,r*.3],[CX-x0-r*8,.05]],K.anti,5,16,y,0)}
+ // armor belt: a strip standing a little proud of the side
+  if(S.belt){const[f0,f1,y1,c]=S.belt,id=I(),n=hi?26:8;for(const g of[1,-1])for(let i=0;i<n;i++){const a=lerp(f0,f1,i/n)*L,b=lerp(f0,f1,(i+1)/n)*L,e=.16,q=(s,y,d)=>ps(s,y,g*(H.half(s,y)+d)),y0=.72;hull.quad(q(a,y0,e),q(b,y0,e),q(b,y1,e),q(a,y1,e),c||K.hull2,id,[0,0,g]);hull.quad(q(a,y1,e),q(b,y1,e),q(b,y1,-.1),q(a,y1,-.1),K.hull,id,[0,1,0])}}
+  // decks, with a gray gutter round the planking
+  H.secs.forEach((q,n)=>{const a=Math.max(q.a,H.ds+.02),b=Math.min(q.b,H.de)-.011,N=Math.max(3,Math.round((b-a)/(hi?4:12))),S_=[];for(let i=0;i<=N;i++)S_.push(lerp(a,b,i/N));if(n===0)for(const d of[.4,1.1,2.2])S_.push(a+d);if(n===H.secs.length-1)for(const d of[.3,1,2.2])S_.push(b-d);S_.sort((x,y)=>x-y);const i1=I(),i2=I(),i3=I();
+   for(let i=0;i<S_.length-1;i++){const s=S_[i],e=S_[i+1],m=(s+e)/2/L,ys=q.c(s),ye=q.c(e),d0=H.D(s),d1=H.D(e),g=.55,steel=(S.steel||[]).some(([u,v])=>m>u&&m<v),u0=Math.max(0,d0-g),u1=Math.max(0,d1-g);dk.quad(ps(s,ys-.02,-u0),ps(e,ye-.02,-u1),ps(e,ye-.02,u1),ps(s,ys-.02,u0),steel?K.steel:K.deck,steel?i3:i1,[0,1,0]);two(k=>dk.quad(ps(s,ys-.02,k*u0),ps(e,ye-.02,k*u1),ps(e,ye-.02,k*d0*0+k*d1),ps(s,ys-.02,k*d0),K.edge,i2,[0,1,0]))}
+   if(n){const s=q.a,y0=Math.min(q.c(s),H.secs[n-1].c(s)),y1=Math.max(q.c(s),H.secs[n-1].c(s)),w=H.D(s-.02);dk.quad(ps(s,y0,-w),ps(s,y0,w),ps(s,y1,w),ps(s,y1,-w),K.wall2,I(),[q.c(s)<H.secs[n-1].c(s)?-1:1,0,0])}});
+  // rudder, shafts, propellers
+  if(hi){const r=S.rud||1,sh=S.sh||2;const rs=S.stern&&S.stern!=="old"?L*.955:L-5.6,ry=Math.min(-1,H.lo(rs+1.5)+.6);(r===2?[-3.2,3.2]:[0]).forEach(w=>{const q=[[rs,ry],[rs+5,ry+.2],[rs+4.6,-T*.86],[rs+.4,-T*.9]];two(g=>hull.quad(...q.map(([s,y])=>ps(s,y,w+g*.3)),K.anti,I(),[0,0,g]));hull.quad(ps(rs+5,ry,w-.3),ps(rs+5,ry,w+.3),ps(rs+4.6,-T*.86,w+.3),ps(rs+4.6,-T*.86,w-.3),K.anti,I(),[-1,0,0])});
+   const pr_=(s,w,y,R)=>{tb(hull,ps(s-16,y+1,w*.86),ps(s,y,w),.28,K.anti,6);tb(hull,ps(s-2.4,y,w),ps(s-2.9,Math.min(-.5,H.lo(s-3)+.8),w*.7),.2,K.anti,4);rev(hull,[[CX-s+.5,.45],[CX-s-.7,.4],[CX-s-1.5,.03]],K.bronze,I(),8,y,w);const id=I();for(let b=0;b<4;b++){const a=b*TAU/4+.4,u=[Math.sin(a),Math.cos(a)],v=[Math.cos(a),-Math.sin(a)],q=(r,t,x)=>[CX-s+x,y+u[0]*r+v[0]*t,w+u[1]*r+v[1]*t];hull.quad(q(.35,-.3,.25),q(.35,.3,-.25),q(R,R*.34,-.25),q(R,-R*.28,.25),K.bronze,id,[1,0,0])}};
+   const R=sh>2?2:2.5,y=-T*.62;if(sh===2)two(g=>pr_(rs-1.8,g*Math.min(4,S.B*.17),y,R));else if(sh===3){two(g=>pr_(rs-5,g*S.B*.22,y,R));pr_(rs-1.2,0,y,R)}else two(g=>{pr_(rs-2.4,g*S.B*.11,y-.2,R);pr_(rs-15,g*S.B*.25,y,R)})}}
+ // ---------- parts ----------
+ const b={f:f=>X(f),top:dkY,K,S,
+  blk(a,y0,y1,p={}){const i=p.i===undefined?.25:p.i,top=p.up?out(p.up):out(a.map(([f,w],n)=>[f+(n===0?i/L:n===a.length-1?-i/L:0),Math.max(0,w-(w>.01?i:0))]));pr(B,out(a),y0,y1,p.c||K.wall,{o1:top,top:p.top||K.top})},
+  house(f0,f1,w,y0,y1,p={}){b.blk([[f0,0],[f0,w*.86],[f0+.6/L,w],[f1,w],[f1,0]],y0,y1,{i:.12,...p});if(p.win){const h=Math.min(.95,(y1-y0)*.42),y=y1-.55-h;pr(B,out([[f0-.04/L,0],[f0-.04/L,w*.86],[f0+.6/L,w+.05],[lerp(f0,f1,p.win),w+.05],[lerp(f0,f1,p.win),0]]),y,y+h,K.glass,{top:K.glass})}},
+  plat(f0,f1,w,y,p={}){const o=[[f0,0],[f0,w*.8],[f0+.8/L,w],[f1,w],[f1,0]];pr(B,out(o),y-.22,y,p.c||K.wall2,{top:K.top});if(hi&&p.rail!==0)walls(B,out(o),y,y+(p.rail||1),.08,p.canvas||K.wall,{in:K.wall2})},
+  legs(f0,f1,w,y0,y1){if(hi)two(g=>{for(const f of[f0,f1])tb(B,pt(f,y0,g*w),pt(f,y1,g*w),.14,K.mast,4)})},
+  ct(f,y0,y1,r=1.7){cy(B,X(f),0,r,y0,y1,K.wall2,{n:hi?16:8,top:K.top});if(hi){cy(B,X(f),0,r+.03,y1-.85,y1-.6,K.dark,{n:16});cy(B,X(f),0,r*1.06,y1-.12,y1+.1,K.wall,{n:16})}},
+  fun(f,w,y0,y1,rl,rw,p={}){const n=hi?16:8,ov=(k,y)=>{const o=[];for(let i=0;i<n;i++){const a=i/n*TAU;o.push([X(f)+(p.rake||0)*(y-y0)*-1+rl*k*Math.cos(a),y,w+rw*k*Math.sin(a)])}return o},c=p.c||K.fun,bs=p.base===undefined?1.7:p.base;if(bs)bx(B,X(f)-rl-.7,X(f)+rl+.7,y0,y0+bs,w-rw-.6,w+rw+.6,K.wall);
+   loft(B,ov(1,y0),ov(p.tp||1,y1),c);const b_=(y,k,h,cc)=>loft(B,ov(k,y),ov(k,y+h),cc,{top:cc});b_(y1-.1,1.07,.55,p.cap===0?c:K.cap);{const id=I(),q=ov(.86,y1+.47),m=[X(f)-(p.rake||0)*(y1-y0),y1+.47,w];for(let i=0;i<n;i++)B.tri(m,q[i],q[(i+1)%n],"#14181C",id,[0,1,0])}
+   if(hi){for(const t of p.hoops||[.35,.7])b_(lerp(y0+bs,y1,t),1.03,.18,mix(c,"#20262C",.16));if(p.pipe!==0)for(const g of p.pipe||[1])tb(B,[X(f)+g*(rl+.28),y0+bs,w],[X(f)+g*(rl+.28)-(p.rake||0)*(y1-y0),y1+.9,w],.2,c,6)}},
+  yard(f,y,w,r=.11){tb(B,pt(f,y,-w),pt(f,y,w),r,K.mast,4,r)},
+  // military mast: a fat tube with round fighting tops
+  mil(f,y0,ys,tops,p={}){const r0=p.r0||.62,r1=p.r1||.42;tb(B,pt(f,y0,0),pt(f,ys,0),r0,K.mast,hi?10:6,r1);for(const[y,r,h=1.05]of tops){cy(B,X(f),0,r,y,y+h,K.mast,{n:hi?14:8,top:K.top});if(hi){cy(B,X(f),0,r*.45,y-r*.75,y,K.mast,{r1:r*.96,n:14});cy(B,X(f),0,r*1.05,y+h-.14,y+h,K.wall2,{n:14,top:K.top})}}const tp=p.tp||ys+12;tb(B,pt(f+(p.off||0)/L,ys-1,0),pt(f+(p.off||0)/L,tp,0),hi?.22:.42,K.mast,5,hi?.11:.4);for(const[y,w]of p.yd||[])b.yard(f+(p.off||0)/L,y,w);},
+  tri(f,y0,ys,sp,p={}){const k=p.r||.55,d=(p.back===-1?-1:1)*(p.run||7)/L;tb(B,pt(f,y0,0),pt(f,ys,0),k,K.mast,hi?9:5,k*.8);two(g=>tb(B,pt(f+d,y0,g*sp),pt(f+.3*d/(p.run||7),ys-.5,g*.4),k*.74,K.mast,hi?8:5,k*.55));const r=p.top||2.1;cy(B,X(f),0,r,ys,ys+1.5,K.mast,{n:hi?14:8,top:K.top,r1:r*1.06});if(hi){cy(B,X(f),0,r*.4,ys-1.2,ys,K.mast,{r1:r*.95,n:14});cy(B,X(f),0,r*.7,ys+1.5,ys+2.4,K.wall2,{n:12,top:K.top});if(p.mid){cy(B,X(f),0,r*.95,p.mid,p.mid+.25,K.mast,{n:12,top:K.top})}}tb(B,pt(f,ys+1,0),pt(f,p.tp||ys+16,0),hi?.24:.42,K.mast,5,hi?.11:.4);for(const[y,w]of p.yd||[])b.yard(f,y,w)},
+  pole(f,y0,y1,p={}){tb(B,pt(f,y0,0),pt(f+(p.rake||0)/L,y1,0),p.r||.38,K.mast,hi?7:5,hi?Math.max(.11,(p.r||.38)*.35):.4);if(p.top){cy(B,X(f),0,p.tr||1.5,p.top,p.top+1.1,K.mast,{n:hi?12:7,top:K.top});if(hi)cy(B,X(f),0,.5,p.top-.9,p.top,K.mast,{r1:(p.tr||1.5)*.95,n:12})}for(const[y,w]of p.yd||[])b.yard(f,y,w)},
+  // basket mast: straight steel tubes leaning round in a twist, tied with rings
+  cage(f,y0,y1,r0,r1,p={}){const n=hi?12:6,tw=TAU*.2,c=K.mast;for(let i=0;i<n;i++)for(const g of[1,-1]){const a=i/n*TAU,e=a+g*tw;tb(B,[X(f)+r0*Math.cos(a),y0,r0*Math.sin(a)],[X(f)+r1*Math.cos(e),y1,r1*Math.sin(e)],hi?.1:.13,c,3)}
+   const rr=t=>{const x=lerp(1,Math.cos(tw),t),y=lerp(0,Math.sin(tw),t);return Math.hypot(lerp(r0,r1*Math.cos(tw),t),r1*Math.sin(tw)*t)};if(hi)for(const t of[.12,.27,.42,.57,.72,.87]){const r=rr(t),y=lerp(y0,y1,t);for(let i=0;i<12;i++){const a=i/12*TAU,e=(i+1)/12*TAU;tb(B,[X(f)+r*Math.cos(a),y,r*Math.sin(a)],[X(f)+r*Math.cos(e),y,r*Math.sin(e)],.08,c,3)}}
+   cy(B,X(f),0,r1+.7,y1,y1+1.9,K.wall2,{n:hi?14:8,top:K.top});if(hi){cy(B,X(f),0,r1+.74,y1+.9,y1+1.4,K.glass,{n:14});for(const t of p.slt||[])for(const g of[1,-1]){const y=lerp(y0,y1,t),r=rr(t)+.9;cy(B,X(f),0,r+.5,y-.2,y,K.wall2,{n:12,top:K.top});b.slt(f,g*r*.7,y)}}tb(B,pt(f,y1+1.8,0),pt(f,y1+(p.up||13),0),hi?.22:.42,c,5,hi?.1:.4);b.yard(f,y1+6,p.yw||6)},
+  boat(f,w,y,len=9,p={}){const sides=w?[1,-1]:[0];for(const g of sides){const q=(k,h,e)=>[[len/2*e,0],[len*.3*e,k*.75],[0,k],[-len*.36*e,k*.8],[-len/2*e,k*.35]].map(([x,z])=>[x,z]),W=len*.13,x=X(f),z=w*g,mv=o=>sym(o).map(([a,c])=>[x+a,z+c]);if(!hi){bx(B,x-len*.42,x+len*.42,y,y+len*.11,z-W*.8,z+W*.8,K.boat);continue}loft(B,mv(q(W*.4,0,.8)).map(([a,c])=>[a,y+.25,c]),mv(q(W,0,1)).map(([a,c])=>[a,y+len*.125,c]),K.boat,{top:p.open?"#8A7350":K.cover});if(p.fun){cy(B,x+len*.05,z,.28,y+len*.1,y+len*.1+1.5,K.fun,{n:8});bx(B,x+len*.1,x+len*.28,y+len*.1,y+len*.1+.7,z-W*.5,z+W*.5,K.boat)}for(const k of[-.25,.25])bx(B,x+k*len-.12,x+k*len+.12,y-.05,y+.5,z-W*.9,z+W*.9,K.wall2)}},
+  skids(f0,f1,w,y,n=4){for(let i=0;i<n;i++){const f=lerp(f0,f1,i/(n-1));bx(B,X(f)-.16,X(f)+.16,y-.25,y,-w,w,K.wall2)}},
+  davit(f,w,y,h=3.4){if(hi)two(g=>{for(const k of[-3,3]){const x=X(f)+k;tb(B,[x,y,g*w],[x,y+h,g*w],.11,K.mast,4);tb(B,[x,y+h,g*w],[x,y+h+.3,g*(w+1.5)],.1,K.mast,4)}})},
+  cowl(f,w,y,h=2.6,r=.62,d=1){if(!hi)return;two(g=>{if(!w&&g<0)return;const x=X(f),z=w*g;cy(B,x,z,r*.62,y,y+h,K.wall,{n:8});hx2(B,[x-.1*d,y+h+r*.15,z],[x+r*1.15*d,y+h+r*.45,z],r*.7,r,K.wall)})},
+  slt(f,w,y,s){const q=g=>{const x=X(f);if(hi){cy(B,x,w*g,.3,y,y+.5,K.mast,{n:8});Arms.t.hx(B,x-.35,x+.4,y+1.05,w*g,.55,K.wall2,{n:10});disc(B,x+.42,y+1.05,w*g,.46,"#C9D2D6",1,10)}};s?two(q):q(1)},
+  slt2(f,w,y){b.slt(f,w,y,1)},
+  cap(f,w=0,y){if(hi){const q=g=>{const h=y===undefined?dkY(f):y;cy(B,X(f),g*w,.75,h-.05,h+.25,K.lou,{n:12});cy(B,X(f),g*w,.45,h+.2,h+1,K.dark,{n:10,r1:.6})};w?two(q):q(1)}},
+  chains(f0,f1,w){if(hi)two(g=>{tb(B,pt(f0,dkY(f0)+.12,g*w*.5),pt(f1,dkY(f1)+.12,g*w),.13,K.dark,4);b.cap(f1,w)})},
+  wave(f,k=.75){const s=f*L,w=H.D(s)*k,y=dkY(f);two(g=>B.quad(pt(f,y,0),pt(f+5/L,y,g*w),pt(f+5/L,y+1,g*w),pt(f,y+1.1,0),K.wall2,I(),[1,0,g*.2]))},
+  sky(f,w,l=2.4,k=1.6){if(hi){const y=dkY(f),q=z=>{bx(B,X(f)-l/2,X(f)+l/2,y-.05,y+.45,z-k/2,z+k/2,K.wall2);bx(B,X(f)-l/2+.25,X(f)+l/2-.25,y+.45,y+.5,z-k/2+.2,z+k/2-.2,K.glass)};w?two(g=>q(g*w)):q(0)}},
+  staff(){if(hi){const a=(H.ds+1.2)/L,e=(H.de-1)/L;tb(B,pt(a,dkY(a),0),pt(a-.3/L,dkY(a)+5,0),.13,K.mast,3);tb(B,pt(e,dkY(e),0),pt(e+.6/L,dkY(e)+6,0),.14,K.mast,3)}},
+  // swan-neck boat crane of the old American ships
+  goose(f,w,y,h,d=1,run=8){two(g=>{const p=[[0,0],[0,h*.6],[d*run*.12,h*.9],[d*run*.4,h*1.05],[d*run*.75,h*.98],[d*run,h*.82]];for(let i=0;i<(hi?5:0);i++)tb(B,[X(f)+p[i][0],y+p[i][1],g*w],[X(f)+p[i+1][0],y+p[i+1][1],g*w*(1-.05*i)],.42-.05*i,K.mast,6,.37-.05*i)})},
+  derr(f,y,d,run,rise,w=0){tb(B,pt(f,y,w),pt(f+d*run/L,y+rise,w),.2,K.mast,5,.13)},
+  crane(f,w,y,h,run,ang){if(!hi)return;const x=X(f);cy(B,x,w,.7,y,y+h,K.mast,{n:8});const a=ang*RAD,e=[x+run*Math.cos(a),y+h+2.4,w+run*Math.sin(a)];for(const d of[0,1])tb(B,[x,y+h-d*.9,w],[e[0],e[1]-d*.5,e[2]],.12,K.mast,4);for(let i=1;i<6;i++){const t=i/6;tb(B,[lerp(x,e[0],t),lerp(y+h-.9,e[1]-.5,t),lerp(w,e[2],t)],[lerp(x,e[0],t),lerp(y+h,e[1],t),lerp(w,e[2],t)],.07,K.mast,3)}},
+  nets(f0,f1,n=12){if(hi)two(g=>{for(let i=0;i<n;i++){const f=lerp(f0,f1,i/(n-1)),s=f*L,a=s+5.5,y0=1.5,y1=Math.min(dkY(f),dkY(a/L))-.9;tb(hull,ps(s,y0,g*(H.half(s,y0)+.22)),ps(a,y1,g*(H.half(a,y1)+.22)),.13,K.mast,4)}})},
+  ports(f0,f1,y,n){if(hi){const id=I();two(g=>{for(let i=0;i<n;i++){const s=lerp(f0,f1,i/(n-1))*L,h=H.half(s,y)+.05,h2=H.half(s+.42,y)+.05;hull.quad(ps(s,y,g*h),ps(s+.42,y,g*h2),ps(s+.42,y+.42,g*(H.half(s+.42,y+.42)+.05)),ps(s,y+.42,g*(H.half(s,y+.42)+.05)),K.dark,id,[0,0,g])}})}},
+  tub(f,w,y,r=1.6){two(g=>{if(!w&&g<0)return;if(hi){walls(B,Kit.ring(X(f),g*w,r,12),y,y+1,.1,K.wall,{in:K.wall2});cy(B,X(f),g*w,r,y-.15,y+.02,K.wall2,{n:12,top:K.top})}})},
+  box(f,w,l,k,y0,y1,c){const q=g=>bx(B,X(f)-l/2,X(f)+l/2,y0,y1,g*w-k/2,g*w+k/2,c||K.wall);w?two(q):q(1)},
+  // ---------- weapons and the spots they sit on ----------
+  // main or secondary turret: y is the height of the gun barrels
+  gun(id,f,w,y,deg=0,kind="main",ry){const o=BG.S[id],sp=kind==="main"?(f<.42?"mf":f<.63?"mm":"mr"):"st",y0=y-o.py,x=X(f),dy=w?H.top(f*L):dkY(f),by=ry===undefined?Math.min(dy,y0):ry,r=(o.rb||4.4)*.98,base=Math.max(y0+.05,dy+.05);if(!o.open&&y0>by+.1)cy(B,x,w,GM?r*.9:r,by-.1,GM?y0-.02:y0+.06,K.wall2,{n:hi?22:10,top:K.top});else if(o.open&&y0>dy+.1)pr(B,id==="benbow"?Kit.ring(0,0,6.1,14).map(([a,c])=>[a*Math.cos(Math.PI/14)-c*Math.sin(Math.PI/14),a*Math.sin(Math.PI/14)+c*Math.cos(Math.PI/14)]).map(([a,c])=>[x+a,w+c]):sym(o.open===2?[[5.7,0],[5.2,2.4],[3.9,4.1],[1.4,5.2],[-1.6,4.9],[-6.4,2.9],[-8.8,1.3],[-9.3,0]]:[[4.6,0],[3.2,3.3],[0,4.7],[-3.2,3.4],[-5.9,0]]).map(([a,c])=>{const t=deg*RAD;return[x+a*Math.cos(t)-c*Math.sin(t),w+a*Math.sin(t)+c*Math.cos(t)]}),dy-.1,y0+.05,K.wall2,{top:K.top});
+   if(!at_(sp,{k:"t",id,x,y:y0,z:w,a:-deg*RAD,r,d:Math.min(by,y0)}))A.stamp(tint(hi?BG.full(id):BG.lite(id)),x,y0,w,-deg*RAD);add(kind,o,id);well(x,Math.max(base,o.open?y0+.1:y0),w,r,kind)},
+  gun2(id,f,w,y,deg,kind,ry){b.gun(id,f,w,y,deg,kind,ry);b.gun(id,f,-w,y,-deg,kind,ry)},
+  // a gun poking out of the ship's side, in a rounded armored bulge
+  cas(f,y,deg=90,p={}){const s=f*L,r=p.r||1.55,len=p.len||5,br=p.br||.2;two(g=>{const z=g*(p.w===undefined?H.half(s,y):p.w),x=X(f),a=deg*RAD,d=[Math.cos(a),0,g*Math.sin(a)],e=p.e===undefined?.35:p.e;if(p.flat)B.box(x-1.1,x+1.1,y-.65,y+.65,z-.12,z+.12,K.dark,I());else{cy(B,x,z-g*(r-e*r),r,y-1.15,y+1.1,p.c||K.wall2,{n:hi?14:8,top:K.top});if(hi){const q=[x+d[0]*(r+.02)*.99,y,z-g*(r-e*r)+d[2]*(r+.02)];cyl(B,q,d,.62,.1,K.dark)}}
+    const o=[x,y,z-g*(p.flat?.2:r-e*r)],at=(t,u=0)=>[o[0]+d[0]*t,y+u,o[2]+d[2]*t],R=p.flat?.3:r;if(!at_("sg",{k:"c",o,d,R,len,br,g:p.g||S.sec})){tb(A,at(R-.4),at(R+len*.45,.05),br*1.25,GC.g,hi?8:5,br);tb(A,at(R+len*.45,.05),at(R+len,.12),br*.9,GC.g,hi?8:5,br*.72)}add(p.kind||"sec",p.g||S.sec,p.g||S.sec);cyl(P,at(R+.04),d,.78,.28,KC[p.kind||"sec"].c);cyl(P,at(R+.34),d,.4,.04,KC[p.kind||"sec"].d)})},
+  // a gun on deck behind a curved shield
+  shd(f,w,y,deg=90,p={}){const len=p.len||4.6,br=p.br||.19,m=small(len,br,p.k||1);const q=g=>{const x=X(f),z=w*g;if(!at_("sg",{k:"s",x,y,z,a:-deg*g*RAD,len,br,m:p.k||1,g:p.g||S.sec})&&(hi||p.big))A.stamp(tint(m),x,y,z,-deg*g*RAD);add(p.kind||"sec",p.g||S.sec,p.g||S.sec);ring(x,y,z,.9*(p.k||1),p.kind||"sec")};w?two(q):q(1)},
+  lg(f,w,y,deg=90,p={}){const q=g=>{if(at_("lt",{k:"l",x:X(f),y,z:w*g,a:-deg*g*RAD,id:p.id,e:p.e,g:p.g||S.lg}));else if(hi)A.stamp(p.id?tint(BG.full(p.id,p.e)):tint(small(2.5,.07,.55)),X(f),y,w*g,-deg*g*RAD);else if(p.id)bx(A,X(f)-.8,X(f)+.8,y,y+1.4,w*g-.8,w*g+.8,GC.g);add("light",p.g||S.lg,p.g||S.lg);ring(X(f),y,w*g,p.r||.55,"light")};w?two(q):q(1)},
+  // later fits
+  arm(id,kind,f,w,y,deg,r,g,e){two(s=>{if(!w&&s<0)return;if(at_(kind==="launch"?(id==="harp"?"hp":"la"):kind==="sec"?"st":"lt",{k:"a",id,x:X(f),y,z:w*s,a:-deg*s*RAD,e,g}));else if(hi)A.stamp(BG.full(id,e),X(f),y,w*s,-deg*s*RAD);else bx(A,X(f)-1.4,X(f)+1.4,y,y+1.8,w*s-1.2,w*s+1.2,GC.g);add(kind,g,id);ring(X(f),y,w*s,r,kind)})},
+  // gun director: a turning box with a wide rangefinder
+  dir(f,w,y,p={}){const r=p.r||1.5,h=p.h||1.7,bar=p.bar||5;two(g=>{if(!w&&g<0)return;const x=X(f),z=w*g;cy(B,x,z,r*.9,y-.1,y+.35,K.wall2,{n:hi?14:8,top:K.top});if(p.face===-1){}const M=new Mesh();cy(M,0,0,r,.35,.35+h,GC.w,{n:hi?14:8,top:GC.t});M.tube([.1,.35+h*.6,-bar/2],[.1,.35+h*.6,bar/2],.38,GC.w,I(),hi?8:5);if(hi){bx(M,r*.8,r+.1,.35+h*.35,.35+h*.8,-.7,.7,K.dark);if(p.rad==="mk8"){bx(M,-.3,.5,.35+h,.35+h+1.2,-1.6,1.6,"#AEB6BC")}if(p.rad==="mk12"){bx(M,-.2,.1,.35+h,.35+h+1.3,-1.1,1.1,"#AEB6BC")}if(p.rad==="dish"){rev(M,[[.5,.05],[.55,.6],[.9,1.15]],"#C7CDD1",I(),14,.35+h+1,0)}}if(!at_("dr",{k:"d",x,y,z,a:(p.deg||0)*-RAD,p}))A.stamp(M,x,y,z,(p.deg||0)*-RAD);add("dir",p.g||"gun director",p.g||"gun director");ring(x,y+.36,z,r*.85,"dir")})},
+  // a block whose walls lean: outline a at the bottom, c at the top, with an optional strip of windows
+  lean(a,c,y0,y1,p={}){b.blk(a,y0,y1,{up:c,...p});for(const[u,v,fm]of p.win||[]){const at=t=>a.map(([f,w],i)=>[Math.min(fm||9,lerp(f,c[i][0],t)),lerp(w,c[i][1],t)+(w>.01?.06:0)]).map(([f,w],i)=>[i===0?f-.05/L:f,w]),t0=(u-y0)/(y1-y0),t1=(v-y0)/(y1-y0);pr(B,out(at(t0)),u,v,K.glass,{o1:out(at(t1)),top:K.glass})}},
+  // eight-sided radar face: yaw 0 looks at the bow, 90 to starboard
+  oct(f,w,y,r,yaw,tilt=12){two(g=>{const a=yaw*RAD,e=tilt*RAD,n=[Math.cos(a)*Math.cos(e),Math.sin(e),g*Math.sin(a)*Math.cos(e)],u=[-Math.sin(a),0,g*Math.cos(a)],v=[-Math.cos(a)*Math.sin(e),Math.cos(e),-g*Math.sin(a)*Math.sin(e)],c=[X(f),y,g*w];for(const[k,d,col]of hi?[[1,.16,K.wall2],[.86,.24,"#C7CDD1"]]:[[1,.2,"#C7CDD1"]]){const id=I(),q=[];for(let i=0;i<8;i++){const t=(i+.5)*TAU/8;q.push([0,1,2].map(j=>c[j]+n[j]*d+(u[j]*Math.cos(t)+v[j]*Math.sin(t))*r*k))}const m=c.map((z,j)=>z+n[j]*d);for(let i=0;i<8;i++)B.tri(m,q[i],q[(i+1)%8],col,id,n)}if(w<.01&&g<0)return})},
+  // vertical missile cells in blocks of eight: nx blocks along the ship, ny side by side
+  vls(f,w,y,nx,ny,g="Mark 41 missile cells"){if(at_(f<.28?"cf":f<.5?"cm":"cr",{k:"v",x:X(f),y,z:w,nx,ny})){const lx=nx*2.24+.5,lz=ny*3.5+.3,c=KC.launch;bx(P,X(f)-lx/2,X(f)+lx/2,y-.05,y+.2,w-lz/2,w+lz/2,c.c);P.quad([X(f)-lx/2+.35,y+.22,w-lz/2+.35],[X(f)+lx/2-.35,y+.22,w-lz/2+.35],[X(f)+lx/2-.35,y+.22,w+lz/2-.35],[X(f)-lx/2+.35,y+.22,w+lz/2-.35],"#2B2018",I(),[0,1,0]);return}const PX=2.24,PZ=3.5,lx=nx*PX+.5,lz=ny*PZ+.3,x0=X(f)-nx*PX/2,z0=w-ny*PZ/2;bx(B,X(f)-lx/2,X(f)+lx/2,y-.1,y+.22,w-lz/2,w+lz/2,K.wall2);
+   if(!hi)bx(A,X(f)-lx/2+.4,X(f)+lx/2-.4,y+.2,y+.45,w-lz/2+.4,w+lz/2-.4,"#C7CDD1");else for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=x0+i*PX,z=z0+j*PZ,id=I();bx(A,x+PX/2-.14,x+PX/2+.14,y+.2,y+.3,z+.2,z+PZ-.2,"#8E99A2");for(const a of[.47,1.77])for(let k=0;k<4;k++){const c=z+PZ/2+(k-1.5)*.79;A.box(x+a-.31,x+a+.31,y+.2,y+.36,c-.31,c+.31,"#C7CDD1",id+(k+(a>1?1:0))%2)}}
+   add("launch",g,g,8*nx*ny);{const c=KC.launch;bx(P,X(f)-lx/2,X(f)+lx/2,y+.2,y+.34,w-lz/2,w+lz/2,c.c);P.quad([X(f)-lx/2+.35,y+.36,w-lz/2+.35],[X(f)+lx/2-.35,y+.36,w-lz/2+.35],[X(f)+lx/2-.35,y+.36,w+lz/2-.35],[X(f)-lx/2+.35,y+.36,w+lz/2-.35],"#2B2018",I(),[0,1,0]);if(hi)for(let i=1;i<nx*2;i++)bx(P,X(f)-lx/2+i*lx/nx/2-.1,X(f)-lx/2+i*lx/nx/2+.1,y+.3,y+.4,w-lz/2+.3,w+lz/2-.3,c.d)}},
+  // big round hatches over hypersonic missiles, three to a hatch
+  tubes(f,w,y,nx,ny,g="hypersonic missile tubes"){const q=3.1;if(at_("hy",{k:"h",x:X(f),y,z:w,nx,ny})){for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)ring(X(f)+(i-(nx-1)/2)*q,y,w+(j-(ny-1)/2)*q,1.35,"launch");return}bx(B,X(f)-nx*q/2-.3,X(f)+nx*q/2+.3,y-.1,y+.25,w-ny*q/2-.3,w+ny*q/2+.3,K.wall2);for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=X(f)+(i-(nx-1)/2)*q,z=w+(j-(ny-1)/2)*q;cy(A,x,z,1.32,y+.2,y+.55,"#C7CDD1",{n:hi?20:8,top:"#D5DADD"});if(hi){cy(A,x,z,.6,y+.55,y+.64,"#8E99A2",{n:14});bx(A,x-1.75,x-1.1,y+.2,y+.6,z-.35,z+.35,"#8E99A2")}add("launch",g,g);ring(x,y+.25,z,1.35,"launch")}},
+  // hull number in white blocks
+  num(t,f,y,u=.8){if(!hi)return;const F={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"101101111001001",5:"111100111001111",6:"111100111101111",7:"111001010010010",8:"111101111101111",9:"111101111001111"},id=I();two(g=>[...t].forEach((ch,n)=>[...F[ch]].forEach((b1,i)=>{if(b1==="0")return;const m=g>0?t.length-1-n:n,c=i%3,r=Math.floor(i/3),s=f*L+m*4*u+(g>0?2-c:c)*u,Y=y+(4-r)*u,q=(a,e)=>ps(a,e,g*(H.half(a,e)+.07));hull.quad(q(s,Y),q(s+u,Y),q(s+u,Y+u),q(s,Y+u),"#E6EBEE",id,[0,0,g])})))},
+  hi,B,A,H,X,pt,man(f,w,y){if(hi)man(B,X(f),y===undefined?dkY(f):y,w)},tb:(a,c,r,n)=>tb(B,a,c,r,K.mast,n||4)};
+ const GC={g:K.p?"#5B646C":"#727D86",w:K.p?K.wall:"#98A3AB",t:"#66717A"};
+ const add=(k,o,id,c=1)=>{const g=cnt[k]||(cnt[k]={});const n=typeof o==="string"?o:id;g[n]=(g[n]||0)+c};
+ // recolor an armory gun to match old paint
+ const tint=m=>{if(!K.p)return m;if(m["_"+S.nv])return m["_"+S.nv];const d=new Mesh(),a=Kit.hex("#929DA7"),c=Kit.hex(K.wall),c2=Kit.hex(K.wall2);d.p=m.p;d.n=m.n;d.i=m.i;d.c=m.c.slice();for(let i=0;i<d.c.length;i+=3){const l=d.c[i+1],near=Math.abs(d.c[i]-d.c[i+2])<.14;if(!near)continue;if(l>.58){d.c[i]=c[0];d.c[i+1]=c[1];d.c[i+2]=c[2]}else if(l>.5){d.c[i]=c2[0];d.c[i+1]=c2[1];d.c[i+2]=c2[2]}}return m["_"+S.nv]=d};
+ const ring=(x,y,z,r,k)=>{const c=KC[k];cy(P,x,z,r,y-.05,y+.24,c.c,{n:hi?14:8,top:c.c});if(hi)lid(P,x,y+.26,z,r*.5,c.d,10)};
+ const well=(x,y,z,r,k)=>{const c=KC[k],o=I(),n=hi?22:10,p=(q,a,h)=>[x+q*Math.cos(a),h,z+q*Math.sin(a)],ri=r*.66;for(let i=0;i<n;i++){const a=i*TAU/n,e=(i+1)*TAU/n,m=(a+e)/2;P.quad(p(r,a,y-.1),p(r,e,y-.1),p(r,e,y+.5),p(r,a,y+.5),c.c,o,[Math.cos(m),0,Math.sin(m)]);P.quad(p(ri,a,y+.02),p(ri,e,y+.02),p(ri,e,y+.5),p(ri,a,y+.5),c.d,o+1,[-Math.cos(m),0,-Math.sin(m)])}band(P,x,z,ri,r,y+.5,c.c,0,TAU,n);lid(P,x,y+.03,z,ri,"#2B2018",n)};
+ S.f(b);b.staff();
+ const M=[hull,dk,B];return{S,H,K,hull,dk,B,A,P,cnt,sites,pads,GC,tint}}
+const st2=S=>S.stern==="flat";
+const small=(()=>{const c={};return(len,br,k)=>{const q=len+"/"+br+"/"+k;if(c[q])return c[q];const M=new Mesh(),C=Arms.t,g="#929DA7",d="#626D77";C.cy(M,0,0,.62*k,0,1*k,d,{n:8,r1:.36*k});C.loft(M,[[.75*k,.35*k,-1.05*k],[.75*k,.35*k,1.05*k],[-.7*k,.35*k,1.15*k],[-.7*k,.35*k,-1.15*k]],[[.35*k,2.05*k,-.8*k],[.35*k,2.05*k,.8*k],[-.9*k,2.05*k,.9*k],[-.9*k,2.05*k,-.9*k]],g);M.tube([-.6*k,1.25*k,0],[len*.5,1.3*k,0],br*1.3,d,C.I(),7,br);M.tube([len*.5,1.3*k,0],[len,1.34*k,0],br*.95,d,C.I(),7,br*.75);return c[q]=M}})();
+const cyl=(M,p,d,r,h,c)=>{const q=[p[0]+d[0]*h,p[1],p[2]+d[2]*h],id=I(),n=10,u=[-d[2],0,d[0]];M.tube(p,q,r,c,id,n);for(let i=0;i<n;i++){const a=i/n*TAU,e=(i+1)/n*TAU,z=t=>[q[0]+u[0]*r*Math.cos(t),q[1]+r*Math.sin(t),q[2]+u[2]*r*Math.cos(t)];M.tri(q,z(a),z(e),c,id,d)}};
+const hx2=(M,a,b,r0,r1,c)=>{M.tube(a,b,r0,c,I(),8,r1);const d=[b[0]-a[0],0,b[2]-a[2]],l=Math.hypot(...d)||1;cyl(M,[b[0]-d[0]/l*.02,b[1],b[2]],d.map(v=>v/l),r1*.82,.03,"#23292F")};
+const LIST=[];
+const cellsM=(nx,ny)=>{const M=new Mesh(),PX=2.24,PZ=3.5,lx=nx*PX+.5,lz=ny*PZ+.3,x0=-nx*PX/2,z0=-ny*PZ/2;bx(M,-lx/2,lx/2,-.1,.22,-lz/2,lz/2,"#9BA6AE");for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=x0+i*PX,z=z0+j*PZ,id=I();bx(M,x+PX/2-.14,x+PX/2+.14,.2,.3,z+.2,z+PZ-.2,"#8E99A2");for(const a of[.47,1.77])for(let k=0;k<4;k++){const c=z+PZ/2+(k-1.5)*.79;M.box(x+a-.31,x+a+.31,.2,.36,c-.31,c+.31,"#C7CDD1",id+(k+(a>1?1:0))%2)}}return M};
+const hatchM=(nx,ny)=>{const M=new Mesh(),q=3.1;bx(M,-nx*q/2-.3,nx*q/2+.3,-.1,.25,-ny*q/2-.3,ny*q/2+.3,"#9BA6AE");for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=(i-(nx-1)/2)*q,z=(j-(ny-1)/2)*q;cy(M,x,z,1.32,.2,.55,"#C7CDD1",{n:20,top:"#D5DADD"});cy(M,x,z,.6,.55,.64,"#8E99A2",{n:14});bx(M,x-1.75,x-1.1,.2,.6,z-.35,z+.35,"#8E99A2")}return M};
+const lin=(f,a,b,n)=>{const p=[];for(let i=0;i<=n;i++){const x=lerp(a,b,i/n);p.push([x,f(x)])}let s=p[n][1].toFixed(2);for(let i=n-1;i>=0;i--)s=`(q_<${p[i+1][0].toFixed(1)}?mix(${p[i][1].toFixed(2)},${p[i+1][1].toFixed(2)},(q_-(${p[i][0].toFixed(1)}))/${(p[i+1][0]-p[i][0]).toFixed(2)}):${s})`;return s};
+return{LIST,KINDS,KC,build,lines,paint,PERIOD,small,cellsM,hatchM,lin,cl,add:s=>LIST.push(s)}})();
+// The ships. Positions are read off plans and photos: f from the bow, w from the middle, y above the water.
+{const A=BB.add;
+// ================= PRE-DREADNOUGHTS =================
+A({id:"benbow",n:"Benbow",cls:"Admiral class",yr:1888,nv:"uk",era:"pre",kt:"10.6",L:103,B:20.9,T:8.4,pl:"pre",th:.02,sh:2,main:"2 × 16.25 in",lay:"One giant gun at each end",sec:"6 in",lg:"6-pounder",
+ note:"Two single guns of 110 tons each, standing in open armored pens. The ends sit so low that waves wash over them.",
+ dk:[[0,1,[[0,3.9],[.2,3.6],[.8,3.5],[1,3.6]]]],bow:{k:"ram",ds:2.4,y:3},belt:[.29,.71,1.5],
+ f(b){b.blk([[.312,0],[.327,7.6],[.335,9.8],[.66,9.9],[.672,7.8],[.69,0]],3.4,7.3,{i:.1});b.blk([[.318,0],[.332,7.2],[.342,9.2],[.39,9.5],[.39,0]],7.2,8.2,{i:.1});b.blk([[.61,0],[.61,9.4],[.655,9.2],[.667,7.2],[.682,0]],7.2,8.2,{i:.1});
+  b.gun("benbow",.262,0,6.3,0);b.gun("benbow",.738,0,6.3,180);
+  for(const f of[.345,.425,.5,.575,.655])b.cas(f,5.3,f<.4?60:f>.6?120:90,{len:4.4,w:9.55,r:1.3,e:.25});
+  for(const f of[.41,.46,.505,.55])b.lg(f,8.9,7.35);for(const f of[.1,.9])b.lg(f,5.2,b.top(f));
+  b.ct(.353,8.1,10.6,1.9);b.ct(.645,8.1,10.3,1.7);b.house(.366,.392,3,8.1,10.4,{win:.5});b.plat(.35,.375,6.6,10.5);
+  b.fun(.41,0,7.3,14,2,1.5,{pipe:[1]});b.fun(.505,0,7.3,14,2,1.5,{pipe:[1]});
+  b.mil(.588,7.3,26,[[25.4,2,1.1]],{r0:.75,r1:.5,tp:34,stay:3.2,yd:[[30,5]]});
+  b.skids(.38,.6,7.6,9.4,6);b.boat(.375,8.3,9.4,9.5);b.boat(.5,8.3,9.4,10,{fun:1});b.boat(.625,8.3,9.4,8);
+  for(const f of[.07,.1,.84,.88])b.cowl(f,1.9,b.top(f),2,.55,f<.5?1:-1);for(const f of[.16,.86,.93])b.sky(f,0);b.chains(.05,.13,1.5);b.ports(.06,.24,2.2,8);b.ports(.77,.94,2.2,8);b.nets(.2,.8,10);b.man(.15,2);b.man(.9,-1.5)}});
+A({id:"baudin",n:"Amiral Baudin",cls:"Amiral Baudin class",yr:1888,nv:"fr",era:"pre",kt:"11.7",L:104,B:21.3,T:8.5,pl:"pre",th:.2,sh:2,main:"3 × 14.6 in",lay:"Three single guns in a line",sec:"5.5 in",lg:"3-pounder",
+ note:"Three huge guns spaced down the middle, each under a light hood. The sides lean in hard toward the top, a French habit that saved weight up high.",
+ dk:[[0,1,[[0,7.4],[.2,6.9],[.7,6.7],[1,6.9]]]],bow:{k:"ram",ds:5.2,y:2.4},belt:[.04,.97,1.7],
+ f(b){b.gun("bd37",.219,0,9.1,0);b.gun("bd37",.518,0,9.1,0);b.gun("bd37",.742,0,9.1,180);
+  b.blk([[.3,0],[.3,3.4],[.335,6.4],[.385,8],[.43,6.4],[.43,0]],6.6,11.2,{i:.2});b.plat(.297,.432,5.2,11.5,{rail:1});b.box(.38,8.2,1.4,1.4,6.6,10.4);
+  b.fun(.3735,0,11.4,22.6,2.9,2.7,{base:1,pipe:[],hoops:[.3,.64]});
+  b.mil(.303,11.4,34,[[15,1.9,2.3],[19.6,1.7,1.9],[26.8,2.2,2.7],[32.4,2.5,2.4]],{r0:.8,r1:.55,tp:47,stay:3});b.mil(.626,6.7,31.5,[[14.6,2.2,2],[27.6,2.2,2],[30.6,2.1,2.3]],{r0:.8,r1:.55,tp:44,stay:3.4});
+  b.ct(.325,11.4,13.5,1.6);b.house(.325,.35,2.2,11.4,13.9,{win:.6});
+  for(const f of[.32,.4,.47,.55,.62])b.cas(f,4.9,90,{len:4.2,flat:1});for(const f of[.11,.9])b.lg(f,3.6,b.top(f));for(const f of[.345,.415])b.lg(f,5,11.5);
+  b.boat(.628,3.2,6.9,9.5);b.boat(.57,7,6.9,8);b.boat(.66,7.2,6.9,8.5,{fun:1});b.derr(.626,14,1,18,-2);b.cowl(.455,4.6,6.7,3,.7);b.cowl(.7,5,6.7,2.6,.6,-1);
+  b.chains(.07,.13,1.4);b.sky(.83,0);b.sky(.88,0);b.ports(.1,.28,4.9,9);b.ports(.68,.93,4.9,12);b.man(.15,2);b.man(.68,3)}});
+A({id:"rsov",n:"Royal Sovereign",cls:"Royal Sovereign class",yr:1892,nv:"uk",era:"pre",kt:"14.2",L:125.1,B:22.9,T:8.4,pl:"pre",th:.1,sh:2,main:"4 × 13.5 in",lay:"Two open pairs, one at each end",sec:"6 in",lg:"6-pounder",
+ note:"The ship that set the pattern for the next 15 years. Her guns have no roof over them, and her two funnels stand side by side.",
+ dk:[[0,1,[[0,6.4],[.15,5.7],[.5,5.4],[.85,5.5],[1,5.9]]]],bow:{k:"ram",ds:3.5,y:4.1},belt:[.22,.79,1.3],
+ f(b){b.gun("rs135",.266,0,7.4,0);b.gun("rs135",.7516,0,7.4,180);
+  b.blk([[.325,0],[.337,7],[.36,9.6],[.64,9.6],[.658,7],[.672,0]],5.3,8.3,{i:.15});
+  for(const[f,d]of[[.395,55],[.508,90],[.635,125]])b.shd(f,9.1,8.3,d,{big:1,k:1.15});for(const f of[.455,.565])b.cas(f,4.2,90,{len:4.8});
+  for(const f of[.43,.475,.54,.59])b.lg(f,9.1,8.3);for(const f of[.12,.88])b.lg(f,4.6,b.top(f));
+  b.ct(.348,8.2,11.2,2.1);b.ct(.667,8.2,10.4,1.7);b.house(.352,.372,3,11.2,13.6,{win:.6});b.plat(.345,.385,8.6,11.3);b.legs(.35,.38,6,8.3,11.1);
+  b.fun(.476,3.3,8.3,20.6,2,2,{pipe:[1]});b.fun(.476,-3.3,8.3,20.6,2,2,{pipe:[1]});
+  b.mil(.3745,8.3,29.5,[[16.6,3,1.2],[28.8,2,1.1]],{r0:.68,r1:.45,tp:44,stay:4.4,yd:[[26.5,6],[33,4]]});b.mil(.64,8.3,29,[[16.6,3,1.2],[28.2,1.9,1]],{r0:.68,r1:.45,tp:44,stay:4.4,yd:[[26,6],[32,4]]});
+  b.skids(.43,.61,7.2,10.3,7);b.boat(.525,5.6,10.3,12);b.boat(.55,2.4,10.3,12.5,{fun:1});b.boat(.6,5.4,10.3,9);b.boat(.43,6.8,10.3,8.5);b.derr(.63,10,1,16,7);b.derr(.63,10,-1,17,8);
+  for(const f of[.42,.57])b.cowl(f,2.6,8.3,4.6,.8);b.chains(.06,.14,1.6);b.sky(.14,0);b.sky(.86,0);b.sky(.91,0);b.ports(.07,.22,3.7,9);b.ports(.79,.95,3.7,9);b.nets(.17,.82,14);b.man(.17,2);b.man(.9,-2)}});
+A({id:"indiana",n:"Indiana",cls:"Indiana class",yr:1895,nv:"us",era:"pre",kt:"10.3",L:107,B:21.1,T:8.2,pl:"us",th:.04,sh:2,main:"4 × 13 in",lay:"Two drum turrets, plus four 8-inch turrets at the corners",sec:"6 in",lg:"6-pounder",
+ note:"America's first real battleship crams 13-inch, 8-inch and 6-inch guns onto a short, low hull. With all the guns swung to one side, she leaned over.",
+ dk:[[0,1,[[0,4.1],[.25,3.7],[.8,3.6],[1,3.8]]]],bow:{k:"ram",ds:2.2,y:3.2},belt:[.24,.76,1.1],
+ f(b){b.gun("id13",.235,0,5.7,0);b.gun("id13",.765,0,5.7,180);
+  b.blk([[.315,0],[.33,5.6],[.37,9.2],[.63,9.2],[.67,5.6],[.685,0]],3.5,6.5,{i:.1});b.blk([[.325,0],[.33,2.8],[.39,5.3],[.61,5.3],[.67,2.8],[.675,0]],6.4,8.8,{i:.15});
+  b.gun2("us8d",.372,6.9,9.4,16,"sec",6.4);b.gun2("us8d",.628,6.9,9.4,164,"sec",6.4);for(const f of[.45,.55])b.cas(f,5,90,{len:4.6,w:9.2});
+  for(const f of[.43,.475,.525,.57])b.lg(f,4.9,8.8);for(const f of[.1,.9])b.lg(f,4.4,b.top(f));
+  b.ct(.338,8.7,11,1.6);b.house(.342,.375,3.2,10.9,13.4,{win:.7});b.plat(.335,.385,4.6,11);
+  b.fun(.43,0,8.8,21.5,1.75,1.75);b.fun(.56,0,8.8,21.5,1.75,1.75);
+  b.mil(.362,8.8,27,[[16.4,2,1.1],[21.2,2.3,1.5],[26,1.9,1.2]],{r0:1.15,r1:.6,tp:41,stay:3.6,yd:[[35,6]]});
+  b.skids(.45,.61,4.9,10,5);b.boat(.5,3.6,10,11);b.boat(.5,6.1,9.3,10);b.boat(.6,4,10,9);b.goose(.495,5.6,8.6,7.5,1,7);b.goose(.56,5.6,8.6,7.5,-1,7);for(const f of[.395,.47,.52,.6])b.cowl(f,1.7,8.8,4.4,.75);
+  b.chains(.05,.12,1.5);b.sky(.13,0);b.sky(.87,0);b.sky(.92,0);b.ports(.06,.3,2.4,10);b.ports(.7,.95,2.4,10);b.man(.14,2);b.man(.88,2)}});
+A({id:"fuji",n:"Fuji",cls:"Fuji class",yr:1897,nv:"jp",era:"pre",kt:"12.5",L:125.6,B:22.3,T:8.1,pl:"pre",th:.04,sh:2,main:"4 × 12 in",lay:"Two twin turrets, one at each end",sec:"6 in",lg:"3-pounder",
+ note:"Japan's first modern battleship, built on the Thames to an improved Royal Sovereign plan. Her guns got armored hoods, with two funnels in a line.",
+ dk:[[0,1,[[0,6.9],[.2,6.4],[.5,6.3],[.85,6.3],[1,6.5]]]],bow:{k:"ram",ds:4.4,y:3.9},belt:[.24,.78,1.2],
+ f(b){b.gun("tw12b",.272,0,8.6,0);b.gun("tw12b",.7456,0,8.6,180);
+  b.blk([[.325,0],[.34,6.2],[.36,8],[.68,8],[.692,6],[.702,0]],6.1,8.4,{i:.15});
+  for(const f of[.449,.586])b.cas(f,4.6,90,{len:4.8});for(const[f,d]of[[.395,60],[.512,90],[.64,120]])b.shd(f,9.3,6.35,d,{big:1,k:1.1});
+  for(const f of[.43,.48,.55,.6])b.lg(f,7.2,8.4);for(const f of[.11,.89])b.lg(f,4.6,b.top(f));
+  b.ct(.34,8.3,11.2,2);b.ct(.694,8.3,10.2,1.6);b.house(.348,.368,3,11.2,13.6,{win:.6});b.plat(.338,.382,8.8,11.3);b.legs(.35,.378,5.5,8.4,11.1);
+  b.fun(.444,0,8.4,21.2,2,1.7,{base:3});b.fun(.527,0,8.4,21.2,2,1.7,{base:3});
+  b.mil(.385,8.4,29,[[17.4,2.7,1.2],[28,1.9,1.1]],{r0:.68,r1:.44,tp:43,stay:4.4,yd:[[25.6,6],[33,4]]});b.mil(.652,8.4,29,[[17.4,2.7,1.2],[28,1.9,1.1]],{r0:.68,r1:.44,tp:43,stay:4.4,yd:[[25.6,6],[33,4]]});
+  b.skids(.47,.63,6.6,10.6,6);b.boat(.56,4.8,10.6,12);b.boat(.585,1.8,10.6,12.5,{fun:1});b.boat(.625,5,10.6,8.5);b.boat(.47,6.2,10.6,8.5);b.derr(.645,10,1,16,8);for(const f of[.415,.485,.6])b.cowl(f,2.9,8.4,4,.75);
+  b.chains(.06,.14,1.6);b.sky(.14,0);b.sky(.86,0);b.sky(.91,0);b.ports(.08,.23,4.2,9);b.ports(.78,.95,4.2,9);b.nets(.18,.82,14);b.man(.17,2);b.man(.9,-2)}});
+A({id:"majestic",n:"Majestic",cls:"Majestic class",yr:1897,nv:"uk",era:"pre",kt:"14.9",L:128.3,B:22.9,T:8.2,pl:"pre",th:.05,sh:2,main:"4 × 12 in",lay:"Two twin turrets, one at each end",sec:"6 in",lg:"12-pounder",
+ note:"Nine were built, more than any other battleship class. Every 6-inch gun has its own armored room in the ship's side. The funnels are still side by side.",
+ dk:[[0,1,[[0,7.6],[.12,6.8],[.3,6],[.7,5.8],[.9,6],[1,6.3]]]],bow:{k:"ram",ds:4,y:4.4},belt:[.25,.75,2.1],
+ f(b){b.gun("tw12b",.264,0,8.9,0);b.gun("tw12b",.7446,0,8.8,180);
+  b.blk([[.325,0],[.338,6.5],[.352,9.4],[.655,9.4],[.668,6.5],[.682,0]],5.6,8.5,{i:.12});
+  for(const[f,d]of[[.363,65],[.4665,90],[.58,90],[.688,115]])b.cas(f,4.3,d,{len:4.8,r:1.8});for(const[f,d]of[[.372,55],[.636,125]])b.cas(f,7.2,d,{len:4.8,r:1.7,w:9.5,e:.2});
+  for(const f of[.43,.48,.53,.58])b.lg(f,8.9,8.55);for(const f of[.12,.87])b.lg(f,5,b.top(f));
+  b.ct(.335,8.4,12,2.1);b.ct(.677,8.4,10.5,1.6);b.house(.352,.382,3.2,13,15.8,{win:.7});b.plat(.345,.392,9.4,13);b.legs(.352,.386,5,8.5,12.8);
+  b.fun(.4835,3.3,8.5,22.6,2.1,2.1,{pipe:[1]});b.fun(.4835,-3.3,8.5,22.6,2.1,2.1,{pipe:[1]});
+  b.mil(.386,8.5,33,[[17.6,2.6,1.2],[26.8,2.4,1.1],[31.4,1.5,.9]],{r0:.7,r1:.45,tp:45,stay:4.6,yd:[[25,7.5],[35,5]]});b.mil(.638,8.5,33,[[17.6,2.6,1.2],[26.8,2.4,1.1],[31.4,1.5,.9]],{r0:.7,r1:.45,tp:45,stay:4.6,yd:[[25,7.5],[35,5]]});
+  b.skids(.44,.61,7.2,10.4,7);b.boat(.535,5.6,10.4,12);b.boat(.56,2.3,10.4,13,{fun:1});b.boat(.605,5.4,10.4,9);b.boat(.43,6.8,10.4,8.5);b.derr(.63,11,1,17,10);for(const f of[.415,.515,.59,.655])b.cowl(f,2.8,8.5,5,.9);
+  b.chains(.06,.14,1.7);b.sky(.14,0);b.sky(.86,0);b.sky(.91,0);b.ports(.07,.23,4.4,9);b.ports(.78,.95,4,9);b.nets(.17,.84,15);b.man(.17,2);b.man(.9,-2)}});
+A({id:"kf3",n:"Kaiser Friedrich III",cls:"Kaiser Friedrich III class",yr:1898,nv:"de",era:"pre",kt:"11.1",L:125.3,B:20.4,T:7.9,pl:"fr",th:.05,sh:3,main:"4 × 9.4 in",lay:"Two twin turrets, the front one a deck higher",sec:"5.9 in",lg:"3.4 in",
+ note:"Germany picked small, fast-firing main guns and piled on the medium ones: eighteen, six of them in little domed turrets of their own.",
+ dk:[[0,.79,[[0,6.9],[.15,6.2],[.5,5.9],[.79,5.9]]],[.79,1,[[.79,3.9],[1,4.2]]]],bow:{k:"ram",ds:5,y:3.6},belt:[.04,.8,1.4],
+ f(b){b.blk([[.205,0],[.21,3],[.245,5.4],[.31,6.2],[.31,0]],5.8,8.1,{i:.1});b.gun("kf24",.2586,0,9.9,0,"main",8);b.gun("kf24",.8225,0,5.8,180);
+  b.blk([[.3,0],[.31,5.6],[.35,6.8],[.72,6.8],[.755,4.6],[.775,0]],5.8,8.2,{i:.12});b.blk([[.325,0],[.33,3.4],[.37,4.6],[.7,4.6],[.735,3.4],[.745,0]],8.1,10.2,{i:.12});
+  for(const[f,d]of[[.3986,40],[.5086,90],[.6157,140]])b.gun2("kf15",f,7.9,7.4,d,"sec",5.9);
+  for(const[f,y,d]of[[.24,6.9,30],[.325,6.9,55],[.235,4,45],[.34,4,70],[.7,6.9,125],[.72,4.1,120]])b.cas(f,y,d,{len:4.6,r:1.3,w:y>6?(f<.3?5:f>.5?5.6:6.4):undefined,e:.3});
+  for(const f of[.37,.455,.57,.66])b.lg(f,4.4,10.2,90,{g:"3.4 in"});b.lg(.72,2.6,10.2,150);b.lg(.33,2.9,10.2,30);
+  b.ct(.305,8.1,11.8,1.6);b.ct(.735,10.1,12.2,1.4);b.house(.322,.352,2.8,11.9,14.4,{win:.7});b.plat(.315,.362,6.6,12);b.legs(.325,.356,3.6,10.2,11.8);
+  b.fun(.4086,0,10.2,23.8,1.9,1.5,{pipe:[1]});b.fun(.571,0,10.2,23.8,1.9,1.5,{pipe:[1]});
+  b.mil(.34,10.2,30.5,[[19.4,2,1.6],[28,1.3,3]],{r0:1.05,r1:.6,tp:45,stay:3});b.mil(.6886,10.2,30,[[16,1.7,1.4],[20,2.3,1.9],[28.6,1.5,1]],{r0:.8,r1:.5,tp:45,stay:3});
+  b.skids(.45,.66,5.4,11.8,6);b.boat(.49,3.8,11.8,11);b.boat(.625,3.8,11.8,10,{fun:1});b.boat(.45,6.4,10.4,8.5);b.boat(.64,6.4,10.4,8);b.goose(.53,5,10.2,8,1,7);for(const f of[.385,.44,.545,.605])b.cowl(f,2.4,10.2,3.8,.7);
+  b.chains(.06,.13,1.4);b.sky(.89,0);b.sky(.93,0);b.ports(.08,.22,4.4,8);b.ports(.8,.95,2.6,8);b.man(.16,1.5);b.man(.9,1.5)}});
+A({id:"charle",n:"Charlemagne",cls:"Charlemagne class",yr:1899,nv:"fr",era:"pre",kt:"11.3",L:117.7,B:20.3,T:8.4,pl:"fr",th:.24,sh:3,main:"4 × 12 in",lay:"Two round twin turrets, one at each end",sec:"5.5 in",lg:"3.9 in",
+ note:"Classic French looks: a bow that pokes out at the waterline, sides that lean in, and thick tower masts stacked with platforms.",
+ dk:[[0,.74,[[0,8.6],[.2,8.1],[.74,7.9]]],[.74,1,[[.74,6.3],[1,6.4]]]],bow:{k:"ram",ds:8.9,y:0,hi:[[0,0],[.9,1.9],[3.4,3.4],[7.6,5.4],[8.5,6.6],[8.9,8.5]],lo:[[0,0],[.5,-2.4],[2.8,-4.8],[7,-6.8],[15,-8.4]],ke:15},belt:[.005,.99,1.5],
+ f(b){b.gun("fr305",.2477,0,10.2,0);b.gun("fr305",.779,0,8.7,180);
+  b.blk([[.285,0],[.29,3.6],[.345,6.9],[.68,6.9],[.72,3.8],[.735,0]],7.7,10.3,{i:.1});b.plat(.265,.735,5.6,13.5,{rail:.9});b.house(.3,.35,2.9,10.3,13.3);b.house(.68,.725,2.9,10.3,13.3);for(const f of[.38,.45,.55,.62])b.box(f,5,.3,.3,10.3,13.3,b.K.wall2);
+  for(const[f,d]of[[.345,55],[.44,80],[.565,100],[.665,125]])b.cas(f,6.9,d,{len:4.6,r:1.4,e:.4});b.shd(.504,6.9,10.35,90,{big:1,k:1.05});
+  for(const f of[.3,.4,.58,.7])b.lg(f,4.6,13.5,f<.35?45:f>.65?135:90,{g:"3.9 in",r:.7});for(const f of[.17,.9])b.lg(f,3.8,b.top(f));
+  b.ct(.292,13.4,15.6,1.5);b.house(.345,.378,2.7,13.5,15.9,{win:.7});
+  b.fun(.402,0,11,20.6,2.7,2,{base:2.6,pipe:[]});b.fun(.532,0,11,20.6,2.7,2,{base:2.6,pipe:[]});
+  b.mil(.327,10.3,28.5,[[16.4,2.5,1.5],[20.6,2.3,1.2],[23.4,2.7,.9],[26.2,1.8,1]],{r0:2.1,r1:.9,tp:37,off:0});b.mil(.7206,10.3,28.5,[[16.4,2.5,1.5],[22.6,2.3,.9],[26,1.8,1]],{r0:1.9,r1:.9,tp:37});
+  b.boat(.46,3.9,13.6,10.5);b.boat(.6,3.7,13.6,10.5,{fun:1});b.boat(.47,1.3,13.6,9.5);b.boat(.62,1.2,13.6,9.5);b.derr(.327,15,-1,14,7);b.derr(.72,15,1,14,7);b.cowl(.37,3.6,13.5,2.4,.6);b.cowl(.56,3.2,13.5,2.4,.6);
+  b.chains(.11,.16,1.5);b.sky(.86,0);b.sky(.91,0);b.ports(.12,.28,5.6,9);b.ports(.76,.95,4.4,10);b.man(.19,2);b.man(.9,1.5)}});
+A({id:"kear",n:"Kearsarge",cls:"Kearsarge class",yr:1900,nv:"us",era:"pre",kt:"11.5",L:114.4,B:22,T:7.2,pl:"us",th:.03,sh:2,main:"4 × 13 in",lay:"Two-story turrets: 8-inch guns riding on top of 13-inch",sec:"5 in",lg:"6-pounder",
+ note:"The turrets are stacked in two stories that turn as one, so the top guns can only point where the bottom ones do. Only the U.S. tried it, twice.",
+ dk:[[0,1,[[0,5.2],[.2,4.7],[.8,4.5],[1,4.8]]]],bow:{k:"ram",ds:2.9,y:2},belt:[.02,.8,1.1],
+ f(b){b.gun("kear",.2266,0,6.6,0);b.gun("kear",.793,0,6.6,180);
+  b.blk([[.3,0],[.31,4.5],[.345,9.9],[.665,9.9],[.7,4.5],[.712,0]],4.4,7.7,{i:.1});b.blk([[.318,0],[.322,2.8],[.35,7.8],[.66,7.8],[.69,2.8],[.694,0]],7.6,8.3,{i:.1});
+  for(const f of[.3725,.42,.468,.514,.563,.612,.6635])b.cas(f,6,90,{len:4.2,w:9.75,r:1.1,flat:1});for(const f of[.44,.49,.535,.585])b.lg(f,7.2,8.3);for(const f of[.11,.19,.88])b.lg(f,5.4,b.top(f));
+  b.ct(.308,7.6,10.6,1.7);b.house(.31,.345,3.3,10.9,13.4,{win:.7});b.plat(.3,.36,5.6,11);b.legs(.312,.35,3.4,8.3,10.8);
+  b.fun(.391,0,8.3,21.2,1.75,1.75);b.fun(.527,0,8.3,21.2,1.75,1.75);
+  b.mil(.328,8.3,25.6,[[16,2.2,1.5],[20.6,2,1.1],[24,1.5,1]],{r0:.95,r1:.5,tp:36,stay:3.4,yd:[[31,5]]});b.mil(.707,8.3,25.6,[[16,2.2,1.5],[20.6,2,1.1],[24,1.5,1]],{r0:.95,r1:.5,tp:36,stay:3.4,yd:[[31,5]]});
+  b.skids(.4,.64,7.6,9.6,8);b.boat(.45,5.6,9.6,11.5);b.boat(.45,8.2,9.2,10.5);b.boat(.59,5.6,9.6,11);b.boat(.59,8.2,9.2,10);b.boat(.46,2.8,9.6,10);b.goose(.395,8.8,8.1,8,-1,7.5);b.goose(.64,8.8,8.1,8,1,7.5);for(const f of[.425,.5,.56,.63])b.cowl(f,2.3,8.3,4.4,.75);
+  b.chains(.06,.12,1.5);b.sky(.12,0);b.sky(.89,0);b.sky(.93,0);b.ports(.06,.28,3.2,11);b.ports(.72,.95,3.2,11);b.man(.13,2);b.man(.91,1.5)}});
+A({id:"maine",n:"Maine",cls:"Maine class",yr:1902,nv:"us",era:"pre",kt:"12.8",L:120.1,B:22,T:7.4,pl:"us",th:.03,sh:2,main:"4 × 12 in",lay:"Two twin turrets, one at each end",sec:"6 in",lg:"3 in",
+ note:"Named for the Maine that blew up in Havana. Three tall funnels, a step down to a low stern, and sixteen 6-inch guns along the sides.",
+ dk:[[0,.725,[[0,6.8],[.2,6.1],[.725,5.9]]],[.725,1,[[.725,3.5],[1,3.8]]]],bow:{k:"ram",ds:3.8,y:3},belt:[.03,.77,1.1],
+ f(b){b.gun("mn12",.269,0,8.3,0);b.gun("mn12",.778,0,5.8,180);
+  b.blk([[.322,0],[.33,4.6],[.37,7.8],[.65,7.8],[.705,4.8],[.715,0]],5.8,8.4,{i:.12});
+  for(const f of[.335,.41,.484,.559,.632])b.cas(f,4.7,90,{len:4.6,r:1.4,flat:1});for(const[f,d]of[[.47,60],[.545,120]])b.cas(f,7.1,d,{len:4.6,r:1.5,w:7.9,e:.5});b.cas(.168,4.7,40,{len:4.6,r:1.4});
+  for(const f of[.38,.43,.59,.64])b.lg(f,7,8.4);b.lg(.34,4.4,8.4,35);b.lg(.69,4.6,8.4,145);b.lg(.9,4.6,b.top(.9));
+  b.ct(.327,8.3,11.4,1.7);b.house(.33,.362,3.3,11.3,13.8,{win:.7});b.plat(.32,.375,7.4,11.4);b.legs(.335,.368,4.4,8.4,11.2);b.house(.655,.69,3,8.4,10.6);b.plat(.65,.695,4.2,10.8);
+  for(const f of[.409,.4827,.5566])b.fun(f,0,8.4,22.2,1.8,1.8,{base:2});
+  b.mil(.324,8.4,24,[[18.4,2.4,1],[22.6,1.8,.9]],{r0:.95,r1:.5,tp:36,stay:3.4,yd:[[25.4,5.4],[30.4,3]]});b.mil(.66,8.4,24,[[18.4,2.4,1],[22.6,1.8,.9]],{r0:.75,r1:.5,tp:36,stay:3.4,yd:[[25.4,5.4],[30.4,3]]});
+  b.skids(.43,.64,6.6,10.2,6);b.boat(.45,5,10.2,11);b.boat(.52,5,10.2,10);b.boat(.6,5,10.2,11,{fun:1});b.boat(.6,1.9,10.2,10);b.goose(.5,7.2,8.2,7.6,1,7);for(const f of[.39,.445,.52,.59])b.cowl(f,2.7,8.4,4,.7);
+  b.chains(.06,.12,1.5);b.sky(.13,0);b.sky(.87,0);b.sky(.92,0);b.ports(.08,.3,3.4,10);b.ports(.74,.95,2.3,10);b.man(.14,2);b.man(.9,1.5)}});
+A({id:"mikasa",n:"Mikasa",cls:"One of a kind",yr:1902,nv:"jp",era:"pre",kt:"15.1",L:131.7,B:23.2,T:8.3,pl:"pre",th:.04,sh:2,main:"4 × 12 in",lay:"Two twin turrets, one at each end",sec:"6 in",lg:"12-pounder",
+ note:"Admiral Togo's flagship at Tsushima in 1905, and the only ship of her kind left. She's a museum in Yokosuka today.",
+ dk:[[0,1,[[0,8.6],[.12,7.6],[.3,6.8],[.7,6.3],[.88,6.4],[1,6.8]]]],bow:{k:"ram",ds:4.3,y:3},belt:[.1,.86,2],
+ f(b){b.gun("tw12b",.237,0,9.4,0);b.gun("tw12b",.725,0,9.1,180);
+  b.blk([[.282,0],[.292,7.4],[.33,9.6],[.625,9.6],[.66,7.6],[.67,0]],6.2,9.6,{i:.12});
+  for(const[f,d]of[[.317,65],[.4,90],[.49,90],[.575,90],[.648,115]])b.cas(f,5,d,{len:4.8,r:1.5});for(const[f,d]of[[.354,55],[.6,125]])b.cas(f,8.1,d,{len:4.8,r:1.7,w:9.7,e:.2});
+  for(const f of[.4,.445,.49,.535])b.lg(f,9,9.65);for(const[f,d]of[[.3,35],[.655,145]])b.lg(f,5.2,9.65,d);for(const f of[.1,.91])b.lg(f,4.6,b.top(f));
+  b.ct(.292,9.5,12.6,2);b.ct(.658,9.5,11.6,1.6);b.house(.298,.318,3.2,12.6,15.4,{win:.6});b.plat(.29,.332,9.4,12.7);b.legs(.3,.328,5.2,9.6,12.5);b.plat(.625,.665,7.4,12.6);b.legs(.63,.66,4.6,9.6,12.4);
+  b.fun(.421,0,9.6,25,2.1,1.8,{base:3});b.fun(.4916,0,9.6,25,2.1,1.8,{base:3});
+  b.mil(.324,9.6,32,[[30.2,2.6,1.2]],{r0:.72,r1:.46,tp:50,stay:4.6,yd:[[29.4,6],[38,4]]});b.mil(.622,9.6,32,[[30.2,2.6,1.2]],{r0:.72,r1:.46,tp:50,stay:4.6,yd:[[29.4,6],[38,4]]});
+  b.slt2(.31,8.6,12.7);b.slt2(.65,6.6,12.6);b.skids(.43,.61,7.2,11.6,7);b.boat(.545,5.6,11.6,12);b.boat(.56,2.3,11.6,13,{fun:1});b.boat(.6,5.4,11.6,8.5);b.boat(.45,6,11.6,10);b.derr(.617,11,1,17,10);b.derr(.329,11,-1,15,9);for(const f of[.39,.455,.525,.59])b.cowl(f,3.2,9.6,4.2,.8);
+  b.chains(.06,.13,1.7);b.sky(.13,0);b.sky(.85,0);b.sky(.9,0);b.ports(.07,.22,5.2,9);b.ports(.76,.95,4.4,10);b.nets(.15,.83,15);b.man(.15,2);b.man(.9,-2)}});
+A({id:"duncan",n:"Duncan",cls:"Duncan class",yr:1903,nv:"uk",era:"pre",kt:"13.7",L:131.7,B:23,T:7.9,pl:"pre",th:.05,sh:2,main:"4 × 12 in",lay:"Two twin turrets, one at each end",sec:"6 in",lg:"12-pounder",
+ note:"Built lighter and faster than other British battleships to catch a new class of fast Russian ones. Round funnels, and open decks between the two deckhouses.",
+ dk:[[0,1,[[0,7.6],[.12,6.5],[.3,5.5],[.7,5.3],[.88,5.6],[1,5.9]]]],bow:{k:"ram",ds:4,y:3.9},belt:[.04,.78,2.3],
+ f(b){b.gun("tw12b",.2565,0,8.9,0);b.gun("tw12b",.762,0,8.4,180);
+  b.blk([[.3,0],[.308,5.2],[.33,9.4],[.395,9.6],[.395,0]],5.2,8,{i:.12});b.blk([[.61,0],[.61,9.6],[.675,9.4],[.7,5.2],[.71,0]],5.2,7.8,{i:.12});b.house(.395,.61,5.6,5.2,7.9);b.box(.5,9.4,28,.25,5.3,6.5);
+  for(const[f,d]of[[.345,60],[.45,90],[.5676,90],[.688,120]])b.cas(f,4,d,{len:4.8,r:1.8,e:.45});for(const[f,d]of[[.3685,55],[.632,125]])b.cas(f,6.8,d,{len:4.8,r:1.7,w:9.6,e:.25});
+  for(const f of[.47,.53,.59])b.lg(f,8.6,5.4);for(const f of[.11,.9])b.lg(f,4.8,b.top(f));b.lg(.35,5,8,40);b.lg(.67,5,7.8,140);
+  b.ct(.326,7.9,11.4,2);b.ct(.694,7.7,10.6,1.6);b.house(.336,.358,3.2,11.6,14.2,{win:.6});b.plat(.326,.37,9.2,11.7);b.legs(.335,.366,5.2,8,11.5);b.house(.655,.68,2.6,11,13.2,{win:.6});b.plat(.645,.69,6,11.1);b.legs(.652,.686,4,7.8,10.9);
+  b.fun(.411,0,7.9,23,2.45,2.45,{base:1.8});b.fun(.485,0,7.9,23,2.45,2.45,{base:1.8});
+  b.mil(.363,8,31.6,[[16.4,2.6,1.2],[30.6,2.4,1]],{r0:.72,r1:.46,tp:49,stay:4.6});b.mil(.6417,7.8,31.6,[[16.4,2.6,1.2],[30.6,2.4,1]],{r0:.72,r1:.46,tp:49,stay:4.6});
+  b.skids(.52,.61,6,9.6,4);b.boat(.56,4,9.6,12.5);b.boat(.565,1.3,9.6,13,{fun:1});b.boat(.445,7.4,8,9);b.boat(.6,6.6,9.6,8.5);b.derr(.637,9,1,18,11);for(const f of[.39,.448,.515])b.cowl(f,3.4,7.9,4.4,.85);
+  b.chains(.06,.14,1.7);b.sky(.14,0);b.sky(.86,0);b.sky(.91,0);b.ports(.07,.22,4.2,9);b.ports(.79,.95,3.7,9);b.nets(.16,.83,15);b.man(.16,2);b.man(.91,-2)}});
+A({id:"virginia",n:"Virginia",cls:"Virginia class",yr:1906,nv:"us",era:"pre",kt:"14.9",L:134.5,B:23.2,T:7.2,pl:"us",th:.03,sh:2,main:"4 × 12 in",lay:"Two-story turrets, plus an 8-inch turret on each side",sec:"6 in",lg:"3 in",
+ note:"The stacked turret again, this time 8-inch over 12-inch, with two more 8-inch turrets at the sides. Out of date months later, when Dreadnought arrived.",
+ dk:[[0,1,[[0,6.9],[.12,6.1],[.3,5.5],[.8,5.3],[1,5.7]]]],bow:{k:"ram",ds:3.9,y:3.1},belt:[.03,.97,1.3],
+ f(b){b.gun("virg",.2537,0,7.8,0);b.gun("virg",.756,0,7.8,180);b.gun2("us8d",.4,7.9,7.5,8,"sec");
+  b.blk([[.3,0],[.31,3.4],[.335,5.8],[.69,6.6],[.71,3.6],[.715,0]],5.2,7.8,{i:.12});
+  for(const f of[.264,.347,.463,.545,.6465,.727])b.cas(f,4,90,{len:4.7,r:1.4,flat:1});for(const f of[.51,.59])b.lg(f,6.4,6.5,90);for(const f of[.11,.19,.86,.92])b.lg(f,5,b.top(f));for(const f of[.45,.55,.63])b.lg(f,5.6,7.8);
+  b.ct(.322,7.7,11,1.7);b.house(.325,.36,3.2,11,13.5,{win:.7});b.plat(.312,.372,6.2,11.1);b.legs(.328,.366,3.4,7.8,10.9);b.ct(.704,7.7,10.2,1.3);
+  for(const f of[.41,.4926,.5754])b.fun(f,0,7.8,21.8,1.75,1.75,{base:2.2});
+  b.mil(.3185,7.8,26.6,[[17.2,2.4,1.2],[21.2,1.9,1],[25.2,1.5,.9]],{r0:.9,r1:.5,tp:38.5,stay:3.4,yd:[[30,4.4],[35.4,3]]});b.mil(.693,7.8,26.6,[[16,2.4,1.2],[20.2,1.8,1],[25.2,1.5,.9]],{r0:.75,r1:.5,tp:38.5,stay:3.4,yd:[[29,5],[34.6,3.2]]});
+  b.skids(.44,.67,6.2,9.6,7);b.boat(.455,4.4,9.6,10.5);b.boat(.535,4.6,9.6,11.5,{fun:1});b.boat(.63,4.8,9.6,11);b.boat(.635,1.8,9.6,10.5);b.boat(.56,7.4,8,9.5);b.goose(.49,6.3,7.6,8,1,7.5);b.goose(.66,6.3,7.6,8,-1,7.5);for(const f of[.385,.445,.53,.61])b.cowl(f,2.6,7.8,4,.75);
+  b.chains(.06,.12,1.6);b.sky(.13,0);b.sky(.86,0);b.sky(.92,0);b.ports(.07,.24,3.6,9);b.ports(.76,.96,3.4,10);b.man(.14,2);b.man(.9,1.5)}});
+A({id:"danton",n:"Danton",cls:"Danton class",yr:1911,nv:"fr",era:"pre",kt:"18.3",L:146.6,B:25.8,T:8.8,pl:"fr",th:.09,sh:4,main:"4 × 12 in",lay:"Two 12-inch turrets, plus six 9.4-inch turrets down the sides",sec:"9.4 in",lg:"3 in",
+ note:"One of the last of the old mixed-gun type, finished five years after Dreadnought made it obsolete. Five funnels: three ahead, two behind.",
+ dk:[[0,.767,[[0,8.6],[.2,8],[.767,7.7]]],[.767,1,[[.767,5.8],[1,6]]]],bow:{k:"ram",ds:2.4,y:3.8},belt:[.02,.98,2.2],
+ f(b){b.gun("dn305",.2,0,10.8,0);b.gun("dn305",.8127,0,8.7,180);b.gun2("dn240",.316,7.4,10.7,4,"sec");b.gun2("dn240",.465,8.6,10.6,6,"sec");b.gun2("dn240",.663,7.4,10.6,176,"sec");
+  b.house(.285,.76,3.9,7.6,9.9);b.blk([[.245,0],[.25,2.6],[.29,4.2],[.29,0]],7.7,10.4,{i:.1});b.house(.685,.755,5.2,7.6,12.3,{win:0});
+  for(const[f,d]of[[.255,50],[.285,70],[.4,90],[.41,90],[.525,90],[.54,90],[.715,110],[.74,130]])b.cas(f,f>.68&&f<.7?6:6.6,d,{len:3.2,br:.09,r:.9,flat:1,kind:"light",g:"3 in"});
+  b.ct(.246,10.3,14.8,1.7);b.house(.268,.292,3.4,13.2,15.8,{win:.7});b.plat(.258,.302,7.6,13.3);b.legs(.27,.298,3.6,9.9,13.1);
+  for(const f of[.314,.3615,.41,.6274,.6757])b.fun(f,0,9.9,20.4,1.6,1.4,{base:1.3,pipe:[],hoops:[.8,.9]});
+  b.pole(.269,10.3,42,{top:28.4,tr:1.7,r:.5});b.pole(.724,12.2,45,{top:27.2,tr:1.6,r:.5,yd:[[29,4]]});b.slt2(.3,4.6,13.3);b.slt2(.735,4,12.4);
+  b.boat(.45,3,10.1,12);b.boat(.5,3,10.1,12.5,{fun:1});b.boat(.55,3.2,10.1,11);b.boat(.49,0,10.1,11);b.boat(.56,7.4,8,9);b.boat(.72,7.6,7.8,9);b.derr(.58,10,-1,14,9);b.pole(.58,9.9,21,{r:.35});for(const f of[.34,.385,.435,.6,.65])b.cowl(f,2.7,9.9,2.8,.65);
+  b.chains(.05,.12,1.7);b.sky(.88,0);b.sky(.92,0);b.ports(.06,.2,5.8,10);b.ports(.78,.96,4,11);b.nets(.14,.84,16);b.man(.13,2);b.man(.9,2)}});
+// ================= DREADNOUGHTS =================
+const AMER=(b,y)=>{b.ports(.06,.3,y,14);b.chains(.05,.11,1.8);b.sky(.12,0)};
+A({id:"delaware",n:"Delaware",cls:"Delaware class",yr:1910,nv:"us",era:"dn",kt:"20.4",L:158.1,B:26,T:8.3,pl:"us",sh:2,main:"10 × 12 in",lay:"Five twin turrets: two ahead, three behind",sec:"5 in",lg:"3-pounder",
+ note:"The first American ship to match Dreadnought. All five turrets sit on the centerline, so every gun can fire to either side. Basket masts carry the spotters.",
+ dk:[[0,.615,[[0,8.6],[.15,7.8],[.615,7.3]]],[.615,1,[[.615,4.9],[1,5.2]]]],bow:{k:"ram",ds:2.2,y:3.6},belt:[.04,.9,2.2],
+ f(b){b.gun("us12",.175,0,9.9,0);b.gun("us12",.252,0,12.9,0);b.gun("us12",.642,0,10.8,180);b.gun("us12",.725,0,7.4,0);b.gun("us12",.818,0,7.4,180);
+  b.blk([[.295,0],[.3,3.6],[.33,6.6],[.57,6.6],[.6,4.4],[.605,0]],7.1,9.7,{i:.1});for(const f of[.335,.39,.445,.5,.555])b.cas(f,5.6,90,{len:5.4,r:1.5,flat:1});b.cas(.13,6,50,{len:5.4,r:1.4});b.cas(.825,3.2,110,{len:5.4,r:1.3,flat:1});
+  b.ct(.302,9.6,13,2);b.house(.315,.345,3.6,12.2,14.8,{win:.7});b.plat(.305,.36,6.4,12.3);b.legs(.32,.355,3.6,9.7,12.1);
+  b.cage(.355,9.7,33,3.5,1.5,{slt:[.3,.5]});b.cage(.487,9.7,33,3.5,1.5,{slt:[.3,.5]});b.fun(.42,0,9.7,23.5,2,1.9,{base:2});b.fun(.548,0,9.7,23.5,2,1.9,{base:2});
+  b.boat(.45,4.6,10,11.5);b.boat(.45,1.7,10,11,{fun:1});b.boat(.515,4.8,10,11);b.boat(.4,5.4,10,9);b.goose(.43,6.6,9.5,8,-1,7.5);b.goose(.515,6.6,9.5,8,1,7.5);for(const f of[.39,.46,.52,.58])b.cowl(f,2.9,9.7,3,.7);for(const f of[.37,.47])b.lg(f,6.2,9.7);
+  AMER(b,5.6);b.sky(.89,0);b.sky(.93,0);b.ports(.63,.96,3.2,18);b.wave(.1,.7);b.man(.12,2.5);b.man(.9,2)}});
+A({id:"orion",n:"Orion",cls:"Orion class",yr:1912,nv:"uk",era:"dn",kt:"22.2",L:177.1,B:27,T:8.5,pl:"dn",sh:4,rud:2,main:"10 × 13.5 in",lay:"Five twin turrets down the middle: two ahead, one amidships, two behind",sec:"4 in",lg:"3-pounder",
+ note:"The first \"super-dreadnought\": bigger guns, with turrets stacked so the rear one fires over the front. The mast stands right behind the front funnel, in its smoke.",
+ dk:[[0,.84,[[0,8.6],[.15,7.7],[.5,7.1],[.84,6.7]]],[.84,1,[[.84,5.4],[1,5.5]]]],bow:{k:"ram",ds:2.5,y:3.6},belt:[.08,.92,3.4],
+ f(b){b.gun("iron135",.2387,0,10.2,0);b.gun("iron135",.3077,0,13.2,0);b.gun("iron135",.578,0,9.6,180);b.gun("iron135",.7507,0,12.4,180);b.gun("iron135",.8196,0,9.4,180);
+  b.blk([[.325,0],[.335,3.6],[.4,9.2],[.455,9.2],[.525,3.6],[.534,0]],6.9,10.2,{i:.15});b.blk([[.663,0],[.67,5.6],[.715,7.4],[.738,3.6],[.74,0]],6.6,9.2,{i:.12});b.house(.678,.708,4,9.1,11.6);
+  for(const[f,d,w]of[[.375,50,6.7],[.405,80,9],[.43,90,9.1],[.455,100,9],[.485,130,6.6]])b.cas(f,8.7,d,{len:4,br:.13,r:.9,flat:1,w,g:"4 in"});for(const[f,w,d]of[[.69,6.4,60],[.712,7.1,90],[.7,4,90]])b.cas(f,w<5?10.4:8,d,{len:4,br:.13,r:.9,flat:1,w,g:"4 in"});
+  b.ct(.345,10.1,13.6,2.1);b.house(.352,.376,3.8,13.2,16,{win:.7});b.plat(.345,.392,8.4,13.3);b.legs(.356,.386,4,10.2,13.1);
+  b.fun(.402,0,10.2,24,1.7,1.7,{base:2});b.tri(.436,10.2,33,4.2,{back:-1,run:9,tp:60,yd:[[29,7],[42,5.5],[50,4]],top:2.3,mid:24});b.fun(.509,0,10.2,24,3.1,2.4,{base:2.4});b.pole(.694,11.6,24,{r:.3});
+  b.slt2(.36,6.6,13.3);b.slt2(.53,3.6,10.2);b.slt2(.69,3,11.7);b.boat(.455,4.6,10.5,12.5);b.boat(.47,1.8,10.5,13,{fun:1});b.boat(.48,5.8,10.5,10);b.boat(.545,5.4,7.2,11);b.boat(.63,7.2,7.1,9.5);b.boat(.635,2,7.1,9.5);b.derr(.44,12,-1,18,7,0);for(const f of[.385,.42,.535])b.cowl(f,3,10.2,2.6,.7);
+  b.chains(.05,.13,2);b.sky(.13,0);b.sky(.9,0);b.sky(.93,0);b.ports(.05,.34,5.9,18);b.ports(.55,.97,4.5,26);b.nets(.14,.86,19);b.wave(.15,.72);b.man(.12,2.5);b.man(.9,2)}});
+A({id:"wyoming",n:"Wyoming",cls:"Wyoming class",yr:1912,nv:"us",era:"dn",kt:"26.0",L:171.3,B:28.4,T:8.7,pl:"us",sh:4,main:"12 × 12 in",lay:"Six twin turrets in three stacked pairs",sec:"5 in",lg:"3-pounder",
+ note:"Six turrets down the middle, the most of any American battleship. All twelve guns could fire to one side at once.",
+ dk:[[0,.58,[[0,8.4],[.15,7.6],[.58,7]]],[.58,1,[[.58,4.8],[1,5]]]],bow:{k:"ram",ds:1.9,y:3.8},belt:[.05,.92,2.4],
+ f(b){b.gun("us12",.16,0,9.8,0);b.gun("us12",.228,0,12.8,0);b.gun("us12",.6,0,10.6,180);b.gun("us12",.672,0,7.4,180);b.gun("us12",.79,0,10.4,180);b.gun("us12",.862,0,7.4,180);
+  b.blk([[.27,0],[.275,3.6],[.305,7.4],[.535,7.4],[.56,4.4],[.565,0]],6.8,9.5,{i:.1});for(const f of[.29,.335,.38,.425,.47,.515])b.cas(f,5.4,90,{len:5.6,r:1.5,flat:1});for(const[f,d]of[[.13,45],[.2,70]])b.cas(f,5.6,d,{len:5.6,r:1.4});for(const f of[.32,.5])b.shd(f,8.6,7.1,90,{g:"5 in"});b.shd(.945,0,b.top(.945),180,{g:"5 in"});
+  b.ct(.277,9.4,13.2,2.1);b.house(.29,.318,3.8,12.4,15,{win:.7});b.plat(.28,.335,7,12.5);b.legs(.295,.33,3.8,9.5,12.3);
+  b.cage(.33,9.5,33.5,3.6,1.5,{slt:[.3,.48]});b.cage(.515,9.5,33.5,3.6,1.5,{slt:[.3,.48]});b.fun(.392,0,9.5,23,2.1,2,{base:2.2});b.fun(.455,0,9.5,23,2.1,2,{base:2.2});
+  b.boat(.36,5.4,9.8,10.5);b.boat(.425,5.2,9.8,12);b.boat(.425,2.9,9.8,11,{fun:1});b.boat(.49,5.2,9.8,11);b.goose(.4,7.5,9.3,8,-1,7.5);b.goose(.48,7.5,9.3,8,1,7.5);for(const f of[.365,.42,.485,.545])b.cowl(f,3,9.5,3,.7);
+  AMER(b,5.5);b.sky(.925,0);b.sky(.95,0);b.sky(.735,0);b.ports(.6,.97,3.1,22);b.wave(.1,.7);b.man(.12,2.5);b.man(.74,3)}});
+A({id:"kaiser",n:"Kaiser",cls:"Kaiser class",yr:1912,nv:"de",era:"dn",kt:"24.7",L:172.4,B:29,T:8.9,pl:"dn",sh:3,rud:2,stern:"cruiser",main:"10 × 12 in",lay:"Five twin turrets: one ahead, two staggered amidships, two behind",sec:"5.9 in",lg:"3.4 in",
+ note:"The two middle turrets are offset, one to each side, so both can shoot across the deck. The funnels stand far apart to leave them room.",
+ dk:[[0,.775,[[0,8.4],[.15,7.5],[.5,6.8],[.775,6.6]]],[.775,1,[[.775,4.3],[1,4.5]]]],bow:{k:"ram",ds:1.5,y:4},belt:[.03,.9,2.6],
+ f(b){b.gun("de305",.256,0,9.7,0);b.gun("de305",.419,7.3,9.3,0);b.gun("de305",.5038,-7.3,9.3,180);b.gun("de305",.69,0,11.4,180);b.gun("de305",.7715,0,7.2,180);
+  b.blk([[.292,0],[.297,3.6],[.32,5.4],[.385,5],[.405,2.6],[.408,0]],6.7,9.9,{i:.12});b.blk([[.545,0],[.55,3.4],[.57,5],[.63,5],[.652,3],[.655,0]],6.6,9.7,{i:.12});
+  for(const[f,d]of[[.285,50],[.33,70],[.375,90],[.42,90],[.465,90],[.595,90],[.64,115]])b.cas(f,5,d,{len:5,r:1.6,e:.3});for(const[f,d]of[[.305,40],[.385,140]])b.lg(f,4,9.9,d,{g:"3.4 in",r:.7});for(const[f,d]of[[.56,60],[.645,130]])b.lg(f,3.4,9.7,d,{g:"3.4 in",r:.7});for(const f of[.1,.92])b.lg(f,4.6,b.top(f),90,{g:"3.4 in",r:.7});
+  b.ct(.305,9.8,14.6,2.3);b.house(.316,.338,3.4,12.6,15,{win:.7});b.plat(.31,.352,7.4,12.7);b.legs(.32,.348,3.2,9.9,12.5);b.ct(.64,9.6,12.8,1.7);b.plat(.56,.62,5.4,12);b.legs(.565,.615,3.6,9.7,11.8);
+  b.fun(.365,0,9.9,22.4,2.3,1.9,{base:2.4,hoops:[.45,.55]});b.fun(.5745,0,9.7,22.4,2.3,1.9,{base:2.4,hoops:[.45,.55]});b.pole(.333,12.6,42,{top:25,tr:1.6,r:.5,yd:[[30,5]]});b.pole(.607,9.7,42,{top:24,tr:1.5,r:.5,yd:[[30,5]]});
+  b.slt2(.352,4.8,12.7);b.slt2(.585,4.4,12);b.boat(.47,2,7.2,12,{fun:1});b.boat(.46,4.6,7.2,9);b.boat(.545,5.6,7,10);b.boat(.6,7.4,6.9,10.5);b.boat(.39,5.6,7,9);b.goose(.535,4.6,6.8,10,1,8);for(const f of[.345,.39,.555,.598])b.cowl(f,2.7,9.8,2.8,.7);
+  b.chains(.05,.12,2);b.sky(.13,0);b.sky(.87,0);b.sky(.92,0);b.ports(.05,.26,5.6,14);b.ports(.79,.97,3,13);b.nets(.14,.86,18);b.wave(.16,.7);b.man(.12,2.5);b.man(.9,2)}});
+A({id:"audac",n:"Audacious",cls:"King George V class",yr:1913,nv:"uk",era:"dn",kt:"23.4",L:182.2,B:27.1,T:8.6,pl:"dn",sh:4,rud:2,main:"10 × 13.5 in",lay:"Five twin turrets down the middle: two ahead, one amidships, two behind",sec:"4 in",lg:"3-pounder",
+ note:"Orion with the mast moved ahead of the funnels, out of the smoke. She hit a mine and sank in 1914, before the war was three months old.",
+ dk:[[0,.84,[[0,8.8],[.15,7.9],[.5,7.2],[.84,6.8]]],[.84,1,[[.84,5.5],[1,5.6]]]],bow:{k:"ram",ds:2.4,y:3.7},belt:[.08,.92,3.5],
+ f(b){b.gun("iron135",.24,0,10.4,0);b.gun("iron135",.308,0,13.4,0);b.gun("iron135",.575,0,9.7,180);b.gun("iron135",.752,0,12.5,180);b.gun("iron135",.82,0,9.5,180);
+  b.blk([[.325,0],[.335,3.6],[.392,9.2],[.465,9.2],[.528,3.6],[.536,0]],7,10.3,{i:.15});b.blk([[.664,0],[.67,5.6],[.715,7.4],[.738,3.6],[.742,0]],6.7,9.3,{i:.12});b.house(.678,.71,4,9.2,11.7);
+  for(const[f,d,w]of[[.37,50,6.9],[.4,80,9],[.43,90,9.1],[.46,100,9.1],[.49,130,6.5]])b.cas(f,8.8,d,{len:4,br:.13,r:.9,flat:1,w,g:"4 in"});for(const[f,w,d]of[[.69,6.4,60],[.712,7.1,90],[.7,4,90]])b.cas(f,w<5?10.5:8.1,d,{len:4,br:.13,r:.9,flat:1,w,g:"4 in"});
+  b.ct(.343,10.2,14,2.2);b.house(.35,.376,3.8,13.6,16.4,{win:.7});b.plat(.342,.394,8.8,13.7);b.legs(.355,.388,4,10.3,13.5);b.plat(.352,.384,4.4,18.4);b.legs(.358,.38,2.6,16.4,18.2);
+  b.tri(.385,10.3,34,2.8,{back:-1,run:3.4,tp:58,r:.6,yd:[[30,6.5],[42,5],[50,3.5]],top:2.4});b.fun(.43,0,10.3,24.6,2,2,{base:2});b.fun(.505,0,10.3,24.6,3.1,2.3,{base:2.4});b.pole(.694,11.7,26,{r:.32,yd:[[22,4]]});
+  b.slt2(.366,6.8,13.7);b.slt2(.37,3,18.4);b.slt2(.53,3.4,10.3);b.slt2(.69,3,11.8);b.boat(.465,4.6,10.6,12.5);b.boat(.468,1.8,10.6,13,{fun:1});b.boat(.545,5.4,7.3,11);b.boat(.63,7.2,7.2,9.5);b.boat(.635,2,7.2,9.5);b.derr(.465,11,-1,19,8,0);b.pole(.46,10.3,20,{r:.32});for(const f of[.41,.452,.53])b.cowl(f,3.1,10.3,2.6,.7);
+  b.chains(.05,.13,2);b.sky(.13,0);b.sky(.9,0);b.sky(.93,0);b.ports(.05,.34,6,18);b.ports(.55,.97,4.6,26);b.nets(.14,.86,19);b.wave(.15,.72);b.man(.12,2.5);b.man(.9,2)}});
+A({id:"kongo",n:"Kongō",cls:"Kongō class",yr:1913,nv:"jp",era:"dn",kt:"27.5",L:214.6,B:28,T:8.4,pl:"dn",sh:4,rud:2,main:"8 × 14 in",lay:"Four twin turrets, well spread out",sec:"6 in",lg:"3 in",
+ note:"A battlecruiser: longer, lighter and much faster than the battleships around her. The first of the big-gun ships to get 14-inch guns. Three funnels for all those boilers.",
+ dk:[[0,.625,[[0,10],[.12,9],[.3,8.1],[.625,7.6]]],[.625,1,[[.625,5.2],[1,5.5]]]],bow:{k:"clip",r:3.4},belt:[.07,.92,2.6],
+ f(b){b.gun("jp14",.192,0,11,0);b.gun("jp14",.258,0,14.2,0);b.gun("jp14",.638,0,11.2,180);b.gun("jp14",.79,0,8.2,180);
+  b.blk([[.29,0],[.295,3.6],[.325,7.6],[.57,7.6],[.598,4.2],[.602,0]],7.4,10.3,{i:.12});b.house(.3,.365,4.6,10.2,13);for(const[f,d]of[[.285,60],[.325,90],[.37,90],[.415,90],[.46,90],[.505,90],[.55,90],[.592,115]])b.cas(f,6.1,d,{len:6.4,r:1.6,e:.4});
+  for(const f of[.345,.43,.5])b.lg(f,6.9,10.3,90);for(const f of[.68,.88])b.lg(f,6,b.top(f));
+  b.ct(.303,12.9,17,2.2);b.house(.314,.342,4,16,18.8,{win:.7});b.plat(.306,.352,8.6,16.1);b.legs(.318,.346,3.8,13,15.9);b.plat(.318,.345,4.4,21);b.legs(.322,.342,2.8,18.8,20.8);
+  b.tri(.345,12.9,37,4.6,{run:11,tp:62,top:2.5,mid:31,yd:[[34.4,8],[43,6.5],[56,3.4]]});b.tri(.556,10.3,32,4.4,{run:10,tp:54,top:2.3,mid:27,yd:[[30,6],[40,7],[50,3.6]]});
+  b.fun(.392,0,10.3,25.4,2.2,1.9,{base:2.2});b.fun(.448,0,10.3,25.4,3.3,2.3,{base:2.2});b.fun(.503,0,10.3,25.4,3.3,2.3,{base:2.2});
+  b.slt2(.33,7,16.1);b.slt2(.42,4.4,10.3);b.slt2(.53,4.4,10.3);b.boat(.42,6.2,10.5,11);b.boat(.475,6,10.5,12.5);b.boat(.53,6,10.5,11);b.boat(.475,3.9,10.5,11,{fun:1});b.boat(.67,8.4,5.6,10);b.boat(.56,7,10.5,9);b.derr(.55,13,1,20,8,0);for(const f of[.37,.42,.475,.53])b.cowl(f,3.2,10.3,2.8,.75);
+  b.chains(.06,.12,2);b.sky(.12,0);b.sky(.7,0);b.sky(.73,2);b.sky(.87,0);b.sky(.92,0);b.ports(.04,.28,6.8,20);b.ports(.64,.97,3.4,24);b.nets(.15,.86,22);b.wave(.13,.72);b.man(.12,2.5);b.man(.72,3);b.man(.9,2)}});
+A({id:"ironduke",n:"Iron Duke",cls:"Iron Duke class",yr:1914,nv:"uk",era:"dn",kt:"25.0",L:189.8,B:27.4,T:9,pl:"dn",sh:4,rud:2,main:"10 × 13.5 in",lay:"Five twin turrets down the middle: two ahead, one amidships, two behind",sec:"6 in",lg:"3 in",
+ note:"Jellicoe's flagship at Jutland. Same turret plan as Orion, with a proper 6-inch battery added along the front of the hull to fight off torpedo boats.",
+ dk:[[0,.64,[[0,9],[.15,8.4],[.64,7.6]]],[.64,1,[[.64,7.2],[.845,6.9],[.85,5.6],[1,5.7]]]],bow:{k:"ram",ds:2.6,y:3.8},belt:[.06,.93,3.2],
+ f(b){b.gun("iron135",.2515,0,11,0);b.gun("iron135",.3255,0,14,0);b.gun("iron135",.589,0,10.2,180);b.gun("iron135",.7515,0,12.8,180);b.gun("iron135",.826,0,9.6,180);
+  b.blk([[.34,0],[.348,4],[.405,10.2],[.44,10.2],[.515,4.4],[.548,3.6],[.552,0]],7.7,10.5,{i:.15});b.blk([[.658,0],[.664,5.4],[.708,6.4],[.728,3.4],[.73,0]],7,9.9,{i:.12});b.house(.67,.7,3.4,9.8,12);
+  for(const[f,d]of[[.235,50],[.275,70],[.315,90],[.355,90],[.4,105]])b.cas(f,6.1,d,{len:6,r:1.7,e:.35});b.cas(.425,9.1,100,{len:6,r:1.6,w:10.1,e:.3});
+  b.lg(.69,4,9.9,120,{g:"3 in AA",r:.7});b.lg(.68,2.2,12,90,{g:"3-pounder"});
+  b.ct(.353,10.4,14.6,2.2);b.house(.36,.386,4,14,16.8,{win:.7});b.plat(.35,.404,9.4,14.1);b.legs(.364,.398,4.2,10.5,13.9);b.plat(.362,.394,4.6,19);b.legs(.366,.39,2.8,16.8,18.8);
+  b.tri(.4,10.5,34.5,4,{back:-1,run:7.6,tp:54,r:.66,top:2.8,mid:26,yd:[[33,6],[42,5],[48,3.4]]});b.fun(.448,0,10.5,25.5,2.2,2.2,{base:2.2});b.fun(.5327,0,10.5,25.5,2.2,2.2,{base:2.2});b.plat(.522,.543,4.4,16);b.slt2(.527,3.6,16);b.slt2(.54,3.6,16);
+  b.slt2(.375,7,14.1);b.slt2(.67,2.6,12);b.boat(.475,4.8,10.8,12.5);b.boat(.49,2,10.8,13,{fun:1});b.boat(.555,6,7.9,10.5);b.boat(.64,7.6,7.5,9.5);b.boat(.644,2,7.5,9.5);b.derr(.505,12,-1,18,7,0);b.pole(.51,10.5,27,{r:.34,yd:[[22,3]]});for(const f of[.428,.47,.515])b.cowl(f,3.2,10.5,2.6,.75);
+  b.chains(.05,.12,2);b.sky(.12,0);b.sky(.9,0);b.sky(.935,0);b.ports(.05,.24,6.4,14);b.ports(.43,.97,4.6,34);b.nets(.14,.86,19);b.wave(.16,.72);b.man(.12,2.5);b.man(.9,2)}});
+A({id:"gangut",n:"Gangut",cls:"Gangut class",yr:1914,nv:"ru",era:"dn",kt:"24.8",L:181.2,B:26.9,T:8.8,pl:"ru",sh:4,rud:2,main:"12 × 12 in",lay:"Four triple turrets, all at the same height",sec:"4.7 in",lg:"3 in",
+ note:"Russia's first dreadnoughts. Four flat triple turrets on one long, bare deck with almost nothing above it, and a bow shaped to ride up on ice.",
+ dk:[[0,1,[[0,7.3],[.15,6.8],[.5,6.4],[.9,6.2],[1,6.3]]]],bow:{k:"ram",ds:1.6,y:3.4,ke:30},belt:[.02,.97,3],
+ f(b){b.gun("ru12t",.235,0,9.3,0);b.gun("ru12t",.4526,0,9.2,0);b.gun("ru12t",.6075,0,9.2,180);b.gun("ru12t",.819,0,9,180);
+  for(const[f,d]of[[.2,55],[.265,125],[.415,60],[.49,120],[.57,60],[.645,120],[.785,55],[.85,125]])b.cas(f,5,d,{len:5,r:1.5,e:.35});for(const f of[.28,.77])b.lg(f,5.4,b.top(f));
+  b.blk([[.274,0],[.28,2.4],[.33,3],[.335,0]],6.5,9.6,{i:.1});b.ct(.286,9.5,13.4,2);b.house(.296,.32,3.2,12.2,14.8,{win:.7});b.plat(.288,.328,6.6,12.3);b.legs(.298,.326,2.6,9.6,12.1);b.blk([[.724,0],[.728,2.6],[.77,2.4],[.775,0]],6.2,9.2,{i:.1});b.ct(.763,9.1,12.6,1.8);b.plat(.726,.758,4,11.8);b.legs(.73,.754,2.2,9.2,11.6);
+  b.fun(.3606,0,6.5,22.6,2.5,2.2,{base:2.4});b.fun(.5286,0,6.4,22.6,2.6,2.3,{base:2.4});b.pole(.3146,9.6,46,{top:28,tr:1.6,r:.55,yd:[[31,5],[38,3]]});b.pole(.734,9.2,46,{top:28,tr:1.6,r:.55,yd:[[31,5],[38,3]]});
+  b.slt2(.322,4.6,12.3);b.slt2(.745,3,11.8);b.boat(.385,6.2,6.7,11);b.boat(.5,5.6,6.7,12,{fun:1});b.boat(.555,5.8,6.7,11);b.boat(.68,5,6.6,11.5);b.boat(.685,1.8,6.6,11);b.crane(.525,7.6,6.4,7,9,150);b.crane(.525,-7.6,6.4,7,9,-150);for(const f of[.34,.385,.505,.552])b.cowl(f,3.4,6.5,3,.75);
+  b.chains(.05,.12,2);b.sky(.12,0);b.sky(.15,0);b.sky(.9,0);b.sky(.94,0);b.sky(.7,0);b.ports(.05,.19,5,11);b.ports(.87,.97,4.4,8);b.nets(.14,.88,18);b.man(.13,2.5);b.man(.69,-4);b.man(.9,2)}});
+A({id:"bretagne",n:"Bretagne",cls:"Bretagne class",yr:1915,nv:"fr",era:"dn",kt:"23.9",L:166,B:26.9,T:8.9,pl:"dn",sh:4,main:"10 × 13.4 in",lay:"Five twin turrets down the middle: two ahead, one amidships, two behind",sec:"5.5 in",lg:"3-pounder",
+ note:"Short and packed, because French docks were small. The middle turret sits up between the funnels and the sides bristle with 22 guns.",
+ dk:[[0,.72,[[0,7.9],[.15,7],[.72,6.5]]],[.72,1,[[.72,5],[1,5.1]]]],bow:{k:"clip",r:.3,ke:20},belt:[.005,.97,2.6],
+ f(b){b.gun("fr34",.185,0,9.2,0);b.gun("fr34",.258,0,12.2,0);b.gun("fr34",.483,0,12.2,0);b.gun("fr34",.718,0,10.8,180);b.gun("fr34",.791,0,7.9,180);
+  b.blk([[.29,0],[.295,4],[.33,7],[.395,7],[.4,5.4],[.565,5.4],[.575,4.2],[.655,4.2],[.69,5],[.692,0]],6.4,9.2,{i:.12});
+  for(const[f,d]of[[.225,40],[.24,60],[.305,80],[.335,90],[.41,90],[.437,90],[.464,90],[.56,90],[.587,90],[.745,120],[.765,140]])b.cas(f,f>.72?3.7:5.2,d,{len:5.4,br:.17,r:1.1,flat:f>.28&&f<.7});
+  b.ct(.3,9.1,14,2);b.house(.31,.342,4,12,14.6,{win:.7});b.plat(.302,.355,7.4,12.1);b.legs(.314,.35,4,9.2,11.9);b.house(.645,.69,3.4,9.1,12);b.plat(.64,.694,4.6,12.2);
+  b.fun(.369,0,9.2,21.4,2.9,2.1,{base:2});b.fun(.5524,0,9.2,21.4,2.4,2.4,{base:2});b.pole(.335,14.5,46,{top:28,tr:1.7,r:.6,yd:[[24,4]]});b.pole(.675,12.1,46,{top:28.4,tr:1.7,r:.6,yd:[[24,4]]});
+  b.slt2(.345,5.6,12.1);b.slt2(.66,3.4,12.2);b.boat(.415,3.8,9.5,12);b.boat(.6,3,9.5,12.5,{fun:1});b.boat(.61,6.4,6.8,10.5);b.boat(.41,8.4,6.8,10.5);b.boat(.52,7.6,6.8,10);b.crane(.525,5.6,9.2,5,9,160);b.crane(.525,-5.6,9.2,5,9,-160);for(const f of[.35,.395,.53,.58])b.cowl(f,3.1,9.2,2.6,.7);for(const f of[.44,.52])b.lg(f,5,9.2);
+  b.chains(.05,.12,2);b.sky(.12,0);b.sky(.89,0);b.sky(.93,0);b.ports(.05,.2,5,12);b.ports(.8,.97,3.4,12);b.nets(.14,.86,17);b.wave(.13,.7);b.man(.12,2.5);b.man(.9,2)}});
+A({id:"penn",n:"Pennsylvania",cls:"Pennsylvania class",yr:1916,nv:"us",era:"dn",kt:"31.4",L:185.3,B:29.6,T:8.8,pl:"us",sh:4,main:"12 × 14 in",lay:"Four triple turrets in two stacked pairs",sec:"5 in",lg:"3 in AA",
+ note:"Arizona's sister. Triple turrets fit twelve guns in just four mounts, and burning oil instead of coal meant she needed only one funnel.",
+ dk:[[0,.63,[[0,8.6],[.15,7.9],[.63,7.4]]],[.63,1,[[.63,4.9],[1,5.1]]]],bow:{k:"ram",ds:1.9,y:4},belt:[.05,.9,2.5],
+ f(b){b.gun("penn14",.192,0,10.3,0);b.gun("penn14",.266,0,13.5,0);b.gun("penn14",.7,0,11,180);b.gun("penn14",.775,0,7.8,180);
+  b.blk([[.302,0],[.307,3.8],[.335,7.6],[.57,7.6],[.598,4.6],[.603,0]],7.2,10,{i:.12});for(const f of[.34,.385,.43,.475,.52,.565])b.cas(f,5.9,90,{len:5.8,r:1.5,flat:1});for(const[f,d]of[[.14,45],[.21,70]])b.cas(f,6.2,d,{len:5.8,r:1.4});for(const f of[.36,.55])b.shd(f,8.9,7.5,90,{g:"5 in"});b.cas(.94,3.3,140,{len:5.8,r:1.2,flat:1});
+  b.ct(.312,9.9,15,2.3);b.house(.322,.352,4.2,13.4,16,{win:.7});b.plat(.312,.366,7.4,13.5);b.legs(.326,.36,4,10,13.3);
+  b.cage(.362,10,37,3.9,1.6,{slt:[.3,.46]});b.cage(.545,10,37,3.9,1.6,{slt:[.3,.46]});b.fun(.445,0,10,25.5,3.6,2.5,{base:2.4,pipe:[1,-1]});
+  b.boat(.4,5.6,10.3,11);b.boat(.49,5.4,10.3,12.5);b.boat(.5,2.8,10.3,12,{fun:1});b.boat(.4,2.4,10.3,10);b.goose(.43,7.7,9.8,8.6,-1,8);b.goose(.49,7.7,9.8,8.6,1,8);for(const f of[.41,.48,.58])b.cowl(f,3.4,10,3,.75);for(const f of[.325,.585])b.lg(f,6,10,90,{r:.7});
+  AMER(b,6);b.sky(.86,0);b.sky(.9,0);b.sky(.94,0);b.ports(.65,.97,3.1,22);b.wave(.12,.7);b.man(.12,2.5);b.man(.88,-3)}});
+// ================= TREATY AND FAST BATTLESHIPS =================
+A({id:"nelson",n:"Nelson",cls:"Nelson class",yr:1927,nv:"uk",era:"fast",kt:"34.0",L:216.5,B:32.3,T:9.2,pl:"nel",sh:2,main:"9 × 16 in",lay:"Three triple turrets, all ahead of the bridge",sec:"6 in",lg:"2-pounder and 4.7 in",
+ note:"The treaty capped her at 35,000 tons, so the designers put every big gun up front and armored one short stretch instead of the whole ship.",
+ dk:[[0,1,[[0,10],[.1,9.2],[.3,8.6],[.9,8.5],[1,8.6]]]],bow:{k:"clip",r:1.9},belt:[.26,.84,4.4],stern:"cruiser",
+ f(b){b.gun("nelson16",.3034,0,11.8,0);b.gun("nelson16",.394,0,14.8,0);b.gun("nelson16",.5,0,11.8,0);
+  b.blk([[.538,0],[.542,3],[.565,6],[.635,9.4],[.745,9.4],[.78,6.2],[.785,0]],8.3,11.2,{i:.15});b.blk([[.545,0],[.549,2.8],[.57,4.8],[.64,5.4],[.64,0]],11.1,14,{i:.15});b.blk([[.788,0],[.79,5.2],[.892,5.2],[.895,0]],8.3,11.2,{i:.15});
+  b.ct(.562,13.9,18,2.3);b.dir(.562,0,18,{r:1.5,bar:6});
+  {const o=(k,a,z)=>[[.577+a,0],[.577+a,2.1*k],[.584+a,4.3*k],[.612-z,4.6*k],[.622-z,3.2*k],[.622-z,0]];b.blk(o(1.12,0,0),13.9,22,{i:.1});b.blk(o(1.02,.001,0),21.9,31,{i:.1});b.blk(o(.9,.004,.008),30.9,34,{i:.1});for(const y of[18.4,24,27.6])b.blk(o(1.04,-.001,.01),y,y+.9,{i:0,c:b.K.glass,top:b.K.glass});for(const y of[22,27,31])b.plat(.574,.624,5.4,y,{rail:.8})}
+  b.dir(.59,0,34,{r:1.7,bar:5,h:2});b.dir(.607,2.6,31.2,{r:1.2,bar:4});b.pole(.622,31,48,{r:.5,top:37.6,tr:1.9});
+  b.fun(.7227,0,11.2,25,3.5,2.6,{base:2.6});b.tri(.83,11.2,31,4.4,{run:9,tp:60,r:.7,top:3.2,yd:[[38,4],[46,5],[54,3]]});b.house(.84,.885,3.6,11.2,13.6);b.dir(.872,0,13.6,{r:1.7,bar:7,h:2,deg:180});
+  for(const[f,w]of[[.7627,12],[.801,11],[.837,9.4]])b.gun2("n6tw",f,w,10.8,0,"sec");
+  for(const[f,w]of[[.66,7.8],[.715,7.8]])b.arm("op5","light",f,w,11.2,90,1.3,"4.7 in AA");b.arm("op5","light",.9,6.2,8.6,180,1.3,"4.7 in AA");b.arm("pom8","light",.69,5.6,11.3,90,1.7,"2-pounder eight-barrel mount");b.arm("pom8","light",.805,4,11.3,110,1.7,"2-pounder eight-barrel mount");
+  b.slt2(.735,4.6,13.8);b.boat(.768,4.8,11.5,13);b.boat(.768,1.7,11.5,13.5,{fun:1});b.boat(.683,14,8.8,10);b.boat(.56,10.6,8.8,10);b.crane(.635,13.4,8.6,8,20,8);
+  b.chains(.07,.12,2.2);b.cap(.13,2);b.wave(.145,.8);b.sky(.2,3);b.sky(.24,0);b.sky(.93,0);b.ports(.04,.5,6.4,34);b.ports(.5,.97,6.4,34);b.ports(.04,.97,3.6,60);b.man(.18,3);b.man(.92,2);b.man(.44,-9)}});
+A({id:"dunk",n:"Dunkerque",cls:"Dunkerque class",yr:1937,nv:"fr",era:"fast",kt:"26.5",L:215.1,B:31.1,T:8.9,pl:"dunk",sh:4,main:"8 × 13 in",lay:"Two quad turrets, both ahead of the bridge",sec:"5.1 in",lg:"37 mm",
+ note:"Fast enough to run down Germany's pocket battleships. Four guns to a turret, a tower instead of a mast, and a seaplane hangar on the stern.",
+ dk:[[0,1,[[0,10.4],[.06,9.4],[.17,7.9],[.35,6.6],[.6,5.8],[.9,5.4],[1,6]]]],bow:{k:"clip",r:3.3},belt:[.28,.83,2.4],stern:"cruiser",steel:[[0,.19]],
+ f(b){b.gun("dunk13",.2514,0,9.5,0);b.gun("dunk13",.383,0,12.2,0);
+  b.blk([[.44,0],[.444,3],[.47,5.6],[.535,8.4],[.62,8.6],[.66,6.6],[.74,6.2],[.765,4.2],[.86,4.2],[.862,0]],5.5,8.9,{i:.12});b.blk([[.45,0],[.454,2.6],[.475,4.6],[.53,5.6],[.65,5.6],[.74,4.6],[.855,3.8],[.857,0]],8.8,11,{i:.12});
+  b.ct(.455,10.9,16.4,2.4);b.dir(.455,0,16.4,{r:1.5,bar:6});b.plat(.446,.49,7.2,14.6);
+  {const r=(y0,y1,a,c)=>b.blk([[.5-a/215,0],[.5-a/215,c*.6],[.5-a*.5/215,c],[.5+a*.5/215,c],[.5+a/215,c*.6],[.5+a/215,0]],y0,y1,{i:.08});r(10.9,18,4.4,4);r(17.9,28,3.9,3.5);r(27.9,33,3.1,2.9);for(const[y,k]of[[17.6,5.4],[22.4,5.6],[27.6,5]])b.plat(.478,.521,k,y,{rail:.8});b.blk([[.5-4.1/215,0],[.5-4.1/215,2],[.5-2/215,3.7],[.505,3.7],[.505,0]],24.6,25.6,{i:0,c:b.K.glass,top:b.K.glass})}
+  b.dir(.5,0,33,{r:2,bar:9,h:2.2});b.dir(.5,0,35.8,{r:1.6,bar:6,h:1.8});b.dir(.5,0,38.2,{r:1.2,bar:3.4,h:1.4});b.pole(.5,39.6,48,{r:.2,yd:[[43,3]]});b.yard(.5,31,6.5);
+  b.fun(.608,0,11,24,3.9,3,{base:2,cap:1,pipe:[]});b.box(.608,0,8.6,3.6,24,25.6,b.K.cap);b.plat(.59,.635,5,16);b.slt2(.625,4,16);b.slt2(.63,4,11);
+  b.blk([[.706,0],[.708,2.4],[.745,2.6],[.747,0]],10.9,15,{i:.1});b.ct(.7255,14.9,20,1.8);b.dir(.7255,0,20,{r:1.8,bar:7,h:2,deg:180});b.dir(.7255,0,22.4,{r:1.3,bar:4,h:1.5,deg:180});b.pole(.7255,24,36,{r:.3,yd:[[31,3.6]]});
+  b.gun("fr13q",.78,0,12.6,180,"sec",10.9);b.gun2("fr13q",.7366,8.2,7.5,180,"sec");b.gun2("fr13d",.5587,10.9,7.6,0,"sec");
+  for(const[f,w]of[[.54,8],[.68,7.4],[.655,5.4]])b.arm("oer20","light",f,w,w<6?11:9,90,.8,"13 mm and 37 mm AA");b.arm("t96","light",.83,3,11,90,.9,"13 mm and 37 mm AA");b.arm("t96","light",.47,5.4,11,60,.9,"13 mm and 37 mm AA");
+  b.boat(.565,3.2,11.2,12);b.boat(.565,6.6,9.2,11,{fun:1});b.boat(.565,0,11.2,12);b.derr(.505,13,-1,14,12,4);b.derr(.505,13,-1,14,12,-4);
+  b.box(.92,0,20,1.1,6.4,7.5,b.K.wall2);b.box(.94,0,3.4,3.4,5.4,6.4,b.K.wall2);b.crane(.868,0,8.9,4,13,160);
+  b.chains(.05,.12,2);b.cap(.13,2.4);b.wave(.185,.95);b.sky(.3,5);b.sky(.89,3);b.ports(.05,.97,4.2,56);b.man(.2,4);b.man(.89,-3);b.man(.43,7)}});
+A({id:"yamato",n:"Yamato",cls:"Yamato class",yr:1941,nv:"jp",era:"fast",kt:"72.8",L:263,B:38.9,T:10.4,pl:"yam",th:.03,sh:4,rud:2,main:"9 × 18.1 in",lay:"Three triple turrets: two ahead, one behind",sec:"6.1 in",lg:"25 mm",
+ note:"The biggest battleship ever built, with the biggest guns. Each of her three turrets weighed about as much as a whole destroyer.",
+ dk:[[0,1,[[0,10.2],[.06,9.2],[.15,7.6],[.26,6.5],[.33,6.5],[.44,7.7],[.55,8.1],[.66,7.9],[.76,7.3],[.86,6.6],[1,6.2]]]],bow:{k:"clip",r:5.6},bulb:[3.4,2.9,-7.1],belt:[.25,.77,1.4],stern:"cruiser",steel:[[0,.175],[.765,1]],
+ f(b){const m=v=>v/263,K=b.K;b.gun("yam18",.3075,0,9.6,0);b.gun("yam18",.397,0,12.9,0);b.gun("yam18",.737,0,10.3,180);
+  b.blk([[.436,0],[.438,3.2],[.462,5.4],[.49,9.4],[.52,10.2],[.625,10.2],[.655,6.6],[.69,4.2],[.697,0]],7,12.1,{i:.12});b.blk([[.474,0],[.476,3.6],[.494,6.8],[.62,6.8],[.64,4.4],[.643,0]],12,15.8,{i:.15});
+  b.gun("yam61",.458,0,15.3,0,"sec",12);b.gun("yam61",.6805,0,14,180,"sec",11.6);b.gun2("yam61",.5775,13.2,10.9,0,"sec");
+  for(const[f,w,y]of[[.543,8.5,13.9],[.6215,8.5,13.9]])b.gun2("jp5",f,w,y,f<.58?50:130,"sec",12);b.gun2("jp5",.583,6.5,18,90,"sec",15.8);
+  // tower bridge
+  {const t=(y0,y1,a,c,x=.5085)=>b.blk([[x-m(a),0],[x-m(a),c*.55],[x-m(a*.55),c],[x+m(a*.6),c],[x+m(a),c*.6],[x+m(a),0]],y0,y1,{i:.1});t(12,21,5.9,4.6);t(20.9,27,5,3.9);t(26.9,33,4.3,3.4,.509);t(32.9,36,3.6,3,.5095);
+   for(const[y,a,w]of[[18,6.8,6.2],[21.3,6.4,5.8],[24.6,5.8,5.2],[28.3,5.4,4.9],[31.4,5,4.5]])b.plat(.5085-m(a),.5085+m(a*.7),w,y,{rail:.85});
+   b.lean([[.5085-m(5),0],[.5085-m(5),2.6],[.5085-m(2.6),4.1],[.5085,4.1],[.5085,0]],[[.5085-m(5),0],[.5085-m(5),2.6],[.5085-m(2.6),4.1],[.5085,4.1],[.5085,0]],22.6,23.7,{c:K.glass,top:K.glass});b.blk([[.5095-m(3.9),0],[.5095-m(3.9),2],[.5095-m(2),3.2],[.5095,3.2],[.5095,0]],33.9,34.9,{i:0,c:K.glass,top:K.glass})}
+  b.dir(.5095,0,36,{r:2.3,bar:15,h:2.4,g:"main gun director"});b.dir(.5095,0,38.7,{r:1.3,bar:3,h:1.5,g:"main gun director"});b.pole(.5125,38.4,46,{r:.25,yd:[[42.4,3.4]]});b.yard(.5125,33.4,6.6);
+  for(const[f,w]of[[.4935,4.6],[.528,5.6]])b.dir(f,w,f<.5?15.8:15.8,{r:1.25,bar:4.5,h:1.6,deg:f<.5?40:90,g:"5-inch director"});
+  // raked funnel with the mast leaning back over it
+  b.fun(.574,0,15.8,30.4,4.5,3.3,{base:2.4,rake:.27,tp:.94,pipe:[],hoops:[.3,.62]});b.plat(.556,.6,5.6,20.2);for(const f of[.562,.592])b.slt2(f,4.8,20.3);b.slt2(.577,5.3,20.3);
+  b.tb(b.pt(.617,15.6,0),b.pt(.645,42,0),.5,7);for(const g of[1,-1])b.tb(b.pt(.6225,15.6,g*3),b.pt(.637,34.2,g*.3),.36,6);b.tb(b.pt(.628,20,0),b.pt(.667,37.4,0),.3,6);for(const[y,f,e]of[[25.5,.6275,.6405],[31,.6333,.6527],[35.5,.6381,.6627]])b.tb(b.pt(f,y,0),b.pt(e,y-.6,0),.14,4);b.yard(.6395,37,6.4);b.plat(.628,.642,1.8,33.4);
+  // after tower
+  b.ct(.6535,12,20.6,2.5);b.plat(.643,.664,4,17);b.dir(.6535,0,20.6,{r:1.9,bar:10,h:2,deg:180,g:"main gun director"});b.dir(.6535,0,23,{r:1.2,bar:3,h:1.4,deg:180,g:"main gun director"});
+  for(const[f,w,y,d]of[[.4835,6,12.1,35],[.557,5.2,20.2,70],[.606,5.3,15.8,110],[.641,6.4,12.1,140]]){b.tub(f,w,y,2);b.arm("t96","light",f,w,y+.02,d,1.2,"25 mm three-barrel mount")}
+  // stern: catapults, crane, aircraft rails
+  for(const g of[1,-1]){const A_=b.X(.985),C_=b.X(.913),w=g*9.6;b.tb([A_,7.9,w],[C_,7.9,w],.28,4);b.tb([A_,6.9,w],[C_,6.9,w],.28,4);for(let i=0;i<9;i++){const x=A_+(C_-A_)*i/8,x2=A_+(C_-A_)*Math.min(8,i+1)/8;b.tb([x,6.9,w],[x2,7.9,w],.12,3)}b.ct2&&0}
+  b.box(.949,9.6,2.6,2.6,5.6,6.9,K.wall2);b.pole(.969,6.2,19.6,{r:.7});b.derr(.969,8,1,18,4.4);b.derr(.969,18.6,1,17.6,-5.6);
+  for(const g of[3.4,6.2])b.box(.855,g,42,.22,b.top(.855),b.top(.855)+.24,"#8A4B3C");b.box(.8,0,7,4,b.top(.8)-.1,b.top(.8)+.35,K.wall2);
+  b.chains(.035,.125,2.3);b.cap(.14,3);b.wave(.245,.8);b.sky(.2,0);b.sky(.84,0);b.cowl(.47,7.6,7.6,2.6,.8);b.cowl(.7,8,7.8,2.4,.8,-1);b.ports(.05,.28,5,18);b.ports(.28,.9,4.6,46);b.man(.2,5);b.man(.27,-8);b.man(.88,4);b.man(.68,12)}});
+const IOWA=(b,m)=>{b.gun("iowa16",.258,0,11.6,0);b.gun("iowa16",.34,0,14.9,0);b.gun("iowa16",.72,0,11.2,180);
+  b.blk([[.37,0],[.374,2.6],[.4,6.6],[.42,9.8],[.48,10.6],[.58,10.6],[.6,9.2],[.655,8],[.675,4.6],[.678,0]],7.8,11.3,{i:.15});b.blk([[.376,0],[.38,2.4],[.404,5],[.61,5.6],[.645,4.6],[.648,0]],11.2,14,{i:.15});
+  b.ct(.381,13.9,20,2.6);b.blk([[.388,0],[.392,2.6],[.404,4.6],[.43,4.6],[.434,0]],13.9,17.4,{i:.12});b.house(.384,.424,4.2,17.3,20,{win:.55});b.plat(.382,.43,7.4,17.4);
+  const r=(y0,y1,k)=>b.blk([[.41-4.4*k/270,0],[.41-4.4*k/270,1.7*k],[.41-2.4*k/270,3.4*k],[.41+2.4*k/270,3.4*k],[.41+4.4*k/270,1.7*k],[.41+4.4*k/270,0]],y0,y1,{i:.12});r(19.9,26,1);r(25.9,33,.84);b.plat(.392,.428,4.8,25.8);b.plat(.394,.426,4.2,30.6);b.dir(.41,0,33,{r:1.9,bar:8,h:2.1,rad:"mk8",g:"main gun director"});
+  b.fun(.447,0,14,27,3.5,3,{base:2.2,tp:.95,pipe:[1]});b.fun(.563,0,14,26.4,4.1,3.1,{base:2.2,tp:.95,pipe:[-1]});
+  b.dir(.386,0,20,{r:1.7,bar:4.6,h:1.9,rad:m?"dish":"mk12",g:"5-inch director"});b.dir(.494,4.6,14,{r:1.7,bar:4.6,h:1.9,rad:m?"dish":"mk12",deg:60,g:"5-inch director"});b.dir(.638,0,14.9,{r:1.7,bar:4.6,h:1.9,rad:m?"dish":"mk12",deg:180,g:"5-inch director"});b.box(.638,0,4,4,13.9,15);
+  b.blk([[.598,0],[.6,2.8],[.625,2.8],[.627,0]],13.9,22,{i:.12});b.dir(.615,0,22,{r:1.9,bar:8,h:2.1,rad:"mk8",deg:180,g:"main gun director"});
+  b.boat(.615,8.4,11.5,9);b.chains(.04,.15,2.4);b.cap(.165,2.6);b.wave(.205,.9);b.sky(.24,0);b.sky(.8,3.4);b.ports(.06,.3,6.6,26);b.ports(.3,.96,4.6,60);b.man(.19,3);b.man(.85,-4);b.man(.68,8);b.man(.3,-9)};
+const IW={nv:"us",era:"fast",L:270.4,B:33,T:11,pl:"fast",sh:4,rud:2,stern:"cruiser",main:"9 × 16 in",lay:"Three triple turrets: two ahead, one behind",sec:"5 in",dk:[[0,1,[[0,12.4],[.05,10.9],[.15,9],[.3,8.1],[.6,7.7],[.9,7.4],[1,7.6]]]],bow:{k:"clip",r:7.6},belt:[.27,.75,1.5]};
+A({...IW,id:"iowa",n:"Iowa",cls:"Iowa class",yr:1943,kt:"57.5",lg:"20 mm",steel:[[0,.115],[.94,1]],
+ note:"Long, thin and very fast at 33 knots, built to keep up with aircraft carriers. By 1945 nearly every open spot on deck held an anti-aircraft gun.",
+ f(b){IOWA(b,0);for(const[f,w,d]of[[.43,9,0],[.476,11.4,0],[.522,11.4,0],[.568,9.2,180],[.615,10.6,180]])b.gun2("tw5",f,w,f===.476||f===.522?13.2:f===.615?9.6:13,d||12,"sec",f===.615?undefined:11.2);
+  b.pole(.413,33,48,{r:.32,yd:[[41,4.6]]});b.box(.413,0,1,5.4,42.6,45.4,"#A7AFB5");b.pole(.592,14,42,{r:.55,top:33,tr:1.7,yd:[[36,5]]});b.box(.592,0,.8,4.6,38,40.4,"#A7AFB5");
+  const q=(f,w,y,d)=>{b.tub(f,w,y,2.3);b.arm("bof4","light",f,w,y,d,1.5,"40 mm four-barrel mount")};q(.34,0,17.2,0);q(.3,9,8.2,30);q(.37,8.4,8.2,50);q(.545,6.6,14,90);q(.59,5.6,14,90);q(.665,10.4,7.9,120);q(.72,0,14.5,180);q(.84,9.4,7.6,140);q(.93,6.6,7.5,165);q(.47,5.8,14,90);
+  for(const[f,w]of[[.14,5],[.19,7.4],[.225,9],[.76,13],[.785,12.8],[.81,12],[.88,10]])b.arm("oer20","light",f,w,b.top(f),f<.5?40:140,.8,"20 mm");for(const f of[.5,.535])b.arm("oer20","light",f,13.2,7.9,90,.8,"20 mm");
+  {const s=(w,a)=>{const x0=b.X(.878),x1=b.X(.955);b.tb([x0,8.4,w*.9],[x1,8.4,w*.62],.55,4)};s(8.6);s(-8.6)}b.crane(.975,0,7.6,6,9,20)}});
+A({...IW,id:"iowa84",n:"Iowa, rebuilt",tag:"Iowa",cls:"Iowa class, rebuilt",yr:1984,kt:"57.5",lg:"20 mm Phalanx",steel:[[0,.19],[.8,1]],main:"9 × 16 in",
+ note:"Brought back in the 1980s with 32 Tomahawks, 16 Harpoons and four Phalanx guns. Four of the ten 5-inch mounts came off to make room.",
+ f(b){IOWA(b,1);for(const[f,w,d]of[[.432,9.2,0],[.5,11.4,10],[.608,9.6,180]])b.gun2("tw5",f,w,f===.608?12.9:13.1,d||12,"sec",11.2);
+  b.pole(.413,33,50,{r:.55,yd:[[40,5.2],[45,3]]});b.box(.418,0,2.4,7.4,36.6,39.6,"#B4BBC0");b.tri(.592,14,36,3.4,{run:6,tp:46,top:1.8,yd:[[38,4.4]]});
+  for(const[f,w,y,d]of[[.53,4.4,14,40],[.548,8.2,11.4,60],[.6,6.6,14,120],[.628,5.8,11.4,140]])b.arm("abl","launch",f,w,y,d,1.9,"Tomahawk box");for(const f of[.535,.58])b.arm("harp","launch",f,7.6,f<.55?14:11.4,90,1.3,"Harpoon rack");
+  b.arm("phx","light",.404,4.6,20,45,1.2,"Phalanx");b.arm("phx","light",.583,4.4,17,110,1.2,"Phalanx");b.box(.583,4.4,2.8,2.8,13.9,17);
+  {const c=b.X(.914),y=b.top(.914)+.05,I=Arms.t.I,W="#E6EBEE",B=b.B;Arms.t.band(B,c,0,5.4,5.8,y,W,0,Arms.t.TAU,24);const L=(x0,x1,z0,z1)=>B.quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1],W,7,[0,1,0]);L(c-10,c+10,-.2,.2);L(c-.2,c+.2,-9,9);L(c+10,c+10.4,-10,10);L(c-10.4,c-10,-8.4,8.4)}}});
+A({id:"trump",n:"Trump class",tag:"Defiant",cls:"USS Defiant, planned",yr:2036,nv:"us",era:"fast",kt:"35",L:263,B:33.5,T:8.6,pl:"mod",sh:4,rud:2,main:"32 MJ railgun",lay:"A railgun on the bow, with 140 missiles in the deck behind it",sec:"5 in",lg:"RAM and lasers",
+ note:"The Navy's plan for its first new battleship since 1944, announced in December 2025. Missiles, a railgun and lasers take the place of big gun turrets. None has been built, so this follows the Navy's own pictures.",
+ dk:[[0,.836,[[0,12],[.05,11.3],[.14,10.5],[.3,10],[.836,10]]],[.836,1,[[.836,5.7],[1,5.7]]]],bow:{k:"clip",r:11.4},bulb:[7.4,2.3,-6.3],stern:"flat",steel:[[0,1]],
+ f(b){const m=v=>v/263,K=b.K,D=f=>b.H.D(f*263),Y1=13.2,R=25;
+  b.gun("rail32",.15,0,b.top(.15)+2.5,0);b.tubes(.2,0,b.top(.2),2,2);b.vls(.2435,0,b.top(.2435),2,2);b.arm("mk45d","sec",.2925,8.4,b.top(.2925)-.05,0,1.9,"5 in Mark 45 gun",8);b.vls(.3265,0,b.top(.3265),2,2);
+  // the raised side plating carries the full width of the hull back to the hangar
+  b.blk([[.345,0],[.347,5.4],[.366,6.6],[.385,D(.385)-.5],[.42,D(.42)-.12],[.6,D(.6)-.12],[.835,D(.835)-.12],[.8352,0]],9.9,Y1,{up:[[.348,0],[.35,4.9],[.369,6],[.389,D(.385)-1.6],[.42,D(.42)-1],[.6,D(.6)-1],[.835,D(.835)-.9],[.8352,0]]});
+  // forward house and bridge, then the mast growing out of its back
+  const a=[[.372,0],[.3735,5.8],[.394,12],[.472,12],[.5,7.4],[.502,0]],c=[[.385,0],[.3865,4.1],[.401,8.3],[.466,8.3],[.488,5.2],[.49,0]];b.lean(a,c,Y1-.05,R,{win:[[21.4,22.9,.43]]});b.blk([[.392,0],[.393,3.4],[.405,6.4],[.455,6.4],[.457,0]],R-.05,26.5,{i:.5});
+  b.blk([[.447,0],[.449,3.6],[.462,5],[.494,4.6],[.499,2.6],[.5,0]],R-6,38.5,{up:[[.463,0],[.464,1.7],[.468,2.3],[.482,2.3],[.4865,1.5],[.487,0]]});b.oct(.4655,1.55,31.6,1.5,40,14);
+  b.pole(.475,38.4,48,{r:.42,yd:[[41.5,4.4],[44,2.6]]});b.ct(.475,38.4,39.5,1.5);b.box(.475,0,1.1,3.6,44.6,45.7,"#AEB6BC");
+  b.oct(.3835,7.7,18.4,2.5,38,15);b.oct(.435,10.25,18.4,2.5,90,16);b.oct(.487,7.65,18.2,2,138,13);
+  // amidships
+  for(const f of[.524,.55])b.boat(f,9.6,Y1,9.5,{fun:1});b.crane(.537,4.6,Y1,4,9,62);b.box(.572,0,9,7,Y1-.1,Y1+2.4);b.box(.522,0,6,5,Y1-.1,Y1+1.6);
+  // after house
+  const e=[[.596,0],[.5975,6.4],[.613,11.3],[.688,11.3],[.707,8.8],[.709,0]],g=[[.611,0],[.6125,4.9],[.623,8.2],[.683,8.2],[.696,6.6],[.6975,0]];b.blk(e,Y1-.05,R,{up:g});b.blk([[.628,0],[.63,3.6],[.638,4.6],[.67,4.6],[.672,0]],R-.05,28.4,{i:.5});
+  b.oct(.7,8.9,18.6,2.5,146,11);b.oct(.653,9.85,18.6,2.5,90,16);b.oct(.6065,8.3,18.4,2,42,15);b.pole(.64,28.3,38,{r:.35,yd:[[33.5,2.6]]});
+  const dome=(f,w,y,r)=>{for(const s of w?[1,-1]:[1]){Arms.t.cy(b.B,b.X(f),s*w,r*.7,y-.1,y+.5,K.wall2,{n:10});Arms.t.rev(b.B,[[-r,.04],[-r*.7,r*.7],[0,r],[r*.7,r*.7],[r,.04]].map(([x,q])=>[b.X(f)+x,q]),"#D5DADD",Arms.t.I(),b.hi?12:6,y+.5+r*.8,s*w)}};dome(.646,3.1,28.4,1.35);dome(.421,4.6,26.5,1.2);dome(.69,0,R,1.5);
+  b.vls(.745,0,Y1,2,4);b.box(.745,0,7,17.6,Y1-.1,Y1+.12,K.wall2);
+  // weapons for close range
+  b.box(.357,0,4.4,4.4,Y1-.1,Y1+1.1);b.arm("ram","light",.357,0,Y1+1.1,0,1.1,"RAM missile launcher");b.arm("ram","light",.72,0,Y1,180,1.1,"RAM missile launcher");b.arm("helios","light",.409,0,26.5,0,1.1,"laser");b.arm("helios","light",.661,0,28.4,180,1.1,"laser");for(const[f,w,d]of[[.508,13.4,80],[.823,13.6,140]])b.arm("mk38","light",f,w,Y1,d,.9,"30 mm gun");
+  // flight deck: hangar doors, landing circle, lines
+  {const B=b.B,I=Arms.t.I,W="#E6EBEE",y=5.76,x0=b.X(.837),x1=b.X(.998),Q=(a,c,z0,z1,col,yy=y)=>B.quad([a,yy,z0],[c,yy,z0],[c,yy,z1],[a,yy,z1],col,7,[0,1,0]),X=b.X(.921);Arms.t.band(B,X,0,6,6.45,y,W,0,Arms.t.TAU,26);Q(X-15,X+15,-.22,.22,W);Q(X-.22,X+.22,-12,12,W);for(const z of[12,-12])Q(x1+1.5,x0-2,z-.2,z+.2,W);Q(x1+1.5,x1+1.9,-12,12,W);
+   const x=b.X(.8362);for(const z of[1,-1]){const id=I();for(let n=0;n<5;n++){const h0=5.8+n*1.28;B.quad([x-.12,h0,z*1.4],[x-.12,h0,z*11.2],[x-.12,h0+1.28,z*11.2],[x-.12,h0+1.28,z*1.4],n?(n%2?"#AEB7BD":"#A3ADB4"):"#C77A2E",id+(n?1+n%2:0),[-1,0,0])}}B.box(x-.9,x,13.3,15.2,-1.4,1.4,K.wall,I());B.box(x-.95,x-.85,13.9,14.8,-1.1,1.1,K.glass,I())}
+  b.num("1",.085,5.4,.95);b.chains(.035,.1,1.6);b.cap(.27,7.6);b.man(.17,4);b.man(.9,-6);b.man(.95,5);b.man(.56,10,Y1)}});
+}
+// A battleship for the ship designer: one of the real layouts, stretched to the player's size, with every gun on a spot that can be changed.
+// q: {id, sx, sy, sz, bow, paint, period}. Guns keep their true size; only the places they stand on move with the hull.
+BB.ship=(V,q)=>{const{Mesh,lerp}=Kit,{cy,bx,I}=Arms.t,{cl,lin}=BB,S=BB.LIST.find(s=>s.id===q.id),HUE={dark:["#6F7A83","#7E8992"],haze:["#98A2AA","#A8B2B9"]},m=BB.build(S,{sites:1,period:q.period,hue:q.paint==="dazzle"?["#8A959D","#98A3AB"]:HUE[q.paint]}),H=m.H,CX=S.L/2,{sx,sy,sz}=q;
+ const bowX=(x,y)=>{const f=(CX-x)/S.L;if(f>.14||q.bow!=="rake"&&q.bow!=="blunt")return 0;const t=Math.pow((.14-f)/.14,1.5);return q.bow==="rake"?t*Math.max(0,y)*.5:-t*(2.4+Math.max(0,y)*.22)};
+ const at=(x,y,z)=>[(x+bowX(x,y))*sx,y*sy,z*sz];
+ const fitIn=M=>{const D=new Mesh(),n=M.p.length;D.p=new Array(n);D.n=new Array(n);D.c=M.c;D.i=M.i;for(let i=0;i<n;i+=3){const a=at(M.p[i],M.p[i+1],M.p[i+2]);D.p[i]=a[0];D.p[i+1]=a[1];D.p[i+2]=a[2];const u=M.n[i]/sx,v=M.n[i+1]/sy,w=M.n[i+2]/sz,l=Math.hypot(u,v,w)||1;D.n[i]=u/l;D.n[i+1]=v/l;D.n[i+2]=w/l}return D};
+ const G=new THREE.Group(),put=M=>{const x=V.mesh(M);G.add(x);V.cast(x);return x};
+ if(q.paint==="dazzle"){const h=m.hull,C=["#3D4A55","#C3CBCF","#7C8B95","#23303A"].map(Kit.hex),c=h.c.slice();for(let i=0;i<h.p.length/3;i+=3){if(h.i[i]!==1)continue;let x=0,y=0;for(let k=0;k<3;k++){x+=h.p[(i+k)*3]/3;y+=h.p[(i+k)*3+1]/3}const t=Math.floor((x+(h.p[i*3+2]>0?1:-1)*y*2.2+400)/13),col=C[(t*7+(t>>2))%4];for(let k=0;k<3;k++)for(let j=0;j<3;j++)c[(i+k)*3+j]=col[j]}h.c=c}
+ put(fitIn(m.hull));put(fitIn(m.dk));const body=put(fitIn(m.B));
+ // where each deck is, so shadows of what stands on it can follow its curve
+ const decks=H.secs.map(c=>{const a=Math.max(c.a,H.ds+1),b=Math.min(c.b,H.de-.5),x0=CX-b,x1=CX-a;return[lin(x=>H.top(cl(CX-x/sx,a,b-.02))*sy,x0*sx,x1*sx,6).replaceAll("q_","x"),`q.x<${(x0*sx).toFixed(1)}||q.x>${(x1*sx).toFixed(1)}||abs(q.z)>${lin(x=>Math.max(0,H.D(CX-x/sx)-.1)*sz,x0*sx,x1*sx,12).replaceAll("q_","q.x")}`]}),onDeck=x=>{for(const[y,i]of decks)V.castOn(x,0,i,y)};
+ onDeck(body);
+ const yd=-S.T*sy-1.9;{const K=new Mesh();for(let s=S.L*.14;s<S.L*.84;s+=5.2)K.box((CX-s-.8)*sx,(CX-s+.8)*sx,yd,-S.T*sy,-1.6,1.6,"#A39782",50);put(K)}
+ // ---------- the spots ----------
+ const sites={},pads={},fits={},NAME=["mf","mm","mr","st","sg","lt","cf","cm","cr","hy","la","hp","dr"];for(const s of m.sites){const k=s.s;(sites[k]=sites[k]||[]).push(s);if(s.k==="c"){const e=at(...s.o);s.o=e;const d=[s.d[0],0,s.d[2]],l=Math.hypot(...d)||1;s.d=d.map(v=>v/l)}else{const e=at(s.x,s.y,s.z);s.x=e[0];s.y=e[1];s.z=e[2];if(s.d!==undefined)s.d*=sy}}
+ for(const k in m.pads){const x=V.mesh(fitIn(m.pads[k]));G.add(x);pads[k]=x}
+ const spots=NAME.filter(k=>sites[k]).map(k=>{const A=sites[k],P=A.map(s=>s.k==="c"?s.o:[s.x,s.y,s.z]),x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0])),y=P.reduce((t,p)=>t+p[1],0)/P.length,w=Math.max(...P.map(p=>Math.abs(p[2]))),rear=k==="mr"||k==="cr";return{id:k,at:[(x0+x1)/2,y+1,k==="sg"?w*.6:0],az:rear?2.3:k==="sg"?1.2:k[0]==="c"||k==="hy"?.6:.95,el:k[0]==="c"||k==="hy"?.75:k==="sg"?.3:.5,tall:Math.max(k[0]==="m"?34:16,Math.min(90,(x1-x0)*.62+(k[0]==="m"?22:12)))}});
+ // ---------- what goes on them ----------
+ const SIDE={g3:[3.6,.12],g4:[4.2,.15],g5:[4.8,.18],g6:[5.2,.2],g75:[6.4,.27]},GC=m.GC,RAD=Math.PI/180;
+ const arm=(D,id,x,y,z,a,e)=>{D.stamp(m.tint(BG.full(id,e)),x,y,z,a)};
+ const gunTube=(D,s,len,br)=>{const{o,d,R}=s,p=(t,u=0)=>[o[0]+d[0]*t,o[1]+u,o[2]+d[2]*t],id=I();D.tube(p(R-.4),p(R+len*.45,.05),br*1.25,GC.g,id,8,br);D.tube(p(R+len*.45,.05),p(R+len,.12),br*.9,GC.g,id,8,br*.72)};
+ const rad=(D,s,kind)=>{const p=s.p,r=p.r||1.5,h=p.h||1.7,M=new Mesh(),bar=p.bar||5;cy(M,0,0,r*.9,-.1,.35,GC.w,{n:14,top:GC.t});cy(M,0,0,r,.35,.35+h,GC.w,{n:14,top:GC.t});M.tube([.1,.35+h*.6,-bar/2],[.1,.35+h*.6,bar/2],.38,GC.w,I(),8);bx(M,r*.8,r+.1,.35+h*.35,.35+h*.8,-.7,.7,"#2A3138");if(kind==="radar")bx(M,-.3,.4,.35+h,.35+h+1.25,-Math.min(1.6,r*.85),Math.min(1.6,r*.85),"#AEB6BC");if(kind==="dish")Kit.rev(M,[[.5,.05],[.55,.6],[.9,1.15]],"#C7CDD1",I(),14,.35+h+1,0);D.stamp(M,s.x,s.y,s.z,s.a)};
+ // v: "" = nothing, undefined or "*" = as built, otherwise the thing to fit. n: cells, or how many places to fill
+ const dress=(k,v,n)=>{const A=sites[k],D=new Mesh();A.forEach((s,i)=>{if(s.k==="v"||s.k==="h"){const nx=s.k==="v"?Math.round(n/8/s.ny):s.nx;if(nx>0)D.stamp(s.k==="v"?BB.cellsM(nx,s.ny):BB.hatchM(s.nx,s.ny),s.x,s.y,s.z,0);return}
+   if(n===1&&Math.floor(i/2)%2)return;const own=v===undefined||v==="*";
+   if(s.k==="c"){const g=own?null:SIDE[v];gunTube(D,s,g?g[0]:s.len,g?g[1]:s.br);return}
+   if(s.k==="s"){const g=own?null:SIDE[v];D.stamp(m.tint(BB.small(g?g[0]:s.len,g?g[1]:s.br,s.m)),s.x,s.y,s.z,s.a);return}
+   if(s.k==="d"){rad(D,s,own?(s.p.rad==="dish"?"dish":s.p.rad?"radar":""):v);return}
+   if(s.k==="l"){if(own&&!s.id)D.stamp(m.tint(BB.small(2.5,.07,.55)),s.x,s.y,s.z,s.a);else arm(D,own?s.id:v,s.x,s.y,s.z,s.a,own?s.e:undefined);return}
+   const id=own?s.id:v,o=BG.S[id];
+   if(s.k==="t"&&o&&s.r){const r=(o.rb||4)*.98;if(!o.open&&s.y>s.d+.1)cy(D,s.x,s.z,r,s.d-.1,s.y+.06,"#8A949C",{n:22,top:GC.t});if(o.open&&s.y>s.d+.1)cy(D,s.x,s.z,o.open===2?6:5.4,s.d-.1,s.y+.05,"#8A949C",{n:22,top:GC.t})}
+   arm(D,id,s.x,s.y,s.z,s.a,own?s.e:undefined)});return D};
+ let naked=false;const show=()=>{for(const k in pads)pads[k].visible=naked||!fits[k]};
+ const fit=(k,D)=>{if(fits[k]){V.drop(fits[k]);delete fits[k]}if(D&&D.p.length){const g=new THREE.Group(),x=V.mesh(D);g.add(x);G.add(g);g.visible=!naked;V.cast(x);if(k[0]==="m"||k==="st")onDeck(x);fits[k]=g}show()};
+ const bare=on=>{naked=on;for(const k in fits)fits[k].visible=!on;show()};
+ V.scene.add(G);const tp=Math.max(...m.B.p.filter((v,i)=>i%3===1))*sy,c=CX*sx,B=S.B*sz;
+ return{G,spots,sites,dress,fit,bare,only(){},has:k=>!!fits[k],floor:yd,pts:[[c,9*sy,0],[-c,6*sy,0],[c-10,0,B/3],[-c+10,0,B/3],[c-10,0,-B/3],[-c+10,0,-B/3],[0,yd,B/2],[0,yd,-B/2],[c*.4,tp,0],[-c*.4,tp*.94,0]]}};
+return{Kit,Arms,DD,FIT,SUB,BG,BB}}
 // ---------- 3D fighters: every engine the game sells for one, and the airframe that carries it. Nothing here runs until the designer needs it ----------
 function FTR3_LIB(THREE,Kit){
 const {Mesh,rev,foil,lerp,cl,af,norm,curve}=Kit,TAU=Math.PI*2,RAD=Math.PI/180,two=f=>{f(1);f(-1)};
@@ -7691,11 +8314,11 @@ const CFGS=[{n:"Tube and wing",p:0,c:0},{n:"Blended wing body",p:14,c:.25,need:"
  {n:"Helicopter carrier",p:5,c:.25,need:"carrierTech",segs:["ship"],lay:[2]},{n:"Uncrewed surface vessel",p:3,c:-.2,need:"usvTech",segs:["ship"],lay:[2]}];
 // the naval bureau sorts by ship type: each type has its own displacement band (×1,000 t), years and contest
 const SHIP_T={21:{k:0.5,s:[.5,3],y:1940,fam:"small",prog:"Corvette Program"},22:{k:0.8,s:[2,8],y:1943,fam:"surface",prog:"Frigate Program"},23:{s:[1,15],y:1893,fam:"surface",prog:"Destroyer Program"},24:{s:[3,30],y:1880,fam:"surface",prog:"Cruiser Program"},
-  25:{s:[10,72],y:1889,y2:1960,fam:"capital",prog:"Capital Ship Program"},16:{s:[15,100],y:1922,fam:"carrier",prog:"Aircraft Carrier Program"},31:{s:[10,27],y:1960,fam:"carrier",prog:"Helicopter Carrier Program"},18:{s:[15,45],y:1955,fam:"amphib",prog:"Amphibious Assault Ship Program"},
+  25:{s:[10,72],y:1889,y2:1960,y3:2026,fam:"capital",prog:"Capital Ship Program"},16:{s:[15,100],y:1922,fam:"carrier",prog:"Aircraft Carrier Program"},31:{s:[10,27],y:1960,fam:"carrier",prog:"Helicopter Carrier Program"},18:{s:[15,45],y:1955,fam:"amphib",prog:"Amphibious Assault Ship Program"},
   26:{k:0.75,s:[8,25],y:1944,fam:"amphib",prog:"Amphibious Transport Dock Program"},17:{s:[1,14],y:1899,fam:"sub",prog:"Attack Submarine Program"},27:{s:[6,48],y:1959,fam:"ssbn",prog:"Ballistic Missile Submarine Program"},19:{s:[8,16],y:2000,fam:"surface",prog:"Large Surface Combatant"},
   20:{s:[2,4],y:2005,fam:"small",prog:"Littoral Combat Ship"},28:{k:0.15,s:[.2,1],y:1960,fam:"small",prog:"Fast Attack Craft Program"},29:{k:0.22,s:[.3,2],y:1940,fam:"mcm",prog:"Mine Countermeasures Program"},30:{k:0.45,s:[8,50],y:1920,fam:"oiler",prog:"Fleet Oiler Program"},32:{k:0.08,s:[.1,1],y:2018,fam:"small",prog:"Unmanned Surface Vessel Program"},40:{s:[3,12],y:1855,y2:1892,fam:"capital",prog:"Ironclad Program"},41:{s:[1,12],y:1862,y2:1906,fam:"capital",prog:"Coast Defence Ship Program"},42:{k:.6,s:[1,5],y:1840,y2:1896,fam:"surface",prog:"Cruising Ship Program"},43:{s:[10,40],y:2035,fam:"surface",prog:"Arsenal Ship Program"},44:{k:.8,s:[10,45],y:2032,fam:"carrier",prog:"Drone Carrier Program"},45:{k:.3,s:[.2,3],y:2030,fam:"sub",prog:"Uncrewed Submarine Program"},46:{k:.025,s:[.3,200],y:1750,fam:"merchant",prog:"Cargo Ship"},47:{k:.021,s:[3,320],y:1886,fam:"merchant",prog:"Tanker"},48:{k:.032,s:[8,75],y:1958,fam:"merchant",prog:"Ro-ro Ship"},49:{k:.2,s:[.2,12],y:1850,fam:"merchant",prog:"Yacht"},50:{k:.09,s:[.4,230],y:1816,fam:"merchant",prog:"Passenger Ship"},51:{k:.05,s:[.3,60],y:1815,fam:"merchant",prog:"Ferry"},52:{k:.28,s:[1,35],y:1870,fam:"merchant",prog:"Icebreaker"},53:{k:.45,s:[.4,6],y:1750,y2:1870,fam:"surface",prog:"Sailing Warship Program"}};
 const SHIP_ORDER=[40,41,42,53,21,22,23,24,25,19,43,20,28,29,16,31,44,18,26,17,27,45,30,32,46,47,48,49,50,51,52];
-const shipOk=c=>{const T=SHIP_T[c];if(!T||!CFGS[c])return false;const y=S?year():2000;return(!CFGS[c].need||has(CFGS[c].need))&&y>=T.y&&(!T.y2||y<T.y2)};
+const shipOk=c=>{const T=SHIP_T[c];if(!T||!CFGS[c])return false;const y=S?year():2000;return(!CFGS[c].need||has(CFGS[c].need))&&y>=T.y&&(!T.y2||y<T.y2||T.y3&&y>=T.y3)};
 const segMin=d=>d.seg==="ship"&&SHIP_T[d.cfg]?SHIP_T[d.cfg].s[0]:SEGS[d.seg].seats[0];
 const shipFam=h=>{const c=histPlan(h).cfg;return SHIP_T[c]?SHIP_T[c].fam:"surface"};
 const engUnits=d=>d.ne===8?2.4:d.ne;
@@ -7832,7 +8455,7 @@ const MFRS={
  heart:{n:"Heart Aerospace",hq:"Los Angeles",c:"#D9534F",rep:42,from:2018,to:2200},jetzero:{n:"JetZero",hq:"Long Beach",c:"#2AA39A",rep:44,from:2021,to:2200}
 };
 // [maker, model, segment, seats, range km, entered service, out of production, engine, engines, composite?]
-MFRS.zeppelin={n:"Zeppelin",hq:"Friedrichshafen",c:"#7A828A",rep:60,from:1908,to:2200};MFRS.schutte={n:"Schütte-Lanz",hq:"Mannheim",c:"#8A7350",rep:46,from:1909,to:1922};MFRS.goodyear={n:"Goodyear",hq:"Akron",c:"#2F4F7A",rep:58,from:1916,to:2200};MFRS.airshipind={n:"Airship Industries",hq:"Cardington",c:"#5C7A6A",rep:40,from:1980,to:1991};MFRS.hav={n:"Hybrid Air Vehicles",hq:"Bedford",c:"#4F6E7F",rep:44,from:2007,to:2200};MFRS.lta={n:"LTA Research",hq:"Mountain View",c:"#3E6A86",rep:46,from:2016,to:2200};
+MFRS.kure={n:"Kure Naval Arsenal",hq:"Kure",c:"#B03A2E",rep:60,from:1903,to:1945};MFRS.zeppelin={n:"Zeppelin",hq:"Friedrichshafen",c:"#7A828A",rep:60,from:1908,to:2200};MFRS.schutte={n:"Schütte-Lanz",hq:"Mannheim",c:"#8A7350",rep:46,from:1909,to:1922};MFRS.goodyear={n:"Goodyear",hq:"Akron",c:"#2F4F7A",rep:58,from:1916,to:2200};MFRS.airshipind={n:"Airship Industries",hq:"Cardington",c:"#5C7A6A",rep:40,from:1980,to:1991};MFRS.hav={n:"Hybrid Air Vehicles",hq:"Bedford",c:"#4F6E7F",rep:44,from:2007,to:2200};MFRS.lta={n:"LTA Research",hq:"Mountain View",c:"#3E6A86",rep:46,from:2016,to:2200};
 const HIST=[
  ["sopwith","Sopwith Pup","fighter",1,500,1916,1917,"lerhone",1],["sopwith","Sopwith Camel","fighter",1,480,1917,1919,"clerget",1],["spad","SPAD XIII","fighter",1,450,1917,1919,"hisso",1],
  ["nieuport","Nieuport 17","fighter",1,400,1916,1917,"lerhone",1],["curtiss","Curtiss JN-4 Jenny","fighter",2,350,1915,1919,"ox5",1],
@@ -8007,7 +8630,7 @@ const HIST=[
  ["vickers","Mikasa battleship","ship",15,13000,1902,1902,"triple",2],["vickers","Kongō-class battlecruiser","ship",27,15000,1913,1913,"parsons",4],
  ["bae","Project Ark Royal drone carrier","ship",25,13000,2034,2070,"mt30",2],["navalgroup","Porte-drones PAD","ship",18,11000,2036,2070,"diesel",2],["newportnews","CVL(X) drone carrier","ship",40,15000,2038,2070,"lm2500",4],["ingalls","Arsenal ship","ship",24,15000,2037,2070,"mt30",2],["severnaya","Lider-class missile ship","ship",19,13000,2040,2070,"m90fr",2],
  ["ingalls","Orca-class uncrewed submarine","ship",1,12000,2030,2070,"diesel",1],["bae","Herne uncrewed submarine","ship",1,9000,2032,2070,"diesel",1],["severnaya","Sarma-D uncrewed submarine","ship",2,10000,2035,2070,"diesel",1],
-].concat([["zeppelin","LZ 7 Deutschland","zep",24,1600,1910,1914,"dmj4",2],["schutte","SL 2","zep",16,2100,1914,1915,"mbax",4],["zeppelin","LZ 38 P-class","zep",18,4300,1915,1918,"mbax",4],["schutte","SL 20","zep",20,4900,1917,1918,"mb4a",4],["zeppelin","LZ 120 Bodensee","zep",26,1900,1919,1927,"mb4a",4],["vickers","R80","zep",20,6400,1920,1926,"mb4a",4],["zeppelin","LZ 127 Graf Zeppelin","zep",24,11000,1928,1936,"mbvl2",4],["vickers","R100","zep",100,6600,1929,1934,"condorz",4],["goodyear","Defender blimp","zep",8,800,1929,1940,"r975z",2],["zeppelin","LZ 129 Hindenburg","zep",70,14000,1936,1941,"db602",4],["goodyear","K-class patrol blimp","zep",10,3500,1938,1947,"r975z",2],["goodyear","ZPG-2","zep",14,7000,1952,1961,"r1300z",2],["goodyear","GZ-20","zep",7,800,1969,2016,"io360z",2],["airshipind","Skyship 600","zep",13,1000,1984,1991,"io360z",2],["zeppelin","Zeppelin NT","zep",14,900,1997,2070,"io390z",2],["hav","Airlander 10","zep",100,3700,2029,2070,"dieselz",4,1],["lta","Pathfinder 3","zep",120,14000,2031,2070,"efanz",4,1],["hav","Airlander 50","zep",180,4500,2038,2070,"fcellz",4,1],["zeppelin","Zeppelin NT 2","zep",24,1500,2036,2070,"efanz",2,1]]).map(([mf,n,seg,seats,range,eis,end,eng,ne,comp],i)=>({hid:i,mf,n,seg,seats,range,eis,end,eng,ne,comp:!!comp}));
+].concat([["zeppelin","LZ 7 Deutschland","zep",24,1600,1910,1914,"dmj4",2],["schutte","SL 2","zep",16,2100,1914,1915,"mbax",4],["zeppelin","LZ 38 P-class","zep",18,4300,1915,1918,"mbax",4],["schutte","SL 20","zep",20,4900,1917,1918,"mb4a",4],["zeppelin","LZ 120 Bodensee","zep",26,1900,1919,1927,"mb4a",4],["vickers","R80","zep",20,6400,1920,1926,"mb4a",4],["zeppelin","LZ 127 Graf Zeppelin","zep",24,11000,1928,1936,"mbvl2",4],["vickers","R100","zep",100,6600,1929,1934,"condorz",4],["goodyear","Defender blimp","zep",8,800,1929,1940,"r975z",2],["zeppelin","LZ 129 Hindenburg","zep",70,14000,1936,1941,"db602",4],["goodyear","K-class patrol blimp","zep",10,3500,1938,1947,"r975z",2],["goodyear","ZPG-2","zep",14,7000,1952,1961,"r1300z",2],["goodyear","GZ-20","zep",7,800,1969,2016,"io360z",2],["airshipind","Skyship 600","zep",13,1000,1984,1991,"io360z",2],["zeppelin","Zeppelin NT","zep",14,900,1997,2070,"io390z",2],["hav","Airlander 10","zep",100,3700,2029,2070,"dieselz",4,1],["lta","Pathfinder 3","zep",120,14000,2031,2070,"efanz",4,1],["hav","Airlander 50","zep",180,4500,2038,2070,"fcellz",4,1],["zeppelin","Zeppelin NT 2","zep",24,1500,2036,2070,"efanz",2,1]],[["kure","Yamato-class battleship","ship",72,13300,1941,1942,"steamtb",4],["newportnews","Trump-class battleship","ship",35,40000,2036,2070,"nuke2",4]]).map(([mf,n,seg,seats,range,eis,end,eng,ne,comp],i)=>({hid:i,mf,n,seg,seats,range,eis,end,eng,ne,comp:!!comp}));
 const wingPts=y=>y>=2030?12:y>=1995?6:y>=1982?4:0;
 function histEff(h){const e=ENG_BY[h.eng];return Math.round(18+e.e+(h.comp?6:0)+wingPts(h.eis)-(h.ne-2)*2+rivalGrow(h))}
 // past a 6-point lead, rivals close 60% of the gap with upgrades, new engines and derivatives
@@ -8451,7 +9074,7 @@ function rivalPrice00(seg){const b=rivalBest(seg),C=SEGS[seg];if(!b)return(C.bas
 const rivalOrders=k=>SEG_KEYS.reduce((a,sg)=>a+(S.share[sg][k]||0),0);
 function rivalLast(k){const y=year();return HIST.filter(h=>(S.owner[h.hid]||h.mf)===k&&h.eis<=y&&ENG_BY[h.eng]).sort((a,b)=>b.end-a.end||b.eis-a.eis).slice(0,1)}function segV(sg){return SEGS[sg].base*60*(sg==="ship"?.3:1)}function rivalValue(k){const m0=rivalModels(k),ms=m0.length?m0:rivalLast(k),idle=!ms.length;return Math.round(((idle?150:400)+ms.reduce((a,h)=>a+segV(h.seg),0)+rivalRep(k)*(idle?10:25)+rivalOrders(k)*6)*(1+Math.max(0,year()-1950)*.012)*eraK())}
 function myValue(){return Math.round(Math.max(0,S.cash-S.debt)+assetBook()+backlogValue()*.25+(selling().reduce((a,m)=>a+segV(m.seg),0)+S.rep*25)*eraK()+aengX())}
-function notForSale(k){if(k==="portsmouth")return"Owned by the British Crown";if(k==="arsenal")return"Owned by the French state";if(["tupolev","ilyushin","mikoyan","sukhoi","yakovlev","lavochkin","antonov","polikarpov","mil","kamov","sovmsl","energia","almaz","severnaya","sevmash"].includes(k))return(year()<1917?"Owned by the Russian crown":"State-owned by the "+(year()<1992?"Soviet":"Russian")+" government");if(k==="ula")return"A Boeing and Lockheed Martin joint venture";if(k==="arianespace")return"Owned by European governments and industry";if(k==="eurofighter"||k==="mbda")return"A government-backed consortium";if(k==="comac")return"State-owned by China";if(k==="airbus"&&year()<2000)return"A government consortium until 2000";return""}
+function notForSale(k){if(k==="portsmouth")return"Owned by the British Crown";if(k==="arsenal")return"Owned by the French state";if(k==="kure")return"Owned by the Imperial Japanese Navy";if(["tupolev","ilyushin","mikoyan","sukhoi","yakovlev","lavochkin","antonov","polikarpov","mil","kamov","sovmsl","energia","almaz","severnaya","sevmash"].includes(k))return(year()<1917?"Owned by the Russian crown":"State-owned by the "+(year()<1992?"Soviet":"Russian")+" government");if(k==="ula")return"A Boeing and Lockheed Martin joint venture";if(k==="arianespace")return"Owned by European governments and industry";if(k==="eurofighter"||k==="mbda")return"A government-backed consortium";if(k==="comac")return"State-owned by China";if(k==="airbus"&&year()<2000)return"A government consortium until 2000";return""}
 function antitrust(k){const bad=SEG_KEYS.filter(sg=>{const sh=S.share[sg],tot=Object.values(sh).reduce((a,b)=>a+b,0);return tot>40&&((sh.me||0)+(sh[k]||0))/tot>.5});return bad.length?bad.map(sg=>SEGS[sg].n).join(", "):""}
 function dealOdds(k,prem){const ratio=myValue()/Math.max(1,rivalValue(k));let p=.06+prem*.8+Math.min(.2,(ratio-1)*.08);if(ratio<1.5)p*=.35;if(ratio<.8)p*=.4;return clamp(p,.02,.75)}
 /* ---------- production ---------- */
@@ -10072,6 +10695,90 @@ function b3Mount(){const h=$("b3host");if(!h)return;b3Build();h.append(B3.el);co
 function b3Card(){const k=B3.el&&B3.el.isConnected?B3.el.offsetHeight:B3.h||560;B3.h=k||B3.h;return`<div class="card" id="b3card" style="padding:10px 12px;margin:8px 0;scroll-margin-top:60px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:12px;letter-spacing:.06em;text-transform:uppercase">Fit out the boat</b><span class="muted mono" style="font-size:11px">${svPtsTxt(D)}</span></div><div id="b3host" style="min-height:${B3.h||560}px"></div></div>`}
 {const _p=svPanel;svPanel=function(){if(!b3On(D))return _p();let h=_p();h=h.replace(/<label class="f">(?:(?!<\/label>)[\s\S])*?<select data-sv="(?:vls|tubes|vlsM|torpM|ttd)">[\s\S]*?<\/label>/g,"");return h+b3Card()};
  const _u=updateDesign;updateDesign=function(){const r=_u.apply(this,arguments);try{{const j=$("b3jump");if(j&&!j.onclick)j.onclick=()=>{const c=$("b3card");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})}}if(b3On(D)&&$("b3host")){if(!B3.el||B3.el.parentNode!==$("b3host"))b3Mount();else{clearTimeout(B3.t);B3.t=setTimeout(()=>{if($("b3host")&&b3On(D)&&!B3.bad&&B3.lib)b3All()},110)}}}catch(e){console.error(e)}return r}}
+// ---------- battleships in 3D: every real layout, and your own guns on it ----------
+// D.sv.fit for a battleship: {k:"bb",y,base:"iowa",mf,mm,mr,st,sg,lt,la,hp,hy,dr: what is fitted ("" = nothing), ln: how many small guns, cf,cm,cr: cells}. Anything missing is as built.
+const B_BASE={"benbow":{"n":"Benbow","y":1888,"k":10.6,"c":"uk","g":"2 × 16.25 in","u":{"mf":{"benbow":1},"mr":{"benbow":1},"sg":{"g6":10},"lt":{"h6":12}}},"baudin":{"n":"Amiral Baudin","y":1888,"k":11.7,"c":"fr","g":"3 × 14.6 in","u":{"mf":{"bd37":1},"mm":{"bd37":1},"mr":{"bd37":1},"sg":{"g5":10},"lt":{"h6":8}}},"rsov":{"n":"Royal Sovereign","y":1892,"k":14.2,"c":"uk","g":"4 × 13.5 in","u":{"mf":{"rs135":1},"mr":{"rs135":1},"sg":{"g6":10},"lt":{"h6":12}}},"indiana":{"n":"Indiana","y":1895,"k":10.3,"c":"us","g":"4 × 13 in","u":{"mf":{"id13":1},"mr":{"id13":1},"st":{"us8d":4},"sg":{"g6":4},"lt":{"h6":12}}},"fuji":{"n":"Fuji","y":1897,"k":12.5,"c":"jp","g":"4 × 12 in","u":{"mf":{"tw12b":1},"mr":{"tw12b":1},"sg":{"g6":10},"lt":{"h6":12}}},"majestic":{"n":"Majestic","y":1897,"k":14.9,"c":"uk","g":"4 × 12 in","u":{"mf":{"tw12b":1},"mr":{"tw12b":1},"sg":{"g6":12},"lt":{"qf12":12}}},"kf3":{"n":"Kaiser Friedrich III","y":1898,"k":11.1,"c":"de","g":"4 × 9.4 in","u":{"mf":{"kf24":1},"mr":{"kf24":1},"st":{"kf15":6},"sg":{"g6":12},"lt":{"qf12":12}}},"charle":{"n":"Charlemagne","y":1899,"k":11.3,"c":"fr","g":"4 × 12 in","u":{"mf":{"fr305":1},"mr":{"fr305":1},"sg":{"g5":10},"lt":{"us4":12}}},"kear":{"n":"Kearsarge","y":1900,"k":11.5,"c":"us","g":"4 × 13 in","u":{"mf":{"kear":1},"mr":{"kear":1},"sg":{"g5":14},"lt":{"h6":14}}},"maine":{"n":"Maine","y":1902,"k":12.8,"c":"us","g":"4 × 12 in","u":{"mf":{"mn12":1},"mr":{"mn12":1},"sg":{"g6":16},"lt":{"qf12":14}}},"mikasa":{"n":"Mikasa","y":1902,"k":15.1,"c":"jp","g":"4 × 12 in","u":{"mf":{"tw12b":1},"mr":{"tw12b":1},"sg":{"g6":14},"lt":{"qf12":16}}},"duncan":{"n":"Duncan","y":1903,"k":13.7,"c":"uk","g":"4 × 12 in","u":{"mf":{"tw12b":1},"mr":{"tw12b":1},"sg":{"g6":12},"lt":{"qf12":14}}},"virginia":{"n":"Virginia","y":1906,"k":14.9,"c":"us","g":"4 × 12 in","u":{"mf":{"virg":1},"mr":{"virg":1},"st":{"us8d":2},"sg":{"g6":12},"lt":{"qf12":18}}},"danton":{"n":"Danton","y":1911,"k":18.3,"c":"fr","g":"4 × 12 in","u":{"mf":{"dn305":1},"mr":{"dn305":1},"st":{"dn240":6},"sg":{"g3":16}}},"delaware":{"n":"Delaware","y":1910,"k":20.4,"c":"us","g":"10 × 12 in","u":{"mf":{"us12":2},"mr":{"us12":3},"sg":{"g5":14},"lt":{"h6":4}}},"orion":{"n":"Orion","y":1912,"k":22.2,"c":"uk","g":"10 × 13.5 in","u":{"mf":{"iron135":2},"mm":{"iron135":1},"mr":{"iron135":2},"sg":{"g4":16}}},"wyoming":{"n":"Wyoming","y":1912,"k":26,"c":"us","g":"12 × 12 in","u":{"mf":{"us12":2},"mm":{"us12":1},"mr":{"us12":3},"sg":{"g5":21}}},"kaiser":{"n":"Kaiser","y":1912,"k":24.7,"c":"de","g":"10 × 12 in","u":{"mf":{"de305":2},"mm":{"de305":1},"mr":{"de305":2},"sg":{"g6":14},"lt":{"qf12":12}}},"audac":{"n":"Audacious","y":1913,"k":23.4,"c":"uk","g":"10 × 13.5 in","u":{"mf":{"iron135":2},"mm":{"iron135":1},"mr":{"iron135":2},"sg":{"g4":16}}},"kongo":{"n":"Kongō","y":1913,"k":27.5,"c":"jp","g":"8 × 14 in","u":{"mf":{"jp14":2},"mr":{"jp14":2},"sg":{"g6":16},"lt":{"qf12":10}}},"ironduke":{"n":"Iron Duke","y":1914,"k":25,"c":"uk","g":"10 × 13.5 in","u":{"mf":{"iron135":2},"mm":{"iron135":1},"mr":{"iron135":2},"sg":{"g6":12},"lt":{"aa3":2,"h6":2}}},"gangut":{"n":"Gangut","y":1914,"k":24.8,"c":"ru","g":"12 × 12 in","u":{"mf":{"ru12t":1},"mm":{"ru12t":2},"mr":{"ru12t":1},"sg":{"g5":16},"lt":{"qf12":4}}},"bretagne":{"n":"Bretagne","y":1915,"k":23.9,"c":"fr","g":"10 × 13.4 in","u":{"mf":{"fr34":2},"mm":{"fr34":1},"mr":{"fr34":2},"sg":{"g5":22},"lt":{"h6":4}}},"penn":{"n":"Pennsylvania","y":1916,"k":31.4,"c":"us","g":"12 × 14 in","u":{"mf":{"penn14":2},"mr":{"penn14":2},"sg":{"g5":22},"lt":{"aa3":4}}},"nelson":{"n":"Nelson","y":1927,"k":34,"c":"uk","g":"9 × 16 in","u":{"mf":{"nelson16":2},"mm":{"nelson16":1},"dr":{"plain":5},"st":{"n6tw":6},"lt":{"op5":6,"pom8":4}}},"dunk":{"n":"Dunkerque","y":1937,"k":26.5,"c":"fr","g":"8 × 13 in","u":{"mf":{"dunk13":2},"dr":{"plain":6},"st":{"fr13q":3,"fr13d":2},"lt":{"oer20":6,"t96":4}}},"yamato":{"n":"Yamato","y":1941,"k":72.8,"c":"jp","g":"9 × 18.1 in","u":{"mf":{"yam18":2},"mr":{"yam18":1},"st":{"yam61":4,"jp5":6},"dr":{"plain":8},"lt":{"t96":8}}},"iowa":{"n":"Iowa","y":1943,"k":57.5,"c":"us","g":"9 × 16 in","u":{"mf":{"iowa16":2},"mr":{"iowa16":1},"dr":{"radar":6},"st":{"tw5":10},"lt":{"bof4":18,"oer20":18}}},"iowa84":{"n":"Iowa, rebuilt","y":1984,"k":57.5,"c":"us","g":"9 × 16 in","u":{"mf":{"iowa16":2},"mr":{"iowa16":1},"dr":{"radar":2,"dish":4},"st":{"tw5":6},"la":{"abl":8},"hp":{"harp":4},"lt":{"phx":4}}},"trump":{"n":"Trump class","y":2036,"k":35,"c":"us","g":"32 MJ railgun","u":{"mf":{"rail32":1},"hy":{"h":1},"cf":{"c":32},"st":{"mk45d":2},"cm":{"c":32},"cr":{"c":64},"lt":{"ram":2,"helios":2,"mk38":4}}}};
+const B_SPOTS={mf:["Front main guns","main"],mm:["Middle main guns","main"],mr:["Rear main guns","main"],st:["Secondary turrets","sec"],sg:["Side guns","sec"],lt:["Small guns","light"],cf:["Front missile cells","launch"],cm:["Middle missile cells","launch"],cr:["Rear missile cells","launch"],hy:["Hypersonic missiles","launch"],la:["Cruise missile boxes","launch"],hp:["Deck missile racks","launch"],dr:["Gun directors","dir"]};
+const B_SAY={mf:"The biggest guns on the ship, ahead of the bridge. Each turret sits on an armored tube that runs down to the shell rooms.",mm:"Main turrets in the middle of the ship. They can only fire to the sides, because the bridge and funnels are in the way.",mr:"Main turrets behind the funnels. They cover the back of the ship and add to a broadside.",st:"Mid-size guns in their own turrets, for cruisers, destroyers and later for aircraft.",sg:"Guns poking out of armored rooms along the side. Low ones are hard to use in rough seas.",lt:"Light guns and close defense, spread over the decks. Early on they stop torpedo boats, later aircraft, missiles and drones.",cf:"Deep holes in the front deck, each with a missile standing on end.",cm:"Missile cells right in front of the bridge.",cr:"The biggest block of cells, on the hangar roof.",hy:"Four wide tubes with three missiles each. They fly at more than five times the speed of sound.",la:"Armored boxes with four Tomahawks in each.",hp:"Racks of ship-killing missiles that fire out over the side.",dr:"Turning boxes that measure how far off the target is and aim the big guns together."};
+// main turrets: [weight in tons, first year, guns, inches, extra value]
+const B_M={benbow:[300,1888,1,16.25],bd37:[250,1888,1,14.6],rs135:[400,1892,2,13.5],tw12b:[250,1895,2,12],id13:[500,1895,2,13],kf24:[210,1898,2,9.4],fr305:[300,1899,2,12],kear:[730,1900,2,13,.35],mn12:[280,1902,2,12],virg:[420,1906,2,12,.35],us12:[440,1910,2,12],dn305:[330,1911,2,12],de305:[550,1912,2,12],iron135:[600,1912,2,13.5],jp14:[650,1913,2,14],ru12t:[780,1914,3,12],fr34:[560,1915,2,13.4],penn14:[740,1916,3,14],nelson16:[1480,1927,3,16],dunk13:[1500,1937,4,13],yam18:[2510,1941,3,18.1],iowa16:[1700,1943,3,16],ags:[110,2016,0,0,2.4],rail32:[150,2036,0,0,6]};
+// everything else: [value each, first year, last year it is still offered, smallest ship in thousand tons]
+const B_V={st:{us8d:[.5,1895,1925],kf15:[.15,1898,1925],dn240:[.7,1908,1930],n6tw:[.45,1927,1945],jp5:[.4,1932,1950],fr13d:[.35,1936,1950],fr13q:[.7,1937,1950],tw5:[.5,1938,1985],yam61:[.7,1939,1955],oto76:[.5,1969,2060],mk45:[.6,1971,2012],mk45d:[.8,2000,2099],ags:[1.3,2016,2099]},
+ sg:{g3:[.03,1880,1930],g4:[.045,1880,1930],g5:[.06,1880,1930],g6:[.08,1880,1930],g75:[.12,1890,1930]},
+ lt:{h6:[.03,1885,1918],qf12:[.05,1894,1930],us4:[.06,1898,1930],aa3:[.08,1915,1914],pom1:[.05,1915,1932],m2w:[.03,1933,1942],q11:[.1,1937,1944],pom8:[.22,1930,1950],t96:[.1,1936,1948],op5:[.15,1926,1942],oer20:[.05,1941,1960],bof4:[.16,1942,1965],us3t:[.2,1948,1975],phx:[.8,1980,2099],goal:[.85,1980,2099],ram:[1,1992,2099],searam:[1,2008,2099],mk38:[.3,1986,2099],helios:[1.4,2030,2099]},
+ la:{abl:[.35,1982,2012],nsm:[.4,2012,2099],harp:[.25,1977,2030]},hp:{harp:[.4,1977,2030],nsm:[.5,2012,2099]},hy:{h:[3,2025,2099]},dr:{plain:[.12,1906,2099],radar:[.25,1941,2099],dish:[.3,1953,2099]}};
+const B_N={g3:"3-inch guns",g4:"4-inch guns",g5:"5-inch guns",g6:"6-inch guns",g75:"7.5-inch guns",h6:"6-pounder guns",qf12:"12-pounder guns",us4:"4-inch guns",aa3:"3-inch anti-aircraft guns",plain:"Rangefinder director",radar:"Director with radar",dish:"Director with radar dish",h:"Conventional Prompt Strike",kear:"13-inch and 8-inch, stacked",virg:"12-inch and 8-inch, stacked"};
+const B_CELL={cf:[0,16,32,48,64],cm:[0,16,32,48],cr:[0,32,64,96,128]},B_MAIN=["mf","mm","mr"];
+const B_HOME={thames:"uk",laird:"uk",vickers:"uk",bae:"uk",blackwall:"uk",portsmouth:"uk",cramp:"us",newportnews:"us",bath:"us",continental:"us",electricboat:"us",ingalls:"us",arsenal:"fr",navalgroup:"fr",germania:"de",severnaya:"ru",sevmash:"ru",kure:"jp"};
+function bbOn(d){return!!d&&d.seg==="ship"&&d.cfg===25}
+const bFit=d=>{const f=(d.sv||{}).fit;return f&&f.k==="bb"?f:{}},bOwn=d=>bbOn(d)&&!!d.sv&&!!d.sv.fit&&d.sv.fit.k==="bb",bYr=d=>{const f=bFit(d);return d===D||!f.y?d.certY||(S?year():2000):f.y};
+const bItemY=(id,y)=>{const T=S&&S.techs||{};return id==="rail32"&&T.xRail||id==="helios"&&T.xLaser?2012:y};
+// the real ship closest in year and size, leaning toward the yard's own country
+function bAuto(d){const y=bYr(d),k=shipKt(d),h=S&&B_HOME[S.me];if(y>=2026)return"trump";let b="iowa",c=1e9;for(const id in B_BASE){const T=B_BASE[id];if(T.y>y+1||id==="iowa84"&&y<1982||id==="trump")continue;const s=(y-T.y)*.25+6*Math.abs(Math.log(k/T.k))-(T.c===h?1.2:0);if(s<c){c=s;b=id}}return c<1e9?b:"benbow"}
+const bBase=d=>{const f=bFit(d),b=f.base,T=b&&B_BASE[b];return T&&(f.bp||(b==="trump"?bYr(d)>=2026:T.y<=bYr(d)+1))?b:bAuto(d)};
+const bBases=d=>{const y=bYr(d),k=shipKt(d);return Object.keys(B_BASE).filter(id=>{const T=B_BASE[id];return(id==="trump"?y>=2026:T.y<=y)&&k/T.k>.5&&k/T.k<2.1}).sort((a,b)=>B_BASE[b].y-B_BASE[a].y)};
+// how much turret a hull can carry, in tons
+const bCap=d=>shipKt(d)*140;
+const bMW=(T,M)=>B_MAIN.reduce((t,s)=>{if(!T.u[s])return t;const n=Object.values(T.u[s]).reduce((a,b)=>a+b,0);return t+(M[s]?B_M[M[s]][0]*n:0)},0);
+// what stands on the main barbettes: the player's pick, else the real gun, stepped down if the hull is too small for it
+function bMain(d,f=bFit(d)){const T=B_BASE[bBase(d)],y=bYr(d),cap=Math.max(bCap(d),0),M={};for(const s of B_MAIN)if(T.u[s]){const v=f[s];M[s]=v===""?"":v&&B_M[v]&&bItemY(v,B_M[v][1])<=y?v:Object.keys(T.u[s])[0];if(M[s]==="rail32"&&bItemY("rail32",2036)>y)M[s]="ags"}
+ for(let i=0;i<40&&bMW(T,M)>cap*1.02;i++){let s=null;for(const k in M)if(M[k]&&(!s||B_M[M[k]][0]>B_M[M[s]][0]))s=k;if(!s)break;const w=B_M[M[s]][0],L=Object.keys(B_M).filter(g=>B_M[g][0]<w&&B_M[g][1]<=y&&B_M[g][3]).sort((a,b)=>B_M[b][0]-B_M[a][0]);if(!L.length)break;M[s]=L[0]}return M}
+const bGunV=(id,y)=>{const[,y0,n,c,x=0]=B_M[id];return c?(n*Math.pow(c/12,1.6)*.9*clamp(.6+(y0-1888)*.0135,.6,1.35)+x)*(y<1955?1:y<1990?.55:.35):x};
+const bOk=(d,s,id)=>{const v=B_V[s]&&B_V[s][id];return!!v&&bItemY(id,v[1])<=bYr(d)};
+// what is on one spot: {id:count}
+function bHas(d,s,f=bFit(d)){const T=B_BASE[bBase(d)],u=T.u[s];if(!u)return null;if(s[0]==="c"){const v=f[s];return{c:v==null?u.c:Math.max(0,+v||0)}}let o=u;const v=f[s];if(v==="")return{};if(v!=null&&bOk(d,s,v)){const n=Object.values(u).reduce((a,b)=>a+b,0);o={[v]:n}}else if(s!=="sg"&&s!=="st"){const q={};for(const id in u){let g=id;if(!bOk(d,s,id)){g=Object.keys(B_V[s]||{}).filter(x=>bOk(d,s,x)&&B_V[s][x][2]>=bYr(d)).pop();if(!g)continue}q[g]=(q[g]||0)+u[id]}o=q}
+ if(s==="lt"&&f.ln!=null){const k=+f.ln===0?0:+f.ln===1?.5:1,q={};for(const id in o)if(k)q[id]=Math.ceil(o[id]*k);return q}return o}
+function bCells(d){const f=bFit(d);let n=0;for(const s of["cf","cm","cr"]){const h=bHas(d,s,f);if(h)n+=h.c}return n}
+// worth of a whole fit. The rating moves with how it compares to the real ship's guns of that year
+function bVal(d,f){const T=B_BASE[bBase(d)],y=bYr(d),M=bMain(d,f);let v=0,n=0;for(const s in M)if(M[s])v+=bGunV(M[s],y)*Object.values(T.u[s]).reduce((a,b)=>a+b,0);
+ for(const s in T.u){if(s in M)continue;const h=bHas(d,s,f);if(s[0]==="c"){n+=h.c;continue}for(const id in h){const q=B_V[s][id];if(q)v+=q[0]*h[id]*(s==="sg"&&y>=1930?.3:1)}}
+ return v+(n?2*Math.log2(1+n/16):0)}
+function bPts(d){const base={...d,sv:{...d.sv,fit:{k:"bb",y:bFit(d).y}}},a=bVal(base,{}),b=bVal(d,bFit(d)),q=b/Math.max(1,a)-1;return[clamp(q*12,-9,9),clamp(q*.16,-.16,.2)]}
+// starting from one of the yard's real battleships brings its real layout with it
+{const _b=loadBlueprint;loadBlueprint=function(h){const r=_b(h);if(bbOn(D)){const id=Object.keys(B_BASE).filter(k=>k!=="iowa84"&&h.n.startsWith(B_BASE[k].n.replace(/ class$/,""))).sort((a,b)=>B_BASE[b].n.length-B_BASE[a].n.length)[0];D.sv={...(D.sv||{}),fit:{k:"bb",...(id?{base:id,bp:1}:{})}}}return r}}
+// Kure built only for its own navy
+{const _k=blocOk;blocOk=function(a,k){if(k==="kure"&&k!==S.me)return a.code==="IJN";return _k(a,k)}}
+{const _x=svExtra;svExtra=function(d){const r=_x(d);if(!bOwn(d))return r;const q=f3Keep(d,"B",()=>bPts(d));return[r[0]+q[0],r[1]+q[1]]};
+ const _a=svAuto;svAuto=function(d){const r=_a(d);if(bOwn(d)){r.ssm=0;r.tt=0}return r};
+ const _t=svTubeSlot;svTubeSlot=function(d,b){const T=_t(d,b);if(!T||!bOwn(d))return T;if(T.kind!=="cells")return null;const n=bCells(d);return n?{...T,count:n}:null};
+ const _ft=f3Tidy;f3Tidy=function(){if(D&&D.cfg!==25&&D.sv&&D.sv.fit&&D.sv.fit.k==="bb")D.sv={...D.sv,fit:{}};return _ft()}}
+function bTidy(){if(!bbOn(D))return;const o=D.sv||{},f0=o.fit&&o.fit.k==="bb"?o.fit:{},f={...f0,k:"bb",y:year()},sv={...o,fit:f};if(f.base&&!f.bp&&!bBases(D).includes(f.base))delete f.base;if(f.bp&&Math.abs(Math.log(shipKt(D)/B_BASE[f.base].k))>.75){delete f.base;delete f.bp}const u=B_BASE[bBase({...D,sv})].u;for(const s in B_SPOTS)if(!u[s])delete f[s];for(const k of["ciws","las","rg","ssm","tt","ssmM","torpM"])delete sv[k];sv.arm="bal";D.sv=sv;if(!svTubeSlot(D,false))for(const k of["vlsM","vlsM2","split"])delete D.sv[k]}
+const bSet=o=>{const f={...D.sv.fit,...o};for(const k in f)if(f[k]===undefined)delete f[k];D.sv={...D.sv,fit:f};bTidy();f3Changed()};
+const bWith=o=>({...D,sv:{...D.sv,fit:{...D.sv.fit,...o}}});
+const bName=id=>{if(B_N[id])return B_N[id];const L=F3.lib,g=L&&L.BG.S[id],w=L&&L.Arms.LIST.find(w=>w.id===(g&&g.like||id));return g&&g.n||w&&w.n||id};
+const bMany=(n,t)=>n===1?t:/^Director/.test(t)?t.replace("Director","Directors"):/(turret|mount|gun|launcher|laser|director|box|mortar|cannon|barbette|weapon)$/.test(t)?t.replace(/box$/,"boxe")+"s":t,bNx=(n,id)=>`${n} × ${bMany(n,bName(id))}`;
+const bFrom=id=>{const L=F3.lib,g=L.BG.S[id]||{},w=L.Arms.LIST.find(w=>w.id===(g.like||id)),t=id==="rail32"?"Trump class":id==="tw12b"?"Majestic, Mikasa":g.on||w&&w.on||"";return t.replace(/-class|\b(battleship|battlecruiser|destroyer)s?\b/g,"").trim().replace(/^HMS /,"").replace(/ classes$/,"").replace(" and ",", ")};
+const bCount=u=>Object.values(u||{}).reduce((a,b)=>a+b,0);
+function bTxt(s){if(s in{mf:1,mm:1,mr:1}){const M=bMain(D)[s],n=bCount(B_BASE[bBase(D)].u[s]);return M?bNx(n,M):"Nothing"}const h=bHas(D,s);if(s[0]==="c")return h.c?`${h.c} cells`:"None";if(s==="hy")return h.h?"12 missiles":"Nothing";const L=Object.keys(h);return L.length?L.map(id=>bNx(h[id],id)).join(", "):"Nothing"}
+function bList(){const K=F3.lib.BB.KC,y=F3.sp.scrollTop,x=F3.sp.scrollLeft,u=B_BASE[bBase(D)].u;F3.sp.replaceChildren(...Object.keys(B_SPOTS).filter(s=>u[s]).map(s=>{const[n,k]=B_SPOTS[s],b=f3E("button"),i=f3E("i"),t=f3E("span",n);b.type="button";i.style.background=K[k].c;t.append(f3E("small",bTxt(s)));b.append(i,t);b.dataset.s=s;b.setAttribute("aria-pressed",s===F3.spot);b.onclick=()=>f3Go(s===F3.spot?"":s);return b}));F3.sp.scrollTop=y;F3.sp.scrollLeft=x}
+function bPanel(){const s=F3.spot,p=F3.pn,E=f3E,T=B_BASE[bBase(D)],u=T.u[s],y=bYr(D),f=bFit(D);if(!s||!u){F3.spot="";p.replaceChildren(E("h4","Pick a spot"),E("p","Choose a spot to see everything that fits there, and tap one to put it on the ship. To move the turrets around, change the layout above."),E("p",`Main turrets on this ship weigh ${Math.round(bMW(T,bMain(D))).toLocaleString()} tons, and the hull can carry ${Math.round(bCap(D)).toLocaleString()}. A bigger ship carries bigger guns.`));return}
+ const out=[],lab=t=>E("div",t,"lb"),row=(n,sub,right,on,act,dis)=>{const b=E("button"),t=E("span",n);b.type="button";if(sub)t.append(E("small",sub));b.append(t);if(right){const r=E("b",right);r.style.flex="none";b.append(r)}b.setAttribute("aria-pressed",!!on);b.disabled=!!dis;b.onclick=act;return b},list=a=>{const e=E("div",null,"op");e.append(...a);return e},nums=(a,cur,set,nm)=>{const e=E("div",null,"n");e.append(...a.map(v=>{const b=E("button",nm?nm(v):v?String(v):"None");b.type="button";b.setAttribute("aria-pressed",v===cur);b.onclick=()=>set(v);return b}));return e};
+ out.push(E("h4",B_SPOTS[s][0]),E("p",B_SAY[s]));
+ if(s in{mf:1,mm:1,mr:1}){const M=bMain(D),now=M[s],own=Object.keys(u)[0],cap=bCap(D),note=(F3.lib.Arms.LIST.find(w=>w.id===(F3.lib.BG.S[now]&&F3.lib.BG.S[now].like||now))||{}).note;if(note)out.push(E("p",note));
+  const L=Object.keys(B_M).filter(g=>g===own||g===now||bItemY(g,B_M[g][1])<=y&&(!B_M[g][3]||B_M[g][1]>=1941||y-B_M[g][1]<=30)).sort((a,b)=>(b===own)-(a===own)||B_M[b][1]-B_M[a][1]||bGunV(b,y)-bGunV(a,y));
+  out.push(lab(`What fits here, ${bCount(u)===1?"one turret":bCount(u)+" turrets"}`),list([row("Nothing",null,now?f3Diff(bWith({[s]:""})):"",!now,()=>bSet({[s]:""})),...L.map(g=>{const W=bMW(T,{...M,[s]:g}),big=W>cap*1.02&&g!==now,G=B_M[g];return row(bName(g),[g===own?"As built":"",big?`Too heavy: needs about ${Math.ceil(W/140)},000 tons`:`${bFrom(g)} · ${G[1]} · ${G[0].toLocaleString()} tons`].filter(Boolean).join(" · "),g===now||big?"":f3Diff(bWith({[s]:g})),g===now,()=>bSet({[s]:g===own?undefined:g}),big)})]))}
+ else if(s[0]==="c"){const c=bHas(D,s).c;out.push(lab("How many cells"),nums(B_CELL[s],c,v=>bSet({[s]:v===u.c?undefined:v})),E("p",`${bCells(D)} cells on the whole ship. Choose what goes in them under Hull and layout.`))}
+ else if(s==="hy"){const on=!!bHas(D,s).h;out.push(lab("What fits here"),list([row("Nothing",null,on?f3Diff(bWith({hy:""})):"",!on,()=>bSet({hy:""})),row("Conventional Prompt Strike","As built · 12 missiles",on?"":f3Diff(bWith({hy:undefined})),on,()=>bSet({hy:undefined}))]))}
+ else{const h=bHas(D,s),ids=Object.keys(h),mine=f[s]!=null,L=Object.keys(B_V[s]).filter(g=>bOk(D,s,g)&&B_V[s][g][2]>=y);
+  if(s==="lt")out.push(lab("How many"),nums([0,1,2],f.ln==null?2:+f.ln,v=>bSet({ln:v===2?undefined:v}),v=>v===0?"None":v===1?"Half":"All"));
+  const n=(F3.lib.Arms.LIST.find(w=>w.id===(mine?f[s]:ids[0]))||{}).note;if(n&&ids.length)out.splice(2,0,E("p",n));
+  out.push(lab("What fits here"),list([...(s==="lt"?[]:[row("Nothing",null,ids.length?f3Diff(bWith({[s]:""})):"",f[s]==="",()=>bSet({[s]:""}))]),row("As built",Object.keys(u).map(id=>bNx(u[id],id)).join(", "),mine?f3Diff(bWith({[s]:undefined})):"",!mine,()=>bSet({[s]:undefined})),...L.filter(g=>!(Object.keys(u).length===1&&u[g])).sort((a,b)=>B_V[s][b][1]-B_V[s][a][1]).map(g=>row(bName(g),String(bItemY(g,B_V[s][g][1])),f[s]===g?"":f3Diff(bWith({[s]:g})),f[s]===g,()=>bSet({[s]:g})))]))}
+ p.replaceChildren(...out)}
+// the real ships to start from
+function bArms(){const a=bAuto(D),cur=bFit(D).base||"",L=bBases(D),w=f3E("label",null,"bb"),s=f3E("select"),o=(v,t)=>{const e=f3E("option",t);e.value=v;e.selected=v===cur;s.append(e)};w.append(f3E("span","Layout"));o("",`Closest: ${B_BASE[a].n}, ${B_BASE[a].y}`);if(cur&&!L.includes(cur))L.unshift(cur);for(const id of L)o(id,`${B_BASE[id].n}, ${B_BASE[id].y} · ${B_BASE[id].g}`);s.onchange=()=>{F3.spot="";D.sv={...D.sv,fit:{k:"bb",...(s.value?{base:s.value}:{})}};bTidy();f3Changed();if(F3.V)F3.V.go(F3_VIEWS[F3.view][1])};w.append(s);w.style.cssText="grid-column:1/-1;display:flex;gap:10px;align-items:center;font:600 13px var(--body)";s.style.cssText="flex:1;min-width:0;min-height:38px;font:600 14px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px";F3.arm.replaceChildren(w)}
+// how far the real hull is stretched: the same tonnage gives the real ship back
+function bQ(d){const id=bBase(d),T=B_BASE[id],k=shipKt(d),V=svOf(d),plain={...d,id:null,seats:T.k,sadv:null,sv:{hull:"std"}},r=(a,b,lo,hi)=>clamp(Math.round(a/b*1000)/1000,lo,hi);let sx=1,sz=1;try{sx=r(lenM(d),lenM(plain),.7,1.6);sz=r(svBeamM(d),svBeamM(plain),.7,1.6)}catch(e){}const fb=(sadvOf(d)||{}).fb||1;return{id,sx,sz,sy:clamp(Math.cbrt(k/T.k)*Math.pow(fb,.6),.75,1.4),bow:V.bow,paint:["dark","haze","dazzle"].includes(V.paint)?V.paint:"",period:bYr(d)<1904&&!["dark","haze","dazzle"].includes(V.paint)}}
+function bDraw(){const L=F3.lib,V=F3.V;if(!L||!V||!bbOn(D))return;bTidy();if(!F3.bbSet){V.addSet({ground:{sx:172,sz:58,kind:"floor",y:-10.2,deep:3}});F3.bbSet=V.sets.length-1}if(V.q.set!==F3.bbSet)V.set(F3.bbSet);
+ const q=bQ(D),key="BB:"+JSON.stringify(q);if(key!==F3.key){const old=F3.ship;F3.ship=null;if(old)V.drop(old.G);F3.ship=L.BB.ship(V,q);F3.key=key;F3.has={};const g=V.sets[F3.bbSet];g.G.position.y=F3.ship.floor+10.2;g.g.y=F3.ship.floor;const s=F3.ship.spots.find(s=>s.id===F3.spot);if(s)V.go({...s});else V.go(F3_VIEWS[F3.view][1])}
+ const Z=F3.ship,f=bFit(D),M=bMain(D),u=B_BASE[q.id].u;for(const{id:s}of Z.spots){let v,n=null,w;if(s in M){v=M[s];w=v;if(v===Object.keys(u[s])[0])v="*"}else if(s[0]==="c"){n=bHas(D,s).c;w="n"+n;v="*";if(!n)v=""}else if(s==="hy"){v=bHas(D,s).h?"*":"";w="h"+v}else{const h=bHas(D,s),ids=Object.keys(h),same=f[s]==null&&ids.every(id=>u[s][id]);v=!ids.length?"":same?"*":ids[0];n=s==="lt"&&f.ln!=null?+f.ln:null;w=v+"/"+n}
+  if(F3.has[s]===w)continue;F3.has[s]=w;Z.fit(s,v===""?null:Z.dress(s,v,n))}
+ f3Paint();if(F3.msg.isConnected)F3.msg.remove()}
+function bMount(){const h=$("f3host");if(!h)return;f3Build();h.append(F3.el);if(!F3.bbBtn){F3.bbBtn=1;const b=F3.bar.lastElementChild,c=b.onclick;b.onclick=()=>{if(!bbOn(D))return c();const{base:k,bp:q}=bFit(D);D.sv={...D.sv,fit:{k:"bb",...(k?{base:k}:{}),...(q?{bp:q}:{})}};delete D.sv.radM;bTidy();f3Changed()}}F3.stage.setAttribute("aria-label","Your battleship in 3D. Drag or use the arrow keys to turn it.");const go=()=>{if(!$("f3host")||!bbOn(D))return;f3Load();if(F3.bad){F3.msg.textContent="This browser couldn't start 3D graphics, so the flat picture is below.";F3.stage.append(F3.msg);F3.body.hidden=F3.bar.hidden=true;const c=$("dCv");if(c)c.style.display="";return}try{bDraw();bArms();bList();bPanel();h.style.minHeight=""}catch(e){console.error(e)}};if(F3.lib)go();else setTimeout(go,30)}
+{const _p=svPanel;svPanel=function(){if(!bbOn(D))return _p();bTidy();let h=_p();h=h.replace(/<label class="f">(?:(?!<\/label>)[\s\S])*?<select data-sv="(?:arm|sup|ciws|las|rg|ssm|tt|av|ssmM|torpM)">[\s\S]*?<\/label>/g,"");return h+f3Card()};
+ const _u=updateDesign;updateDesign=function(){const r=_u.apply(this,arguments);try{{const j=$("bbjump");if(j&&!j.onclick)j.onclick=()=>{const c=$("f3host");if(c)c.scrollIntoView({behavior:"smooth",block:"center"})}}if(bbOn(D)&&$("f3host")){if(!F3.el||F3.el.parentNode!==$("f3host")||!/battleship/.test(F3.stage.getAttribute("aria-label")))bMount();else{clearTimeout(F3.t);F3.t=setTimeout(()=>{try{bDraw();bArms();bList();bPanel()}catch(e){console.error(e)}},110)}}else if(F3.stage&&f3On(D))F3.stage.setAttribute("aria-label","Your destroyer in 3D. Drag or use the arrow keys to turn it.")}catch(e){console.error(e)}return r};
+ const _l=f3List,_n=f3Panel,_d=f3Draw,_r=f3Arms;f3List=function(){return bbOn(D)?bList():_l()};f3Panel=function(){return bbOn(D)?bPanel():_n()};f3Arms=function(){return bbOn(D)?bArms():_r()};f3Draw=function(){if(bbOn(D))return bDraw();if(F3.V&&F3.V.q.set)F3.V.set(0);return _d()};
+ // from 2000 a battleship is a missile ship, so the flat picture uses the modern layout
+ const _s=drawShip;drawShip=function(g,x0,cy,G,spec,...r){if(spec.cfg===25&&(spec.certY||(S?year():2000))>=2000)spec={...spec,cfg:24,certY:Math.max(2032,spec.certY||(S?year():2032)),sv:spec.sv||svOf(spec)};return _s(g,x0,cy,G,spec,...r)}}
 /* warships (bow right, seen from above). Hull shape, deck and fittings change with era, size and configuration */
 function drawShip(g,x0,cy,G,spec,stage,f,liv,t){const q=GS,P=PAL,L=G.L,hw=G.hw,ease=v=>v<0?0:v>1?1:1-(1-v)*(1-v),yr=spec.certY||(S?year():2000),c=spec.cfg||0,n=spec.seats||1;
   let SHM=0,FULL=false,LV=0;const GW=(n_,fn,rg)=>stage===3&&SPCL[n_]==="a"?()=>{}:!SHK||SHMODE!==2?fn:(...a)=>{if(SHK.d||SHM)return fn(...a);if(Array.isArray(a[0])&&a[0].length>1&&typeof a[0][0]==="number"&&(n_==="cas"||n_==="casK"||n_==="gunB")){let r;for(const u of a[0])r=GWF(n_,fn,rg,[[u],...a.slice(1)]);return r}return GWF(n_,fn,rg,a)},GWF=(n_,fn,rg,a)=>{const o=g;SHK.d=1;g=SHK.open(n_,o);try{return fn(...a)}finally{g=o;let r=null;try{r=rg?rg(...a):null}catch(e){}SHK.close(n_,r);SHK.d=0}};const R=(x,y,w,h,col)=>{if(SHM)g.fillStyle="rgba(0,0,0,.2)";else if(col)g.fillStyle=col;g.fillRect(x0+Math.round(x),cy+Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
@@ -13429,7 +14136,7 @@ function designView(){fixDraft();if(!D.name||/^new model$/i.test(D.name.trim()))
   </div>`}
   ${D.seg==="ship"?svPanel()+sadvPanel():D.seg==="missile"?whPanel()+mslFitCard():D.seg==="radar"?batPanel():AC_SEG[D.seg]?acPanel():""}${oxPanel()}
   ${advPanel()}
-  <div class="dprev"><canvas id="dCv" width="128" height="112" aria-label="Preview of the design" ${D.seg==="launcher"&&D.cfg!==14?'style="aspect-ratio:96/170;width:150px"':isSpace(D.seg)?'style="width:180px"':D.seg==="ship"||D.seg==="zep"?`style="width:100%;aspect-ratio:300/84${f3On(D)&&!F3.bad||b3On(D)&&!B3.bad?";display:none":""}"`:""}></canvas>${b3On(D)&&!B3.bad?`<button type="button" class="btn ghost" id="b3jump">See it in 3D and fit it out</button>`:""}<div class="dspec" id="dSpec"></div></div>
+  <div class="dprev"><canvas id="dCv" width="128" height="112" aria-label="Preview of the design" ${D.seg==="launcher"&&D.cfg!==14?'style="aspect-ratio:96/170;width:150px"':isSpace(D.seg)?'style="width:180px"':D.seg==="ship"||D.seg==="zep"?`style="width:100%;aspect-ratio:300/84${(f3On(D)||bbOn(D))&&!F3.bad||b3On(D)&&!B3.bad?";display:none":""}"`:""}></canvas>${bbOn(D)&&!F3.bad?`<button type="button" class="btn ghost" id="bbjump">See it in 3D and fit it out</button>`:""}${b3On(D)&&!B3.bad?`<button type="button" class="btn ghost" id="b3jump">See it in 3D and fit it out</button>`:""}<div class="dspec" id="dSpec"></div></div>
   ${API.rangeMap&&!isSpace(D.seg)&&!["ship","radar"].includes(D.seg)?'<div class="card" id="dRangeMap"></div>':""}
   <div class="row"><span class="hint" id="dCost"></span><button class="btn acc" id="dLaunch">Launch program</button></div>
   <div id="desLive" style="display:flex;flex-direction:column;gap:12px"></div>`}
@@ -14706,6 +15413,7 @@ function navalDemo(){const m=demoShip();if(!m)return false;const c=listPrice(m,m
   const o={id:S.nextId++,air:a.id,model:m.id,eng,qty,left:qty,started:0,price,due:Math.max(estDelivery(m,qty)+120,S.day+540),guar:false,guarEff:effOf(m,eng)};
   S.orders.push(o);o.dep=.1;takeDep(o,price*qty*.1);addShare("ship","me",qty);news(`Fleet review: ${a.n} is impressed by the ${m.name} and orders ${qty} at ${fm(price)} each. 10% paid now.`,true);matchStock();renderStats();lastHTML="";renderPane();return true}
 // the naval treaties: peace in 1919, the Washington Treaty in 1922 (a holiday on battleship building, and unbuilt ones cancelled), London in 1930, and the end of limits in 1936
+SHIP_NEWS[2026]=["The US Navy plans its first new battleships since World War II, with missiles and a railgun. Battleships are back in your navy design bureau.",1];
 Object.assign(SHIP_NEWS,{1919:["The war is over. Navies cancel what they can and stop ordering.",.55],1922:["The Washington Naval Treaty is signed: no new battleships for ten years, and the ones not yet laid down are cancelled. Cruisers, destroyers and submarines are still allowed.",.8],
   1930:["The London Naval Treaty extends the battleship holiday and caps cruiser and destroyer fleets.",.9],1936:["Japan leaves the treaties and the limits lapse. Every navy starts building battleships again.",1.6]});
 function treatyCancel(){let n=0,v=0;S.orders.forEach(o=>{const m=modelById(o.model);if(!m||m.seg!=="ship"||m.cfg!==25)return;const u=o.qty-o.started;if(u<=0)return;const d=(o.depLeft||0)*u/Math.max(1,o.left);
@@ -15587,7 +16295,7 @@ function rmcOk(){if(RMC.S!==S||RMC.day!==S.day||RMC.me!==S.me||RMC.y0!==S.y0){RM
     // ---- one market for airliners, shared with the airline game ----
     mfrKey(name){ const nz=t=>String(t||"").toLowerCase().replace(/[^a-z]/g,""), x=nz(name); if(!x) return null;
       for(const k in MFRS){ const M=MFRS[k], a=nz(M.n), b=M.later?nz(M.later[1]):""; if(a===x||b===x||(x.length>=5&&(a.startsWith(x)||(b&&b.startsWith(x))))||(a.length>=5&&x.startsWith(a))) return k; } return null; },
-    rivalCos:()=>{ try{ return rivalKeys().map(k=>{ const ms=rivalModels(k); return {k,n:mfrName(k),v:rivalValue(k),nfs:!!notForSale(k),yard:year()<1905||["thames","laird","cramp","bath","newportnews","germania","electricboat","ingalls","navalgroup","severnaya","sevmash","hartt","arsenal"].includes(k)||(ms.length>0&&ms.every(h=>h.seg==="ship"))}; }); }catch(e){ return []; } },
+    rivalCos:()=>{ try{ return rivalKeys().map(k=>{ const ms=rivalModels(k); return {k,n:mfrName(k),v:rivalValue(k),nfs:!!notForSale(k),yard:year()<1905||["thames","laird","cramp","bath","newportnews","germania","electricboat","ingalls","navalgroup","severnaya","sevmash","hartt","arsenal","kure"].includes(k)||(ms.length>0&&ms.every(h=>h.seg==="ship"))}; }); }catch(e){ return []; } },
     ports:()=>{ try{ const sl=slS(); return SL_PORTS.map((P,i)=>({i,lat:P[2],lon:P[3],sz:slSz(i),term:(sl.ports||{})[i]||0,calls:sl.on?sl.fleet.reduce((x,f)=>x+(f.r&&(f.r[0]===i||f.r[1]===i)?f.kt*(f.q||1):0),0):0})); }catch(e){ return []; } },
     railPorts(m){ SLRAIL=m||{}; }, portLift:(a,b)=>({m:SLRAIL,dem:a!=null?slDem(a,b,"g"):null}),
     divNote(r,c){ LED("rev",r); LED("cost",c); S.q.rev+=r; S.q.cost+=c; S.qx=(S.qx||0)+r-c; S.today+=r-c; const M=S.mon||(S.mon={rev:0,cost:0}); M.rev+=r; M.cost+=c; },
