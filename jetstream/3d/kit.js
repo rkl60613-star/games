@@ -120,11 +120,11 @@ const pan=(x,y)=>{if(o.flat){const{r}=axes(q.az,q.el),k=2*H/(LH*px),s=Math.sin(q
 // go to a named view: turn, tilt, and optionally a spot to look at and how many meters tall the picture is
 function go(v){const T=Math.PI*2,az=v.az+Math.round((q.az-v.az)/T)*T,h=o.home(q.set),p=v.at||h;q.to={az,el:v.el,z:v.tall?cl(fit(az,v.el)/(v.tall/2),o.zmin||.75,ZM()):1,x:p[0]-h[0],y:p[1]-h[1],zz:p[2]-h[2]};spin(false)}
 function set(i){q.set=i;sets.forEach((s,n)=>s.G.visible=n===i);wake()}
-const pts=new Map();let gap=0,mid=null,tapd=null;
+const pts=new Map();let gap=0,mid=null,tapd=null,ang=null;
 stage.addEventListener("pointerdown",e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);gap=0;mid=null;tapd=pts.size===1?[e.clientX,e.clientY,performance.now()]:null;q.to=null;o.onDrag&&o.onDrag();spin(false)});
-stage.addEventListener("pointermove",e=>{const a=pts.get(e.pointerId);if(!a)return;const b=[e.clientX,e.clientY];if(pts.size===1){if(tapd&&Math.hypot(b[0]-tapd[0],b[1]-tapd[1])<7)return;tapd=null;if(!!(e.buttons&2||e.shiftKey)!==(q.hand==="move"))pan(b[0]-a[0],b[1]-a[1]);else{q.az+=(b[0]-a[0])*.008;q.el=cl(q.el+(b[1]-a[1])*.006,o.low==null?-.6:o.low,1.55)}}pts.set(e.pointerId,b);
- if(pts.size===2){const[m,n]=[...pts.values()],d=Math.hypot(m[0]-n[0],m[1]-n[1]),c=[(m[0]+n[0])/2,(m[1]+n[1])/2];if(gap){q.z=cl(q.z*d/gap,o.zmin||.75,ZM());pan(c[0]-mid[0],c[1]-mid[1])}gap=d;mid=c}wake()});
-for(const k of["pointerup","pointercancel"])stage.addEventListener(k,e=>{if(k==="pointerup"&&tapd&&o.onTap&&performance.now()-tapd[2]<600){const r=stage.getBoundingClientRect();o.onTap(e.clientX-r.left,e.clientY-r.top)}tapd=null;pts.delete(e.pointerId);gap=0;mid=null});
+stage.addEventListener("pointermove",e=>{const a=pts.get(e.pointerId);if(!a)return;const b=[e.clientX,e.clientY];if(pts.size===1){if(tapd&&Math.hypot(b[0]-tapd[0],b[1]-tapd[1])<7)return;tapd=null;if(!!(e.buttons&2||e.shiftKey||e.ctrlKey&&o.twist)!==(q.hand==="move"))pan(b[0]-a[0],b[1]-a[1]);else{q.az+=(b[0]-a[0])*.008;q.el=cl(q.el+(b[1]-a[1])*.006,o.low==null?-.6:o.low,1.55)}}pts.set(e.pointerId,b);
+ if(pts.size===2){const[m,n]=[...pts.values()],d=Math.hypot(m[0]-n[0],m[1]-n[1]),c=[(m[0]+n[0])/2,(m[1]+n[1])/2];const an=Math.atan2(m[1]-n[1],m[0]-n[0]);if(o.twist&&gap&&ang!=null){let t=an-ang;if(t>Math.PI)t-=6.2832;if(t<-Math.PI)t+=6.2832;q.az-=t}ang=an;if(gap){q.z=cl(q.z*d/gap,o.zmin||.75,ZM());pan(c[0]-mid[0],c[1]-mid[1])}gap=d;mid=c}wake()});
+for(const k of["pointerup","pointercancel"])stage.addEventListener(k,e=>{if(k==="pointerup"&&tapd&&o.onTap&&performance.now()-tapd[2]<600){const r=stage.getBoundingClientRect();o.onTap(e.clientX-r.left,e.clientY-r.top)}tapd=null;pts.delete(e.pointerId);gap=0;mid=null;ang=null});
 stage.addEventListener("contextmenu",e=>e.preventDefault());
 stage.addEventListener("wheel",e=>{if(o.wheel===false&&!e.ctrlKey)return;e.preventDefault();const r=stage.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),[e.clientX-r.left,e.clientY-r.top])},{passive:false});
 // pinching on a Mac trackpad in Safari

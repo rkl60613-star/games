@@ -3,7 +3,7 @@
 // kind: "hall" planes, "rocket" rockets standing up with the launch pad at station 4, "clean" spacecraft in a clean room, "mun" missiles and torpedoes, "radar" radars. HK (hallkit.js) draws the building, cranes, tug and stands for planes, SK (spacekit.js) for the other four. Hall puts the planes in and moves things. The cutting into liftable sections is shared with the shipyard.
 const Hall=(()=>{
 const {Mesh,lerp,cl}=Kit,{take,unseat,scenery,ez,bake,cut,put3}=Yard.t,ERA=y=>y<1919?0:y<1939?1:y<1960?2:y<2005?3:4;
-const KIT=k=>k&&k!=="hall"&&typeof SK!=="undefined"&&SK[k]||HK;let V=null,AZ,EL,R_,U_;const LN=new Map();
+const KIT=k=>k&&k!=="hall"&&(typeof SK!=="undefined"&&SK[k]||typeof RK!=="undefined"&&RK[k])||HK;let V=null,AZ,EL,R_,U_;const LN=new Map();
 function aim(az=1.41,el=.64){AZ=az;EL=el;const S=Math.sin(az),C=Math.cos(az),E=Math.sin(el),K=Math.cos(el);R_=[S,0,-C];U_=[-C*E,K,-S*E]}aim();
 // the biggest plane on the line decides the size of everything
 function size(m){if(m.hk)return m.hk;const b=m.box,d=m.hk={L:b.x1-b.x0,cx:(b.x0+b.x1)/2,W:Math.max(b.z1,-b.z0)*2,H:b.y1,belly:[]};
