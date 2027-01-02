@@ -3,12 +3,13 @@ NOTE FOR ANY CHAT EDITING THIS GAME. More than one chat works on this file, so n
 1. Right before saving, check the artifact's current version. If it is not the one your copy came from, read the live file again and redo only your own change on top of it.
 2. Never save an older full copy, and never pass a new base version with an old file.
 3. Push the same file to GitHub after saving (jetstream/index.html in the games repo), and add one line to the log below.
-Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The main chat = everything else.
+Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The submarine chat = submarines in 3D (SUBR, SUB, and b3..., B3_... in the ship designer). The main chat = everything else.
 LOG
 v73, v74: 3D spot-by-spot fitting for modern destroyers, gun and missile toggle (Nightjar chat)
 v75: 13 modern sea projects in the X Lab; rotor and wing sails (windOf, windSpots, rotS, wngS); closed gun housings (gunEnc, encG); railgun and laser can come early. In the 3D fitting only f3ItemY changed. (main chat)
 v76: the 3D fitting works for older destroyers too, 1893 to 1985 (ODPLAN, buildOld, and o..., O_..., OV in the ship designer). Only the 3D fitting parts changed. (Nightjar chat)
 v78: fighters in 3D in the military design bureau, with a model of every fighter engine (FTR3_LIB, fp3...). The SpaceX Merlin is now engine id "merlin1", because it shared "merlin" with the Rolls-Royce one. (Fighter engines chat)
+v79: every submarine from 1864 on can be fitted out in 3D (SUBR, SUB, b3..., B3_...). Two small hooks outside that: the flat picture is hidden for submarines, and a button jumps to the 3D card. (submarine chat)
 --><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jetstream Tycoon</title><meta name="theme-color" content="#0B1117"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Jetstream"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.advbox{border:1px dashed var(--line);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;margin:6px 0}.advbox.on{border-style:solid;border-color:var(--accent)}.advbox .row{gap:8px;align-items:center;flex-wrap:wrap}.advbox label.rng .muted{font-size:11.5px;text-transform:none;letter-spacing:0;font-family:inherit;font-weight:400}
 </style></head><body>
 <title>Jetstream Tycoon</title>
@@ -6017,6 +6018,68 @@ function ODPLAN(P){const cl=(v,a,b)=>v<a?a:v>b?b:v,{L,B,kt,yr}=P,st=yr<1905?"T":
  {const w=q=>q.use?ls:ls*.45,sum=o.slots.reduce((t,q)=>t+w(q),0),gap=Math.max(0,free-sum)/Math.max(1,nf+ns);let s=o.m0+gap/2,j=0;for(const q of seq){if(q==="f"){o.fun.push(s+fl/2);s+=fl+gap}else{const t=o.slots[j++];t.s=s+w(t)/2;s+=w(t)+gap}}}
  o.free=left.length;o.F=F;o.R=R;o.mlf=mlf;o.mla=mla;o.ahd=ah;o.side=i===1&&B>=9.4;o.tpm=o.side?2:1;o.gpm=i<2?2:1;o.amax=L<75?2:L<100?4:L<130?6:8;
  o.nt=nr;return o}
+// ---------- submarine rules (no 3D): what each year and navy builds, and what fits where ----------
+// Submarine rules with no 3D in them: what a boat looks like, what fits on each spot, and what a navy would have fitted that year.
+// P: {L,B,kt,yr,c (17 attack, 27 missile boat, 45 uncrewed),mk (us uk fr ru de),nuk,form,sail,tail,tubes,tube,vl}
+const SUBR=(()=>{
+// which look a design gets: year, country, kind of boat and layout
+function style(P){if(P.style)return P.style;const{yr,c,mk="us"}=P;if(c===45)return"uuv";if(yr<1880)return"ict";if(yr<1898)return"peral";if(yr<1906)return"hol";if(yr<1920)return"ww1";if(yr<1946)return"fleet";
+ if(c===27)return mk==="ru"?(P.kt>=34&&yr>=1976&&P.sail!=="fwd"?"typh":"delta"):yr<1976?"gw":"ohio";if(yr<1958)return P.nuk?"naut":"gup";
+ return yr>=2040?"next":mk==="ru"?(P.nuk&&yr>=1970?"yasen":"kilo"):mk==="uk"&&yr>=2005?"ast":mk==="fr"&&yr>=2015?"suf":yr>=1990?"vir":yr>=1972?"la":"skip"}
+
+const GUNS={dyn:[1899,"Dynamite gun","An air-powered tube in the bow that threw a big charge about half a mile. The Holland really had one.",0,0],
+ hotch:[1904,"37 mm quick-firer","A tiny pop-up gun. Better than nothing if a patrol boat turned up.",.037,1.3],g3dis:[1915,"3-inch disappearing gun","Folds down into the deck before a dive, so it doesn't drag.",.076,1.9],g88:[1912,"88 mm gun","The standard gun on German boats in World War I. It saved a torpedo on small ships.",.088,2.7],
+ g105:[1915,"105 mm gun","A heavier German gun for long patrols far from port.",.105,4.4],g4:[1917,"4-inch/50 gun","The long gun American S-boats carried. It hits hard but it's heavy and wet.",.102,5.2],g350:[1934,"3-inch/50 gun","Lighter and quicker, and it can also fire at planes.",.076,3.9],
+ g525:[1943,"5-inch/25 gun","Short barrel, big shell, and made so salt water doesn't hurt it. The favorite late in World War II.",.127,3.3],g6:[1927,"6-inch/53 gun","A cruiser's gun on a submarine. Only boats of 2,000 tons and up can carry it.",.152,7.9]};
+const AAS={lewis:[1915,"Lewis gun","A hand-held machine gun clipped to the rail."],m2:[1933,".50-cal machine gun","Water-cooled at first. It keeps a plane honest, not much more."],o20:[1941,"20 mm Oerlikon","The gun most boats carried in World War II."],o20t:[1943,"Twin 20 mm","Two Oerlikons on one post."],bof:[1943,"40 mm Bofors","A real anti-aircraft gun. It needs a crew and takes longer to clear before a dive."],fl4:[1943,"Quad 20 mm","Four barrels, as German boats had when they tried to fight planes off on the surface."]};
+
+// ---------- the lists: [year, name, note] ----------
+const X=(o,k)=>Object.entries(o).map(([id,[yr,n,note]])=>({id,yr,n,note}));
+const LISTS={
+ gun:X(GUNS),aa:X(AAS),
+ scope:X({eye:[1900,"Short periscope","One fixed tube. You turn the boat to look around."],one:[1906,"One periscope","It turns and slides up and down."],two:[1911,"Attack and search periscopes","A thin one for the last look before firing, and a fat one for searching the sky and horizon."],cam:[2004,"Camera masts","Cameras in place of glass periscopes. Nothing goes through the hull but a cable, so the control room can move."]}),
+ rad:X({sd:[1941,"Aircraft warning radar","Two crossed bars that warn when a plane is near, but not where."],sj:[1942,"Surface search radar","Finds ships at night and gives the range. It changed how American boats fought."],bps:[1953,"Navigation radar","A slotted bar that sweeps for ships on the surface."],lpi:[2008,"Quiet radar","Whispers over a wide band so nobody notices it's on."]}),
+ snk:X({snort:[1943,"Snorkel","A pipe that lets the engines breathe while the boat stays just under. Diesel boats need it to recharge without surfacing."]}),
+ rdo:X({wire:[1910,"Wire antenna","Radio wires strung from bow to tower to stern. They also help the boat slide under nets."],loop:[1920,"Direction-finding loop","Listens for enemy radio and tells you which way it's coming from."],whip:[1936,"Whip antenna","A tall thin rod that folds down."],esm:[1958,"Radar listening mast","Hears other people's radar before they see you."],sat:[1985,"Satellite mast","A small dish in a white dome. Messages go up in a burst."]}),
+ son:X({ears:[1916,"Listening tubes","Rubber ears on deck. Stop the motors and listen."],qc:[1930,"Echo sounder and listening bar","Sends a ping and times the echo, with a listening bar on deck."],arr:[1948,"Chin array","Dozens of microphones in a dome under the bow. It hears ships many miles off."],sph:[1960,"Bow sphere","A ball of a thousand transducers fills the whole nose, so the torpedo tubes have to move back."],lab:[2012,"Wide bow array","Wraps the lower bow and costs less than a sphere. It hears quieter boats."]}),
+ flk:X({puffs:[1962,"Three range-finding fins","Three fins along the deck time a sound as it passes, which gives the range."],plates:[1980,"Side panels","Listening panels along the hull."],waa:[1995,"Wide side panels","Three big flat panels on each side that work out range in seconds."],full:[2024,"Full-length side array","The whole side of the boat listens."]}),
+ tow:X({clip:[1970,"Clip-on towed array","A long tail of microphones that a tugboat clips on as you leave port."],tube:[1976,"Towed array in a side tube","The tail is stored in the pipe along the hull and winds out behind."],pod:[1978,"Pod on the rudder","The tail winds out of a teardrop pod on top of the rudder."],reel:[1990,"Two towed arrays","One fat and one thin, so the boat can listen to very low sounds."]}),
+ dec:X({pill:[1942,"Bubble decoys","Chemical pills shot out of a small port. They fizz and fool sonar."],ext:[1985,"Outside decoy tubes","Rows of ready tubes along the deck edge that fire noisemakers."],hard:[2032,"Torpedo interceptors","Tiny torpedoes that hunt the one coming at you."]}),
+ deck:X({mines:[1915,"Mine racks","Mines carried on deck rails and dropped over the stern."],plane:[1923,"Seaplane hangar","A watertight can with a folded scout plane inside. Several navies really tried this."],mini:[1970,"Rescue submarine","A small deep-diving boat rides on the rear hatch."],dds:[1982,"Dry deck shelter","A hangar for divers and their delivery craft."],drone:[2026,"Drone locker","A flat box that lets go of underwater drones."]}),
+ prop:X({hand:[1800,"Hand crank","Muscle power, good for about 3 knots."],b3:[1864,"Three blades","Simple, and loud once it speeds up."],b4:[1936,"Four blades","Less vibration than three."],b5:[1957,"Five blades","One big slow screw instead of two fast ones."],skew:[1972,"Seven curved blades","Blades swept like a scythe, so each one slips through the wake quietly."],jet:[1983,"Pump-jet","A fan inside a ring. Very quiet at speed, but heavy and expensive."],rim:[2035,"Shaftless drive","The ring itself is the motor. No shaft and no gears, so there's almost nothing to hear."]}),
+ plane:X({bow:[1900,"Bow planes","At the front of the hull. They pull in, so the boat can break through ice."],sail:[1958,"Sail planes","Up on the sail, away from the sonar. They can't pull in."],hull:[1965,"Midship planes","On the shoulder of the hull, just ahead of the sail. Common on Russian boats."]})};
+LISTS.gun2=LISTS.gun;
+
+// ---------- as built: what a navy would have fitted that year ----------
+function auto(P,id){const{yr,c,mk="us",kt=1}=P,nuk=!!P.nuk,ss=c===27,uu=c===45,sty=style(P),L=P.L||70,ok=i=>{const o=(LISTS[id]||[]).find(o=>o.id===i);return o&&o.yr<=yr?i:""};
+ switch(id){
+  case"gun":return sty==="hol"?(mk==="us"?ok("dyn"):""):yr>1946||uu?"":mk==="us"?(yr<1915?"":yr<1918?"g3dis":yr<1936?"g4":yr<1943?"g350":"g525"):mk==="de"?(yr<1912?"":yr<1916||L<60?"g88":"g105"):yr<1910?ok("hotch"):yr<1917?"g88":"g4";
+  case"gun2":return"";
+  case"aa":return yr<1915||yr>1947?"":yr<1933?"lewis":yr<1941?"m2":yr<1943?"o20":mk==="de"?"fl4":kt>=2?"bof":"o20t";
+  case"scope":return yr<1900||uu?"":yr<1906?"eye":yr<1911?"one":yr<2004||mk==="ru"&&yr<2030||ss&&yr<2009?"two":"cam";
+  case"rad":return yr<1941||uu?"":yr<1942?"sd":yr<1953?"sj":yr<2008?"bps":"lpi";
+  case"snk":return yr<1944||uu?"":mk==="de"||yr>=1947?"snort":"";
+  case"rdo":return uu?"sat":yr<1910?"":yr<1936?"wire":yr<1958?"whip":yr<1985?"esm":"sat";
+  case"son":return yr<1917||uu?"":yr<1930?"ears":yr<1948?"qc":yr<1961||sty==="gw"&&yr<1967?"arr":yr<2012||mk==="ru"?"sph":"lab";
+  case"flk":return uu||yr<1986?"":yr>=2035?"full":yr>=1995&&nuk&&!ss?"waa":yr>=1990?"plates":"";
+  case"tow":return yr<1976||uu||!nuk&&yr<2005?"":mk==="ru"&&yr<2012&&!ss?"pod":yr<1990?"tube":"reel";
+  case"dec":return yr<1942||uu?"":yr<1985?"pill":yr<2035?"ext":"hard";
+  case"deck":return"";
+  case"prop":return yr<1864?"hand":yr<1936||uu&&0?"b3":yr<1957?"b4":yr<1972&&!uu?"b5":uu?"b5":mk==="uk"&&yr>=1983||mk==="us"&&yr>=(ss?2028:1997)||mk==="fr"&&yr>=1997||mk==="ru"&&ss&&yr>=2012?"jet":"skew";
+  case"plane":return uu||yr<1900||sty==="hol"?"":sty==="kilo"?ok("hull")||"bow":["skip","gw","ohio"].includes(sty)||sty==="la"&&yr<1988||sty==="delta"&&yr<2005?"sail":"bow"}return""}
+// how many torpedo tubes the year and size call for, front and rear
+function tubes(P){const{yr,c,mk="us",kt=1}=P,sty=style(P),L=P.L||70;if(c===45)return{bt:2,st:0};
+ switch(sty){case"ful":case"hun":case"ict":return{bt:0,st:0};case"peral":case"hol":return{bt:1,st:0};case"ww1":return mk==="de"?{bt:2,st:2}:{bt:4,st:0};case"fleet":return L>=84?{bt:6,st:4}:mk==="de"&&yr>=1935||L>=70?{bt:4,st:L>=62?(mk==="de"||L>=74?2:0):0}:{bt:4,st:0};case"gup":return{bt:6,st:L>=70?4:0};case"naut":return{bt:6,st:0}}
+ return{st:0,bt:c===27?(sty==="typh"||sty==="delta"||yr<1976?6:4):mk==="ru"?(sty==="yasen"?8:6):mk==="us"?(yr<1961?6:yr>=1990&&yr<2004&&kt>=9?8:4):mk==="uk"?6:4}}
+// a big bow sonar pushes the torpedo tubes back to the sides of the hull
+const side=(P,son)=>(son==="sph"||son==="lab")&&!["typh","delta","kilo","suf","ast"].includes(style(P))&&P.yr>=1958;
+// every spot this boat has, in the order the list shows them
+function spots(P){const{yr,c,L=70}=P,sty=style(P),old=sty==="ww1"||sty==="fleet",uu=c===45,r=[];if(c===27)r.push("vt");if(P.vl&&P.vl.n||c===17&&yr>=1982)r.push("vl");r.push("bow");if(rearMax(P))r.push("aft");
+ if(yr<1948&&c===17){if(old||sty==="hol")r.push("gun");if(old&&L>=52)r.push("gun2");if(old&&yr>=1914)r.push("aa")}
+ if(!uu){if(yr>=1896)r.push("scope");if(yr>=1940)r.push("rad");if(yr>=1942)r.push("snk")}if(yr>=1908||uu)r.push("rdo");if(!uu){if(yr>=1915)r.push("son");if(yr>=1958)r.push("flk");if(yr>=1965)r.push("tow");if(yr>=1941)r.push("dec");if(yr>=1914)r.push("deck")}r.push("prop");if(!uu&&yr>=1906)r.push("plane");return r}
+// the most torpedo tubes that fit, front and rear
+const bowMax=P=>P.c===45?4:P.yr<1880?1:P.yr<1906?2:Math.max(2,Math.min(10,2*Math.round(P.B/2.6))),rearMax=P=>P.c===45||P.yr<1906||P.yr>=1962||P.L<55?0:P.L>=72?4:2;
+return{style,auto,tubes,side,spots,bowMax,rearMax,LISTS,GUNS}})();
 function FIT3_LIB(THREE){
 // Shared by the model pages: a small mesh builder and the pixel-art viewer (flat shade steps, dark edges, hard shadows).
 const Kit=(()=>{
@@ -6918,7 +6981,332 @@ function make(spot,id,site,loaded=true,as=spot){if(spot==="vf"||spot==="va")retu
 const rounds=(spot,id)=>{const o=LISTS[spot].find(o=>o.id===id);return!!o&&(o.w?weapon(o.w,true,o.raise).rounds>0:!!o.rounds)};
 return{LISTS,std,make,rounds}})();
 
-return{Kit,Arms,DD,FIT}}
+// Submarines of every era, 1800 to the 2040s, in any size. Hull curves measured off scaled side drawings.
+// s = meters back from the bow, w = meters out (+ starboard), y = meters above the water.
+const SUB=(()=>{
+const {style,LISTS,GUNS}=SUBR;
+const {lerp,cl,curve,Mesh,rev}=Kit,{loft,pr,cy,bx,two,tb,lid,band,disc,bar,walls,torp,mis,I,TAU,RAD}=Arms.t,PI=Math.PI;
+const K={black:"#434B53",black2:"#4D565F",top:"#353D44",anti:"#6E4A44",gray:"#8B97A0",gray2:"#7C8891",gdeck:"#4E575F",slat:"#434B52",hole:"#14181C",glass:"#2F4A60",lens:"#7FA9C4",bronze:"#B98A35",brz2:"#98742D",steel:"#9AA5AD",mast:"#A4AFB7",mast2:"#7D8992",white:"#D5DBDF",wood:"#8A6040",wood2:"#744E33",copper:"#9C6B45",iron:"#4C545C",iron2:"#3D454C",canvas:"#B5AF98",red:"#A32B1D",rib:"#D9432F",low:"#3E120C",tape:"#C9C0A2",orange:"#B8703A",grp:"#5A646D",green:"#3F7A5A"};
+const KINDS=[
+ {id:"cell",n:"Missile tubes",c:"#D9432F",d:"#A32B1D",what:"Tubes that stand upright through the hull. Each one holds a missile under a round hatch."},
+ {id:"launch",n:"Torpedoes and cargo",c:"#A06BDB",d:"#6A3DA3",what:"Torpedo tubes, decoys, and anything carried outside on deck."},
+ {id:"heavy",n:"Deck guns",c:"#F08A1D",d:"#A85A0E",what:"Guns for fighting on the surface. They went away once boats stayed under."},
+ {id:"light",n:"Anti-aircraft guns",c:"#F3D33E",d:"#A88C14",what:"Small guns on the tower, for planes that catch the boat on the surface."},
+ {id:"turn",n:"Periscopes and radar",c:"#4CC8DA",d:"#25818F",what:"Masts that rise out of the tower to look around."},
+ {id:"ant",n:"Air and radio masts",c:"#43A55A",d:"#2A7039",what:"Masts that breathe, talk and listen."},
+ {id:"face",n:"Sonar",c:"#2F78D8",d:"#1D4F96",what:"Ears. Sound is how a submarine sees when it's under."},
+ {id:"drive",n:"Propeller and planes",c:"#D8A24A",d:"#94702C",what:"What pushes the boat, and the wings that point it up and down."}];
+// ---------- hull shapes: [fraction of length from the bow, fraction of full thickness] ----------
+const H={
+ tear:[[0,0],[.003,.16],[.01,.28],[.02,.39],[.04,.54],[.06,.65],[.1,.79],[.15,.88],[.2,.93],[.3,.985],[.4,1],[.5,.96],[.6,.87],[.7,.76],[.8,.63],[.88,.48],[.94,.31],[.975,.17],[1,.06]],
+ la:[[0,0],[.003,.19],[.01,.34],[.02,.48],[.04,.64],[.06,.76],[.1,.89],[.15,.97],[.2,1],[.65,1],[.72,.97],[.8,.87],[.85,.74],[.9,.54],[.94,.34],[.97,.2],[1,.08]],
+ vir:[[0,0],[.003,.26],[.01,.43],[.02,.56],[.04,.72],[.06,.81],[.1,.91],[.15,.98],[.2,1],[.7,1],[.76,.97],[.82,.87],[.87,.71],[.92,.43],[.95,.28],[1,.18]],
+ ohio:[[0,0],[.003,.27],[.01,.46],[.02,.61],[.04,.77],[.06,.86],[.1,.97],[.14,1],[.68,1],[.76,.95],[.82,.88],[.88,.74],[.93,.5],[.96,.36],[1,.1]],
+ rus:[[0,0],[.003,.27],[.01,.46],[.02,.62],[.04,.79],[.06,.88],[.1,.97],[.14,1],[.68,1],[.75,.96],[.82,.84],[.88,.62],[.93,.38],[.97,.19],[1,.08]],
+ typh:[[0,0],[.003,.32],[.01,.52],[.02,.69],[.04,.86],[.06,.95],[.08,1],[.68,1],[.76,.93],[.82,.79],[.88,.6],[.93,.4],[.97,.2],[1,.06]],
+ kilo:[[0,0],[.003,.2],[.01,.38],[.02,.53],[.04,.71],[.06,.84],[.1,.97],[.14,1],[.5,1],[.6,.94],[.7,.82],[.8,.66],[.88,.47],[.94,.27],[.98,.12],[1,.06]],
+ suf:[[0,0],[.003,.35],[.01,.58],[.02,.75],[.04,.9],[.06,.97],[.08,1],[.83,1],[.87,.88],[.91,.66],[.95,.36],[1,.2]],
+ naut:[[0,.86],[.004,.94],[.02,1],[.68,1],[.74,.95],[.82,.8],[.88,.64],[.94,.42],[.97,.27],[.99,.14],[1,.05]],
+ hol:[[0,0],[.003,.1],[.01,.2],[.03,.4],[.07,.61],[.13,.79],[.2,.91],[.3,.99],[.37,1],[.5,.96],[.6,.87],[.7,.73],[.8,.54],[.88,.36],[.94,.2],[1,.06]],
+ peral:[[0,.2],[.01,.23],[.15,.55],[.25,.84],[.33,.985],[.36,1],[.7,1],[.78,.93],[.86,.68],[.94,.28],[.98,.1],[1,.05]],
+ ict:[[0,.08],[.01,.28],[.03,.45],[.1,.69],[.2,.87],[.3,.97],[.42,1],[.55,.96],[.66,.84],[.76,.62],[.85,.38],[.93,.16],[1,.05]],
+ ictH:[[0,.08],[.01,.25],[.03,.4],[.1,.64],[.2,.85],[.3,.96],[.42,1],[.6,.97],[.75,.86],[.88,.76],[1,.7]],
+ ful:[[0,0],[.005,.2],[.02,.4],[.06,.64],[.12,.82],[.2,.94],[.3,1],[.55,1],[.7,.93],[.82,.75],[.9,.53],[.96,.3],[1,.1]],
+ hun:[[0,.05],[.04,.3],[.1,.64],[.17,.9],[.23,1],[.77,1],[.84,.86],[.92,.56],[1,.16]],
+ hunH:[[0,.5],[.04,.7],[.1,.88],[.17,.98],[.23,1],[.77,1],[.84,.94],[.92,.78],[1,.5]],
+ uuv:[[0,0],[.004,.4],[.015,.62],[.04,.84],[.07,.95],[.1,1],[.78,1],[.84,.93],[.9,.72],[.95,.42],[1,.2]],
+ next:[[0,0],[.003,.29],[.01,.47],[.02,.61],[.04,.77],[.06,.86],[.1,.95],[.14,.99],[.2,1],[.6,1],[.7,.95],[.8,.81],[.88,.58],[.93,.39],[.96,.28],[1,.18]]};
+const AST=[[0,0],[.0025,.07],[.018,.5],[.022,.55],[.06,.74],[.1,.89],[.135,.985],[.15,1],[.79,1],[.83,.96],[.9,.68],[.94,.48],[.955,.38],[1,.2]];
+const lin=k=>x=>{if(x<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(x<=k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return k[k.length-1][1]};
+// ---------- what each kind of boat looks like ----------
+// h hull curve, k how deep the middle of the hull floats, e where the hull ends and the propeller starts, sf front of the sail (fraction of length)
+// sail, as multiples of the beam: c base length, c1 top length, h height, t thickness, lf and lr how far the top leans back in front and in behind, fl fairing at the front foot
+const ST={
+ ful:{h:"ful",k:-.1,e:.97,col:"copper"},hun:{h:"hun",hh:"hunH",hk:1.08,k:.62,e:.95,col:"iron"},ict:{h:"ict",hh:"ictH",hk:1.5,k:.42,e:.985,col:"wood"},
+ peral:{h:"peral",k:.5,e:.965,col:"gray"},hol:{h:"hol",k:.62,e:.955,col:"gray"},
+ ww1:{B:1,col:"gray",dk:.34,D:.86,fb:.3},fleet:{B:1,col:"gray",dk:.55,D:.92,fb:.3},gup:{B:1,col:"black",dk:.6,D:.92,fb:.27},
+ naut:{h:"naut",k:.56,e:.99,sf:.325,cs:{u0:.004,u1:.87,w:.7,h:.1,t0:.02,t1:.09},sail:{c:1.46,c1:1.34,h:.74,t:.27,lf:.01,lr:.11},twin:1},
+ skip:{h:"tear",k:.72,e:.972,sf:.228,cs:{u0:.3,u1:.62,w:.34,h:.05,t0:.04,t1:.12},sail:{c:1.05,c1:.9,h:.72,t:.2,lf:.09,lr:.07}},
+ gw:{h:"ohio",k:.66,e:.975,sf:.235,hump:{w:.62,h:.17},sail:{c:1.33,c1:1.22,h:.57,t:.2,lf:.01,lr:.1}},
+ la:{h:"la",k:.72,e:.968,sf:.272,cs:{u0:.1,u1:.84,w:.3,h:.016,t0:.05,t1:.06},sail:{c:.8,c1:.79,h:.5,t:.2,lf:0,lr:.01}},
+ vir:{h:"vir",k:.72,e:.955,sf:.2,cs:{u0:.15,u1:.83,w:.36,h:.045,t0:.03,t1:.05},sail:{c:.9,c1:.89,h:.51,t:.2,lf:0,lr:0,fl:.34}},
+ ohio:{h:"ohio",k:.62,e:.968,sf:.187,hump:{w:.68,h:.07},sail:{c:.74,c1:.73,h:.48,t:.19,lf:0,lr:0}},
+ delta:{h:"rus",k:.46,e:.962,sf:.25,hump:{w:.66,h:.12},sail:{c:1.55,c1:1.62,h:.34,t:.33,lf:-.09,lr:.01}},
+ typh:{h:"typh",k:.4,e:.985,hk:.72,p:2.5,sf:.478,sail:{c:1.2,c1:1.16,h:.24,t:.3,lf:.02,lr:.02,base:1}},
+ kilo:{h:"kilo",k:.34,e:.975,sf:.288,cs:{u0:.08,u1:.88,w:.5,h:.05,t0:.06,t1:.14},sail:{c:1.42,c1:1.38,h:.49,t:.27,lf:0,lr:.03}},
+ yasen:{h:"rus",k:.42,e:.975,sf:.2,cs:{u0:.06,u1:.85,w:.5,h:.03,t0:.05,t1:.08},sail:{c:2.25,c1:1.42,h:.38,t:.34,lf:.3,lr:.55,soft:1}},
+ ast:{h:"ast",k:.62,e:.955,hk:1.02,p:2.25,sf:.29,cs:{u0:.13,u1:.84,w:.66,h:.1,t0:.05,t1:.08},sail:{c:1.7,c1:1.36,h:.47,t:.3,lf:.07,lr:.3,fl:.2}},
+ suf:{h:"suf",k:.62,e:.948,sf:.262,cs:{u0:.07,u1:.9,w:.62,h:.09,t0:.04,t1:.05},sail:{c:1.66,c1:1.36,h:.69,t:.28,lf:.04,lr:.3,fl:.46}},
+ next:{h:"next",k:.66,e:.957,sf:.2,cs:{u0:.1,u1:.86,w:.5,h:.05,t0:.06,t1:.08},sail:{c:2.1,c1:1,h:.3,t:.36,lf:.42,lr:.72,soft:1,fl:.3}},
+ uuv:{h:"uuv",k:.55,e:.95,p:3.2,sf:.36,sail:{c:.5,c1:.34,h:.22,t:.12,lf:.1,lr:.02}}};
+// ---------- shapes ----------
+// a streamlined wall: blunt in front, thin behind
+const shp=(f,n=.32,b=.14)=>f<n?Math.sqrt(Math.max(0,1-((n-f)/n)**2)):1-(1-b)*((f-n)/(1-n))**1.9;
+const fin=(M,S,map,c,o={})=>{const id=o.id||I(),N=o.N||13,q=[];for(let j=0;j<=2*N;j++){const k=j<=N?1-j/N:(j-N)/N;q.push([(1-Math.cos(k*PI))/2,j<=N?1:-1])}q.push(q[0]);
+ const R=S.map(a=>q.map(([f,g])=>map(lerp(a.s0,a.s1,f),g*a.t/2*shp(f,o.n,o.b),a.k)));M.grid(R,i=>map(lerp(S[i].s0,S[i].s1,.45),0,S[i].k),typeof c==="function"?c:()=>c,id);
+ if(!o.open){const e=R[R.length-1],a=S[S.length-1],b=S[S.length-2],m=map(lerp(a.s0,a.s1,.45),0,a.k),d=map(lerp(b.s0,b.s1,.45),0,b.k),u=m.map((v,i)=>v-d[i]);for(let j=0;j<e.length-1;j++)M.tri(m,e[j],e[j+1],o.cap||(typeof c==="string"?c:K.top),id,u)}return id};
+const foot=(s0,s1,t,n=10)=>{const o=[];for(let j=0;j<=2*n;j++){const k=j<=n?j/n:2-j/n,f=(1-Math.cos(k*PI))/2;if(j===2*n)break;o.push([s0+(s1-s0)*f,(j<=n?1:-1)*t/2*shp(f)])}return o};
+// propeller: r radius, n blades, skew how far the blades sweep back. Turns about x, thrust toward +x
+const screw=(r,n,sk=0,wide=1)=>{const M=new Mesh(),S=5,ch=sk?[.3,.44,.5,.44,.3,.06]:[.26,.46,.6,.62,.46,.1],ids=[I(),I()];rev(M,[[.12*r,.2*r],[-.3*r,.2*r],[-.55*r,.14*r],[-.8*r,.01]],K.brz2,I(),12);
+ for(let i=0;i<n;i++){const a0=i/n*TAU,p=(k,e)=>{const q=k/S,ro=r*lerp(.17,1,q),c=ch[k]*r*wide*(sk?1.05:.9),pi=lerp(58,22,q)*RAD,t=a0+sk*q**1.7+e*c*Math.cos(pi)/ro;return[-.12*r-sk*.16*r*q*q+e*c*Math.sin(pi),ro*Math.sin(t),ro*Math.cos(t)]};for(let k=0;k<S;k++){const u=[1,0,0];M.quad(p(k,-.5),p(k,.5),p(k+1,.5),p(k+1,-.5),i%2?K.bronze:"#AC8031",ids[i%2],u)}}return M};
+const jet=(r,rh)=>{const M=new Mesh(),o=[[0,.93*r],[-.06*r,1*r],[-.45*r,1*r],[-1.15*r,.84*r]],n=o.map(([x,q])=>[x,q*.93]);rev(M,o,K.black2,I(),26);rev(M,n,K.iron2,I(),26);{const a=I();for(const[x,q,d]of[[0,.93*r,1],[-1.15*r,.84*r,-1]])for(let j=0;j<26;j++){const u=j/26*TAU,v=(j+1)/26*TAU,p=(a,b)=>[x,a*b*Math.sin(u),a*b*Math.cos(u)],z=(a,b)=>[x,a*b*Math.sin(v),a*b*Math.cos(v)];M.quad(p(q,1),z(q,1),z(q,.93),p(q,.93),K.grp,a,[d,0,0])}}
+ for(let i=0;i<11;i++){const a=i/11*TAU,u=[Math.sin(a),Math.cos(a)],q=(x,d)=>[x,u[0]*d,u[1]*d];M.quad(q(-.06*r,rh*.9),q(-.32*r,rh*.8),q(-.36*r,.92*r),q(-.1*r,.9*r),i%2?K.black2:K.grp,I(),[0,u[1],-u[0]])}rev(M,[[.02,rh],[-.5*r,rh*.8],[-1.1*r,rh*.45],[-1.5*r,.02]],K.black,I(),14);return M};
+
+// ---------- deck guns. +x is the way they face, y = 0 is the deck ----------
+const gun=(cal,len,o={})=>{const M=new Mesh(),h=o.h||1.15,r=cal*.95,z=Math.max(.75,cal*9);cy(M,0,0,.5*z,0,.12,K.gray2,{n:14});cy(M,0,0,.42*z,.12,h-.28,K.gray,{n:12,r1:.27*z});two(g=>bx(M,-.28*z,.3*z,h-.34,h+.2*z,Math.min(g*.2*z,g*.34*z),Math.max(g*.2*z,g*.34*z),K.gray2));
+ const e=(o.el||5)*RAD,T=([x,y])=>[x*Math.cos(e)-y*Math.sin(e),h+.05+x*Math.sin(e)+y*Math.cos(e)],B=len,tu=(x0,x1,a,b,c,y=0)=>tb(M,[...T([x0,y]),0],[...T([x1,y]),0],a,c,9,b);tu(-.75*z,.5*z,r*1.75,r*1.7,K.gray);tu(.5*z,B*.55,r*1.25,r*1.05,K.gray2);tu(B*.55,B,r*1.05,r*.82,K.gray2);tu(B-.02,B+.02,r*.5,r*.5,K.hole);tu(-.2*z,.75*z,r*.75,r*.75,K.iron,r*2.3);
+ two(g=>{cy(M,-.1,g*.62*z,.2,h-.4,h-.33,K.iron,{n:8});tb(M,[-.1,h-.36,g*.62*z],[-.1,h-.62,g*.34*z],.04,K.iron,4);tb(M,[.16*z,h+.1,g*.36*z],[.16*z,h+.1,g*.5*z],.17*z,K.iron,8)});
+ if(o.shield){const s=o.shield;bx(M,.42*z,.48*z,h-.55,h+.85,-s,-.16,K.gray);bx(M,.42*z,.48*z,h-.55,h+.85,.16,s,K.gray);bx(M,.42*z,.48*z,h+.35,h+.85,-.16,.16,K.gray)}return M};
+const mkGun=id=>{if(id==="dyn"){const M=new Mesh();tb(M,[-1.3,-.36,0],[.62,.1,0],.27,K.gray2,12);tb(M,[.6,.095,0],[.64,.105,0],.18,K.hole,12);return M}const[, , ,c,l]=GUNS[id];return gun(c,l,{h:id==="hotch"?.95:id==="g3dis"?.8:id==="g6"?1.35:1.15,shield:id==="g6"?1.1:0,el:id==="g525"?9:4})};
+const mkAA=(id,n=1)=>{const M=new Mesh(),post=(h,r=.12)=>{cy(M,0,0,.26,0,.07,K.iron,{n:10});cy(M,0,0,r,.05,h,K.gray2,{n:8})},brl=(x0,x1,y,z,r,c=K.iron,e=14)=>{const a=e*RAD;tb(M,[x0*Math.cos(a),y+x0*Math.sin(a),z],[x1*Math.cos(a),y+x1*Math.sin(a),z],r,c,7)};
+ if(id==="lewis"){post(1.05,.06);brl(-.5,.35,1.12,0,.07);brl(.2,.95,1.12,0,.05,K.gray2);cy(M,-.06,0,.15,1.2,1.3,K.iron2,{n:10})}
+ else if(id==="m2"){post(1.05,.08);brl(-.5,.3,1.15,0,.09);brl(.3,1.25,1.15,0,.035);bx(M,-.3,.05,.98,1.18,.12,.28,"#5C6650")}
+ else if(id==="o20"||id==="o20t"){post(1.15,.16);for(const z of id==="o20"?[0]:[-.24,.24]){brl(-.75,.3,1.3,z,.1);brl(.3,1.5,1.3,z,.042);M.box(-.25,.15,1.45,1.78,z-.14,z+.14,K.iron2,I())}bx(M,.3,.36,.85,1.95,-.72,-.1,K.gray);bx(M,.3,.36,.85,1.95,.1,.72,K.gray)}
+ else if(id==="bof"){cy(M,0,0,.75,0,.14,K.gray2,{n:16});bx(M,-.7,.45,.14,.85,-.5,.5,K.gray);brl(-.8,.9,1.15,0,.16,K.gray2,12);brl(.9,2.6,1.15,0,.07,K.iron,12);bx(M,-.35,.15,1.3,1.75,-.16,.16,K.iron);two(g=>{bx(M,-.45,0,.35,.42,Math.min(g*.55,g*.95),Math.max(g*.55,g*.95),K.iron);bx(M,-.5,-.42,.4,.85,Math.min(g*.55,g*.95),Math.max(g*.55,g*.95),K.iron)})}
+ else if(id==="fl4"){cy(M,0,0,.9,0,.15,K.gray2,{n:16});bx(M,-.55,.3,.15,1.0,-.5,.5,K.gray);for(const z of[-.42,.42])for(const y of[1.1,1.42]){brl(-.6,.4,y,z,.1,K.gray2,16);brl(.4,1.7,y,z,.045,K.iron,16)}bx(M,.35,.42,.7,1.95,-1,-.55,K.gray);bx(M,.35,.42,.7,1.95,.55,1,K.gray)}
+ return M};
+// ---------- masts: y = 0 is the top of the sail or tower ----------
+const pole=(M,h,r,c=K.mast,y0=-.6,x=0,z=0,r1=r)=>cy(M,x,z,r,y0,h,c,{n:9,r1});
+const mast={
+ eye:()=>{const M=new Mesh();pole(M,1.5,.09,K.mast);bx(M,-.1,.16,1.45,1.72,-.1,.1,K.mast2);bx(M,.16,.19,1.5,1.67,-.07,.07,K.lens);return M},
+ tube:(h=3.4)=>{const M=new Mesh();pole(M,h*.5,.19,K.mast2);pole(M,h,.11,K.mast,h*.5,0,0,.07);bx(M,-.08,.13,h-.02,h+.3,-.09,.09,K.mast2);bx(M,.13,.16,h+.04,h+.24,-.06,.06,K.lens);return M},
+ fat:(h=3.4)=>{const M=new Mesh();pole(M,h*.72,.2,K.mast2);pole(M,h,.15,K.mast,h*.72);cy(M,0,0,.24,h,h+.55,K.mast2,{n:12});bx(M,.2,.26,h+.14,h+.44,-.12,.12,K.lens);return M},
+ cam:(h=3.3)=>{const M=new Mesh();pole(M,h*.66,.3,K.grp);pole(M,h,.17,K.mast2,h*.66);cy(M,0,0,.26,h,h+.62,K.black2,{n:12});cy(M,0,0,.26,h+.62,h+.8,K.black2,{n:12,r1:.1});bx(M,.2,.28,h+.08,h+.28,-.13,.13,K.lens);bx(M,.2,.28,h+.36,h+.54,-.13,.13,K.glass);return M},
+ sd:(h=3.2)=>{const M=new Mesh();pole(M,h,.1,K.mast2);for(const y of[h-.9,h-.1])tb(M,[0,y,-.7],[0,y,.7],.035,K.mast,4);tb(M,[0,h-.9,0],[0,h+.3,0],.04,K.mast,4);return M},
+ sj:(h=3)=>{const M=new Mesh();pole(M,h,.13,K.mast2);bx(M,-.1,.05,h,h+.5,-.5,.5,K.mast);bx(M,.05,.1,h+.05,h+.45,-.44,.44,K.iron);for(const z of[-.5,.5])bx(M,-.1,.2,h,h+.5,z-.04,z+.04,K.mast);return M},
+ bps:(h=3.1)=>{const M=new Mesh();pole(M,h,.18,K.mast2);bx(M,-.22,.2,h,h+.4,-1,1,K.mast);bx(M,.2,.25,h+.06,h+.34,-.9,.9,K.iron);return M},
+ lpi:(h=3.1)=>{const M=new Mesh();pole(M,h,.2,K.grp);cy(M,0,0,.42,h,h+.35,K.black2,{n:12});cy(M,0,0,.42,h+.35,h+.55,K.black2,{n:12,r1:.2});bx(M,-.1,.12,h+.55,h+.8,-.62,.62,K.grp);return M},
+ snort:(h=3.1)=>{const M=new Mesh();fin(M,[{s0:-.55,s1:.55,t:.5,k:-.6},{s0:-.5,s1:.5,t:.45,k:h}],(s,w,y)=>[-s,y,w],K.mast2);bx(M,-.5,.5,h-.02,h+.34,-.3,.3,K.iron);cy(M,.22,0,.2,h+.34,h+.62,K.iron2,{n:10,r1:.08});bx(M,-.56,-.5,h*.6,h-.15,-.16,.16,K.hole);return M},
+ loop:(h=1.9)=>{const M=new Mesh();pole(M,h-.55,.07,K.mast2);const p=[];for(let i=0;i<=12;i++){const a=i/12*TAU;p.push([0,h+.5*Math.cos(a),.5*Math.sin(a)])}for(let i=0;i<12;i++)tb(M,p[i],p[i+1],.045,K.mast,5);return M},
+ whip:(h=5)=>{const M=new Mesh();pole(M,1,.1,K.mast2);tb(M,[0,1,0],[0,h,0],.045,K.mast,5,.02);return M},
+ esm:(h=3)=>{const M=new Mesh();pole(M,h,.17,K.mast2);cy(M,0,0,.3,h,h+.3,K.iron,{n:12});cy(M,0,0,.34,h+.3,h+.75,K.mast,{n:12});cy(M,0,0,.34,h+.75,h+.95,K.mast,{n:12,r1:.08});return M},
+ sat:(h=3.2)=>{const M=new Mesh();pole(M,h,.2,K.mast2);rev2(M,h,.46,"#C4CBD0");return M}};
+const rev2=(M,y,r,c)=>{const p=[[y,.2],[y+.1,r*.8],[y+.3,r],[y+.62,r*.94],[y+.86,r*.62],[y+.98,.02]];M.grid(p.map(([h,q])=>{const o=[];for(let j=0;j<=14;j++){const a=j/14*TAU;o.push([q*Math.cos(a),h,q*Math.sin(a)])}return o}),()=>[0,y+.45,0],()=>c,I())};
+
+// ---------- build ----------
+function build(V,P){const sty=style(P),Z=ST[sty],{L,B}=P,yr=P.yr,R=B/2,CX=L/2,old=!!Z.B,ss=P.c===27,uu=P.c===45,tiny=L<30,zz=tiny?cl(L/24,.5,1):1,mk=P.mk||"us",nuk=!!P.nuk;
+ const P_=(s,y,w)=>[CX-s,y,w];const form=P.form||"auto",tiles=P.paint==="tiles"&&yr>=1940;
+ const G=new THREE.Group(),hull=new Mesh(),M=new Mesh(),N={},spots=[],mk_={};
+ const S=(id,kind)=>{if(!N[id]){const q=KINDS.find(q=>q.id===kind);N[id]=Object.assign(new Mesh(),{C:[q.c,q.d],at:[],kind})}return N[id]},spot=(id,n,kind,count,at,v)=>spots.push({id,n,kind,count,at,...v});
+ const pal=Z.col==="wood"?[K.wood,K.wood2,K.wood2]:Z.col==="copper"?[K.copper,"#8A5C3A","#7E5335"]:Z.col==="iron"?[K.iron,K.iron2,K.iron2]:Z.col==="gray"?[K.gray,K.gray,K.gdeck]:[K.black,K.black2,K.top],C={up:pal[0],up2:pal[1],top:pal[2],low:Z.col==="wood"?K.copper:Z.col==="copper"?"#8F5F3C":Z.col==="iron"?"#454C53":K.anti};
+ if(Z.col==="black"||!Z.col){if(yr>=1995)C.low="#5A4642"}if(P.dark&&Z.col==="gray"){C.up=K.black2;C.up2=K.black2;C.top=K.top}if(tiles&&Z.col!=="wood"){C.up="#3C444B";C.up2="#3C444B";C.top="#333A41";C.low="#4A3E3E"}
+ // ---------- the body ----------
+ let b;
+ if(!old){const key=form==="tear"&&!["ict","ful","hun","peral","hol","uuv","naut"].includes(sty)?"tear":form==="cyl"&&sty==="skip"?"la":form==="cyl"&&sty==="kilo"?"rus":Z.h,f=key==="ast"?lin(AST):curve(H[key]),fh=Z.hh?curve(H[Z.hh]):f,p=Z.p||2,HH=R*(Z.hk||1),ya=-Z.k*HH,q=2/p;
+  b={f,ya,HH,p,w:s=>R*Math.max(0,f(s/L)),h:s=>HH*Math.max(0,fh(s/L)),end:Z.e*L,key};
+  b.at=(s,a)=>{const c=Math.cos(a),e=Math.sin(a);return[CX-s,ya+Math.sign(e)*Math.abs(e)**q*b.h(s),Math.sign(c)*Math.abs(c)**q*b.w(s)]};
+  b.y=(s,z)=>{const W=b.w(s);return Math.abs(z)>=W?ya:ya+b.h(s)*(1-(Math.abs(z)/W)**p)**(1/p)};b.keel=s=>ya-b.h(s);
+  // where the hull first gets as wide and high as a point seen from ahead
+  b.nose=(dy,dz)=>{let lo=0,hi=.3*L;for(let i=0;i<30;i++){const m=(lo+hi)/2;((Math.abs(dy)/Math.max(.01,b.h(m)))**p+(Math.abs(dz)/Math.max(.01,b.w(m)))**p>1)?lo=m:hi=m}return hi};
+  const U=14,A=14,St=[];for(let i=0;i<=20;i++)St.push(b.end*.16*(i/20)**2);for(let i=1;i<=34;i++)St.push(b.end*lerp(.16,1,i/34));if(key==="ast")for(const u of[.018,.022,.06,.1,.135,.15,.79,.83,.9,.94])St.push(u*L);St.sort((x,y)=>x-y);
+  const aw=s=>{const v=-ya/Math.max(.001,b.h(s));return v>=1?PI/2:v<=-1?-PI/2:Math.sign(v)*Math.asin(Math.abs(v)**(p/2))};
+  for(const g of[1,-1])hull.grid(St.map(s=>{const w=aw(s),o=[];for(let j=0;j<=U;j++){const v=b.at(s,lerp(-PI/2,w,j/U));o.push([v[0],v[1],g*v[2]])}for(let j=1;j<=A;j++){const v=b.at(s,lerp(w,PI/2,j/A));o.push([v[0],v[1],g*v[2]])}return o}),i=>[CX-St[i],ya,0],(i,j)=>j<U?[C.low,2]:[C.up,1],1);
+  // flat ends
+  const face=(s,d,c)=>{const o=[],n=24;for(let j=0;j<=n;j++)o.push(b.at(s,j/n*TAU));for(let j=0;j<n;j++)hull.tri([CX-s,ya,0],o[j],o[j+1],(o[j][1]+o[j+1][1])/2<0?C.low:c,(o[j][1]+o[j+1][1])/2<0?2:1,[d,0,0])};if(b.w(0)>.05)face(0,1,C.up);face(b.end,-1,C.up)}
+ else{const D=Z.D*B,fb=Z.fb*D,w1=sty==="ww1",gp=sty==="gup",dk=Z.dk*(w1&&mk==="us"&&L<55?.9:1),
+   bd=curve(gp?[[0,.05],[.015,.17],[.04,.33],[.08,.5],[.14,.71],[.22,.88],[.32,.98],[.4,1],[.6,1],[.7,.93],[.8,.72],[.88,.46],[.94,.25],[1,.06]]:[[0,.02],[.02,.11],[.06,.3],[.12,.55],[.2,.8],[.3,.96],[.4,1],[.6,1],[.7,.93],[.8,.72],[.88,.46],[.94,.25],[1,.05]]),
+   kl=curve(gp?[[0,.3],[.006,.5],[.02,.68],[.05,.84],[.09,.94],[.15,1],[.7,1],[.77,.86],[.83,.73],[.89,.6],[.94,.45],[1,.2]]:w1&&mk!=="de"?[[0,.34],[.008,.55],[.025,.72],[.06,.87],[.11,.96],[.16,1],[.68,1],[.76,.88],[.83,.74],[.9,.58],[.95,.42],[1,.18]]:[[0,.1],[.01,.27],[.02,.42],[.04,.65],[.06,.79],[.1,.9],[.15,.96],[.22,1],[.7,1],[.76,.86],[.82,.73],[.88,.6],[.93,.45],[.97,.32],[1,.18]]),
+   dw=curve(gp?[[0,.03],[.01,.16],[.03,.28],[.08,.42],[.2,.55],[.35,.6],[.6,.6],[.75,.54],[.88,.36],[.96,.17],[1,.03]]:[[0,.03],[.02,.13],[.06,.27],[.12,.42],[.25,.52],[.4,.55],[.6,.55],[.75,.5],[.88,.33],[.96,.15],[1,.03]].map(([u,v])=>[u,v*dk/.55])),
+   sh=curve(gp?[[0,-.9],[.008,-.35],[.03,0],[.3,0],[.8,-.05],[1,-.5]]:w1?[[0,.45],[.1,.3],[.3,.05],[.5,0],[.8,-.1],[1,-.5]]:[[0,1],[.1,.62],[.3,.12],[.5,0],[.8,-.1],[1,-.55]]),hz_=cl(B/8.3,.55,1.2);
+  b={yd:s=>fb+sh(s/L)*hz_,w:s=>R*bd(s/L),dw:s=>R*dw(s/L),end:L,D,fb};b.keel=s=>b.yd(s)-D*kl(s/L);b.ym=s=>lerp(b.keel(s),b.yd(s),.52);
+  b.half=(s,y)=>{const t=b.yd(s),k=b.keel(s),m=b.ym(s),W=b.w(s);if(y<=m)return W*Math.max(0,1-(cl((m-y)/(m-k),0,1))**2.1)**(1/2.1);const r=(m-k)*.98,c=W*Math.sqrt(Math.max(0,1-((y-m)/r)**2));return Math.max(c,b.dw(s)*(1.07-.07*cl((y-m)/(t-m),0,1)))};
+  b.at=(s,a)=>{const e=Math.sin(a),y=e>=0?lerp(b.ym(s),b.yd(s),e):lerp(b.ym(s),b.keel(s),-e);return[CX-s,y,Math.sign(Math.cos(a)||1)*b.half(s,y)]};b.y=(s,z)=>b.yd(s);b.ya=-fb;
+  // first station where the hull is z wide at height y, from the bow or the stern
+  b.nose=(y,z,rear)=>{for(let i=0;i<400;i++){const s=rear?L-i*L*.0006:i*L*.0006;if(y>b.keel(s)+.1&&b.half(s,y)>=Math.abs(z))return s}return rear?L*.9:L*.1};
+  const St=[];for(let i=0;i<=22;i++)St.push(.02+L*.16*(i/22)**1.5);for(let i=1;i<=32;i++)St.push(L*lerp(.16,.9,i/32));for(let i=1;i<=9;i++)St.push(L*lerp(.9,.9995,i/9));const U=10,A=10;
+  for(const g of[1,-1])hull.grid(St.map(s=>{const k=b.keel(s),t=b.yd(s),o=[],w0=cl(0,k,t);for(let j=0;j<=U;j++){const y=lerp(k,w0,1-(1-j/U)**1.4);o.push(P_(s,y,g*(j===0&&k<w0?0:b.half(s,y))))}for(let j=1;j<=A;j++){const y=lerp(w0,t,j/A);o.push(P_(s,y,g*b.half(s,y)))}return o}),i=>P_(St[i],(b.keel(St[i])+b.yd(St[i]))/2,0),(i,j)=>j<U?[C.low,2]:[C.up,1],1);
+  const dk_=I();for(let i=0;i<St.length-1;i++){const s=St[i],e=St[i+1];hull.quad(P_(s,b.yd(s)+.01,-b.dw(s)),P_(e,b.yd(e)+.01,-b.dw(e)),P_(e,b.yd(e)+.01,b.dw(e)),P_(s,b.yd(s)+.01,b.dw(s)),C.top,dk_,[0,1,0])}
+  // deck slats and the row of drain holes under the deck edge
+  if(!gp){const q=I();for(let s=L*.03;s<L*.97;s+=1.5)hull.quad(P_(s,b.yd(s)+.03,-b.dw(s)*.96),P_(s+.28,b.yd(s+.28)+.03,-b.dw(s+.28)*.96),P_(s+.28,b.yd(s+.28)+.03,b.dw(s+.28)*.96),P_(s,b.yd(s)+.03,b.dw(s)*.96),K.slat,dk_,[0,1,0])}
+  const lh=I();two(g=>{for(let s=L*.1;s<L*.9;s+=w1?2.6:1.9){const t=b.yd(s),y=lerp(b.ym(s),t,w1?.66:.6),h=.16,e=.55,q=(u,v)=>P_(u,v,g*(b.half(u,v)+.03));hull.quad(q(s,y),q(s+e,y),q(s+e,y+h*1.6),q(s,y+h*1.6),K.hole,lh,[0,.2,g])}})}
+ const nrm=(s,a)=>{const d=.03*L/60,q=b.at(s,a+.02),r=b.at(s,a-.02),t=b.at(s+d,a),v=b.at(Math.max(0,s-d),a),x=[0,1,2].map(i=>q[i]-r[i]),y=[0,1,2].map(i=>t[i]-v[i]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];const c=b.at(s,a);if(n[1]*(c[1]-b.ya)+n[2]*c[2]<0)n=n.map(v=>-v);const l=Math.hypot(...n)||1;return n.map(v=>v/l)};
+ // an oval plate that follows the hull: ds meters along, da meters around
+ const oval=(X_,s,a,ds,da,off,c,o={})=>{off+=old||tiny?0:R*.006;const id=o.id||I(),p0=b.at(s,a),rr=Math.max(.3,Math.hypot(p0[1]-b.ya,p0[2])),nn=18,Q=(k,j)=>{const t=j/nn*TAU,cc=Math.cos(t),e=Math.sin(t),sq=o.sq?1/Math.max(Math.abs(cc),Math.abs(e)):1,u=s+k*ds*cc*sq,v=a+k*da*e*sq/rr,p=b.at(Math.max(.01,u),v),n=nrm(Math.max(.05,u),v);return p.map((q,i)=>q+n[i]*off)},n0=nrm(Math.max(.05,s),a);for(let j=0;j<nn;j++){X_.tri(Q(0,0),Q(.5,j),Q(.5,j+1),c,id,n0);X_.quad(Q(.5,j),Q(1,j),Q(1,j+1),Q(.5,j+1),c,id,n0)}return{p:p0.map((v,i)=>v+n0[i]*off),n:n0}};
+ // a strip of plating laid over the hull between two stations and two angles
+ const lf=R*.011,DA=mk==="ru"?.86:.74;const skin=(X_,s0,s1,a0,a1,off,c,id=I(),n=10,m=8)=>{off+=old?0:lf;if(a1-a0>6&&m>1)m=Math.max(m,56);const R_=[];for(let i=0;i<=n;i++){const s=s0<.02*L?lerp(s0,s1,(i/n)**2):lerp(s0,s1,i/n),r=[];for(let j=0;j<=m;j++){const a=lerp(a0,a1,j/m),p=b.at(Math.max(.0005,s),a),q=nrm(Math.max(.05,s),a);r.push(p.map((v,k)=>v+q[k]*off+(k===0&&s<.3?off:0)))}R_.push(r)}X_.grid(R_,i=>[R_[i][0][0],b.ya??0,0],typeof c==="function"?c:()=>c,id);return id};
+ // ---------- a raised casing on top of a round hull ----------
+ let topY=(s,z=0)=>b.y(s,z);
+ const turtle=(o)=>{const e=s=>{const a=cl((s-o.s0)/o.t0,0,1),q=cl((o.s1-s)/o.t1,0,1);return Math.sqrt(1-(1-a)**2)*Math.sqrt(1-(1-q)**2)},W=s=>Math.min(o.w*(.04+.96*e(s)),b.w(s)*.94),n=4,y=(s,z)=>{const w=W(s);if(Math.abs(z)>w||s<o.s0||s>o.s1)return-99;const y0=b.y(s,w)-.12,t=b.y(s,0)+o.h*e(s);return y0+(t-y0)*(1-(Math.abs(z)/w)**n)**(1/n)},R_=[],m=12,N_=44;
+  for(let i=0;i<=N_;i++){const k=i/N_,s=lerp(o.s0,o.s1,k<.5?2*k*k:1-2*(1-k)*(1-k)),r=[];for(let j=0;j<=2*m;j++){const z=W(s)*Math.sin((j/m-1)*PI/2);r.push(P_(s,y(s,z),z))}R_.push(r)}
+  const id=I(),id2=I();hull.grid(R_,i=>[R_[i][0][0],b.ya,0],(i,j)=>Math.abs(j+.5-m)<m*.52?[C.top,id2]:[C.up2,id],id);const was=topY;topY=(s,z=0)=>Math.max(was(s,z),y(s,z));return y};
+ // ---------- sail position ----------
+ const sl=Z.sail,mid=P.sail==="mid",SL=sl?{c:sl.c*B,c1:sl.c1*B,h:sl.h*B,t:sl.t*B,lf:sl.lf*B,lr:sl.lr*B,fl:(sl.fl||0)*B}:null;let s0=0,s1=0,sy=0,sh_=0;
+ const nt=P.tubes||0,td=P.tube||2.2,rows=Math.ceil(nt/2),pitch=td*1.45,bay=rows*pitch;
+ if(SL){s0=(mid&&sty!=="typh"&&!uu?cl(.5*L-SL.c/2,.2*L,.62*L):Z.sf*L);if(ss&&sty!=="typh"){const lim=.845*L-bay-SL.c-.03*L;s0=Math.max(.15*L,Math.min(s0,lim))}if(sty==="typh")s0=Math.max(s0,.1*L+bay+.02*L);s1=s0+SL.c}
+ let b0=0,b1=0;if(ss){if(sty==="typh"){b1=s0-.025*L;b0=b1-bay}else{b0=s1+.02*L;b1=b0+bay}}
+ if(Z.cs){const c=Z.cs;turtle({s0:c.u0*L,s1:c.u1*L,w:c.w*R,h:c.h*B,t0:c.t0*L,t1:c.t1*L})}
+ if(Z.hump)turtle({s0:sty==="gw"?s0-.02*L:Math.max(.1*L,s0-.06*L),s1:Math.min(b.end*.9,b1+.12*L),w:Z.hump.w*R,h:Z.hump.h*B*(sty==="ohio"?Math.max(1,(td*4.9/2+.4)/(B*.9)):1),t0:(sty==="gw"?.05:.09)*L,t1:.13*L});
+ if(sty==="typh")turtle({s0:.05*L,s1:.8*L,w:.5*R,h:.008*B,t0:.05*L,t1:.1*L});
+ if(sty==="hol"){turtle({s0:.03*L,s1:.84*L,w:.42*R,h:.1*B,t0:.05*L,t1:.1*L})}
+ if(sty==="ict"){hull.prism([[CX-.12*L,-.12*R],[CX-.12*L,.12*R],[CX-.74*L,.12*R],[CX-.74*L,-.12*R]],b.keel(.4*L)-.1*R,b.keel(.4*L)+.25*R,K.wood2,I());turtle({s0:.14*L,s1:.86*L,w:.34*R,h:.05*B,t0:.1*L,t1:.2*L})}
+ if(tiles){const id=I(),st=Math.max(1.6,B*.16);for(let s=.05*L;s<b.end*.93;s+=st)skin(hull,s,s+.1,-PI*.45,PI*1.45,.004,"#2E353B",id,1,56);for(let k=-4;k<=14;k++){const a=k/10*PI;skin(hull,.05*L,b.end*.93,a,a+.1/R,.004,"#2E353B",id,40,1)}}
+ // ---------- sail ----------
+ const wl=(s,w,y)=>P_(s,y,w);let sailAt=null;
+ if(SL){const yb=topY(s0+SL.c*.5)-.5,yt=topY(s0+SL.c*.45)+SL.h,H_=SL.h,base=Math.min(topY(s0),topY(s1))-.6;sy=yt;sh_=H_;
+  if(sl.base)turtle({s0:s0-.03*L,s1:s1+.085*L,w:.56*R,h:.085*B,t0:.045*L,t1:.1*L});
+  if(sl.soft){const sec=[];for(let i=0;i<=9;i++){const k=i/9,e=k**1.6;sec.push({s0:s0+SL.lf*e+(k>.85?(k-.85)*SL.c*.25:0),s1:s1-SL.lr*(1-(1-k)**1.5)-(k>.85?(k-.85)*SL.c*.45:0),t:SL.t*(1.25-.5*k**1.4)*(k>.8?1-(k-.8)*1.3:1),k:lerp(base,yt,1-(1-k)**1.15)})}fin(M,sec,wl,C.up,{n:.3,b:.12,cap:C.top})}
+  else{const sec=[{s0,s1,t:SL.t*1.04,k:base},{s0,s1,t:SL.t*1.04,k:topY(s0+SL.c*.5)+.05},{s0:s0+SL.lf*.94,s1:s1-SL.lr*.94,t:SL.t*.94,k:yt-.35},{s0:s0+SL.lf+.12,s1:s1-SL.lr-.08,t:SL.t*.84,k:yt-.08},{s0:s0+SL.lf+.4,s1:s1-SL.lr-.3,t:SL.t*.6,k:yt}];fin(M,sec,wl,C.up,{n:sty==="kilo"||sty==="delta"||sty==="typh"?.22:.34,b:sty==="kilo"||sty==="delta"||sty==="typh"?.5:.2,cap:C.top})}
+  if(SL.fl){const id=I(),R_=[];for(let i=0;i<=8;i++){const k=i/8,s=s0-SL.fl*(1-k)+SL.c*.1*k,y=topY(Math.max(.01,s))-.15+SL.h*.44*k**2.3,w=SL.t*(.1+.38*k),yy=topY(Math.max(.01,s),Math.min(w*1.2,b.w(s)*.9))-.2;R_.push([-1,-.8,-.45,0,.45,.8,1].map(g=>P_(s,lerp(yy,y,Math.sqrt(1-g*g)),w*g)))}M.grid(R_,i=>[R_[i][0][0],R_[i][0][1]-.5,0],()=>C.up,id)}
+  // the cockpit, its windows, and a door
+  const fx=s0+SL.lf+(SL.c1)*.1,cw=SL.t*.34;if(!uu){bx(M,CX-fx-Math.min(1.7,SL.c*.14),CX-fx,yt-.1,yt+.05,-cw*.62,cw*.62,K.hole);if(mk==="ru"||sty==="naut"||sty==="ast"||sty==="suf"||sty==="gw")two(g=>{for(let i=0;i<3;i++){const s=s0+SL.lf*.9+.25+i*.55,f=(s-s0)/SL.c,w=SL.t*.47*shp(cl(f,.02,1),sl.soft?.3:.3);bx(M,CX-s-.4,CX-s,yt-.95*cl(H_/5,.6,1),yt-.55*cl(H_/5,.6,1),Math.min(g*(w-.1),g*(w+.05)),Math.max(g*(w-.1),g*(w+.05)),K.glass)}});
+   if(!sl.soft)two(g=>{const s=s1-SL.lr*.4-SL.c*.3,w=SL.t*.5*shp(.7)+.02;bx(M,CX-s-.8,CX-s,topY(s)+.15,topY(s)+1.85,Math.min(g*(w-.14),g*(w+.02)),Math.max(g*(w-.14),g*(w+.02)),C.top)})}
+  sailAt=f=>[CX-lerp(s0+SL.lf+.3,s1-SL.lr-.3,f),yt,0]}
+ // ---------- towers on the older boats ----------
+ let tf=0,tr=0,tw=0,th=0,aaS=[];
+ const rail=(a,h,step)=>{for(let i=0;i<a.length-1;i++){const p=a[i],q=a[i+1],d=Math.hypot(q[0]-p[0],q[2]-p[2]),n=Math.max(1,Math.round(d/step));for(const y of[h*.5,h])tb(M,[p[0],p[1]+y,p[2]],[q[0],q[1]+y,q[2]],.03,K.steel,4);for(let k=0;k<=n;k++){const t=k/n,v=[0,1,2].map(j=>lerp(p[j],q[j],t));tb(M,v,[v[0],v[1]+h,v[2]],.03,K.steel,4)}}};
+ if(old){const w1=sty==="ww1",gp=sty==="gup",sc=(P.sail==="fwd"?.34:w1?.46:gp?.42:.44)*L,big=cl(L/75,.72,1.15),tl=w1?cl(.085*L,4.2,7):gp?cl(.1*L,6,10):cl(.15*L,7.5,14);tf=sc-tl*.5;tr=sc+tl*.5;const y=b.yd(sc),us=mk!=="de";tw=(w1?1.9:gp?2:2.5)*big;
+  if(gp){th=5.1*big;SLG=1;const sec=[{s0:tf,s1:tr,t:tw,k:y-.4},{s0:tf+.1,s1:tr-.2,t:tw*.96,k:y+th*.45},{s0:tf+.1,s1:tr-tl*.16,t:tw*.92,k:y+th*.55},{s0:tf+.15,s1:tr-tl*.2,t:tw*.88,k:y+th-.2},{s0:tf+.5,s1:tr-tl*.23,t:tw*.6,k:y+th}];fin(M,sec,wl,C.up,{n:.34,b:.2,cap:C.top});two(g=>{for(let i=0;i<4;i++){const s=tf+.35+i*.5,w=tw*.48*shp((s-tf)/tl);bx(M,CX-s-.34,CX-s,y+th-.95,y+th-.6,Math.min(g*(w-.14),g*w),Math.max(g*(w-.14),g*w),K.glass)}});sy=y+th;sailAt=f=>[CX-lerp(tf+1,tr-tl*.3,f),sy,0];sh_=th}
+  else{const oo=(a,c,t)=>foot(a,c,t).map(([s,w])=>[CX-s,w]),h1=(w1?2:2.6)*big,h2=(w1?0:1.85)*big,fr=w1?tf:tf+(yr>=1941&&L>70?tl*.16:0),re=w1?tr-tl*.18:tf+tl*.66;th=h1;
+   if(h2){const o=oo(tf,tr,tw*1.05);pr(M,o,y-.1,y+h2,C.up,{top:C.top});rail([P_(tf+tl*.66,y+h2,-tw*.46),P_(tr-.9,y+h2,-tw*.3),P_(tr-.25,y+h2,0),P_(tr-.9,y+h2,tw*.3),P_(tf+tl*.66,y+h2,tw*.46)],1,1.2);aaS.push([tr-tl*.17,y+h2]);if(fr>tf){aaS.push([tf+tl*.085+.15,y+h2])}}
+   const o=oo(fr,re,tw);pr(M,o,y-.1,y+h1,C.up,{top:C.top});walls(M,o,y+h1,y+h1+1.05,.09,C.up,{in:C.up2});bx(M,CX-fr-1.25,CX-fr-.35,y+h1+.55,y+h1+1,-.42,.42,K.iron);
+   if(w1){rail([P_(re-.3,y+h1,-tw*.3),P_(tr+.6,y+h1-.1,-tw*.28),P_(tr+.6,y+h1-.1,tw*.28),P_(re-.3,y+h1,tw*.3)],1,1);bx(M,CX-tr-.7,CX-re+.5,y+h1-.16,y+h1-.06,-tw*.3,tw*.3,C.top);for(const g of[-1,1])tb(M,P_(tr+.5,y,g*tw*.25),P_(tr+.5,y+h1-.1,g*tw*.25),.05,K.steel,4);aaS.push([tr+.05,y+h1-.06])}
+   two(g=>{for(let i=0;i<3;i++){const s=lerp(fr,re,.18+i*.11),w=tw*.5*shp(.18+i*.11);cyl(M,P_(s,y+h1*.72,g*(w-.05)),P_(s,y+h1*.72,g*(w+.03)),.13,K.glass)}});
+   // periscope supports
+   const ps=lerp(fr,re,.56),tall=w1?1.5:us?3.3*big:1.5;cy(M,CX-ps,0,w1?.24:.42,y+h1,y+h1+tall,C.up,{n:10,r1:w1?.18:.24});cy(M,CX-ps-1.15*big,0,w1?.22:.38,y+h1,y+h1+tall*.92,C.up,{n:10,r1:w1?.17:.22});if(!w1&&us){tb(M,P_(ps,y+h1+tall*.8,0),P_(ps+1.15*big,y+h1+tall*.78,0),.1,C.up,5);rail([P_(ps-.5,y+h1+1.6,-.75),P_(ps+.7,y+h1+1.6,-.75)],.9,1.2);rail([P_(ps-.5,y+h1+1.6,.75),P_(ps+.7,y+h1+1.6,.75)],.9,1.2);bx(M,CX-ps-.75,CX-ps+.55,y+h1+1.5,y+h1+1.6,-.8,.8,C.top)}
+   sy=y+h1+tall;sh_=h1;sailAt=f=>[CX-(f<.5?ps:ps+1.15*big),y+h1+tall*(f<.5?1:.92),0];sailAt.wire=[[CX-ps+.1,y+h1+tall+.05,0],[CX-ps-1.15*big-.1,y+h1+tall*.92+.05,0]];sailAt.back=[CX-(w1?re+.25:re-.35),y+h1+(w1?0:.1),0]}
+  // saddle for a boat hoist, hatches, bollards, anchor
+  for(const u of[.13,.24,.62,.76,.86]){const s=u*L;if(s>tf-1.5&&s<tr+1.5)continue;cy(M,CX-s,0,.42,b.yd(s)-.05,b.yd(s)+.14,C.up2,{n:12});lid(M,CX-s,b.yd(s)+.15,0,.3,K.iron,10)}
+  two(g=>{for(const u of[.05,.17,.3,.68,.82,.93]){const s=u*L,w=b.dw(s)*.72;if(w<.25)continue;for(const d of[-.22,.22])cy(M,CX-s+d,g*w,.09,b.yd(s),b.yd(s)+.32,K.steel,{n:6})}});
+  {const s=.085*L,y=b.yd(s)-.75*big;tb(M,P_(s,y,b.half(s,y)),P_(s,y,b.half(s,y)+.16),.34,K.hole,10)}
+  if(mk==="de"||mk==="ru"){const s=.035*L;tb(M,P_(.4,b.yd(.4)+.1,0),P_(s*.75,b.yd(s*.75)+1.5,0),.07,K.iron,4);tb(M,P_(s*.75,b.yd(s*.75)+1.5,0),P_(s*1.8,b.yd(s*1.8),0),.05,K.iron,4);for(let i=0;i<7;i++){const t=(i+.5)/7,p=[0,1,2].map(k=>lerp(P_(.4,b.yd(.4)+.1,0)[k],P_(s*.75,b.yd(s*.75)+1.5,0)[k],t));M.tri([p[0]-.12,p[1],0],[p[0]+.12,p[1],0],[p[0]+.05,p[1]+.24,0],K.steel,I(),[0,0,1])}}}
+ // ---------- the earliest boats ----------
+ if(sty==="ict"){const s=.42*L,y=topY(s),r=.34*R;cy(M,CX-s,0,r,y-.3*R,y+.3*R,K.copper,{n:16});dome(M,CX-s,y+.3*R,0,r,K.copper);for(let i=0;i<5;i++){const a=(i-2)*55*RAD;cyl(M,[CX-s+Math.cos(a)*r*.9,y+.08*R,Math.sin(a)*r*.9],[CX-s+Math.cos(a)*r*1.12,y+.08*R,Math.sin(a)*r*1.12],r*.24,K.glass)}two(g=>{for(const u of[.42]){const q=b.at(u*L,g>0?.1:PI-.1);cyl(M,[q[0],q[1],q[2]-g*.05],[q[0],q[1],q[2]+g*.1*R],.2*R,K.glass)}});for(const u of[.15,.55,.68]){const y=topY(u*L);cy(M,CX-u*L,0,.05*R,y-.1,y+.26*R,K.copper,{n:8})}{const id=I();for(let k=-3;k<=3;k++)two(g=>skin(hull,.05*L,.92*L,g>0?k*.28:PI-k*.28,(g>0?k*.28:PI-k*.28)+.025,.006,K.wood2,id,24,1))}sy=y+.5*R;sh_=.5*R;sailAt=()=>[CX-s,y+.62*R,0];tf=s-r;tr=s+r}
+ if(sty==="ful"){const s=.16*L,y=b.y(s,0);dome(M,CX-s,y-.06,0,.3*R,K.copper);for(const a of[-.9,0,.9])cyl(M,[CX-s+Math.cos(a)*.24*R,y+.1*R,Math.sin(a)*.24*R],[CX-s+Math.cos(a)*.32*R,y+.1*R,Math.sin(a)*.32*R],.07*R,K.glass);const d=I();for(let i=0;i<12;i++){const s=lerp(.12,.84,i/12)*L;M.quad(P_(s,b.y(s,0)+.06,-.34*R),P_(s+.04*L,b.y(s,0)+.06,-.34*R),P_(s+.04*L,b.y(s,0)+.06,.34*R),P_(s,b.y(s,0)+.06,.34*R),i%2?K.wood:"#96694A",d,[0,1,0])}
+  // the folding fan sail
+  const ms=.36*L,my=b.y(ms,0),h=.86*L;tb(M,P_(ms,my-.1,0),P_(ms,my+h,0),.035*R,K.wood2,6);tb(M,P_(.02*L,b.y(.05*L,0)+.1,0),P_(-.22*L,b.y(.05*L,0)+.4*R,0),.03*R,K.wood2,5);const sl_=(a,c,e,k)=>{const n=6,id=I();for(let i=0;i<n;i++){const t=i/n,u=(i+1)/n,q=t=>[0,1,2].map(j=>lerp(a[j],c[j],t)+(j===2?Math.sin(t*PI)*.16*R:0)),r=t=>[0,1,2].map(j=>lerp(a[j],e[j],t)+(j===2?Math.sin(t*PI)*.16*R:0));M.quad(q(t),q(u),r(u),r(t),i%2?"#D8D0B8":"#CFC6AC",id,[0,0,1])}};sl_(P_(ms,my+h,0),P_(ms+.02*L,my+.16*h,0),P_(ms+.52*L,my+.3*h,0));sl_(P_(ms,my+h*.95,0),P_(ms-.03*L,my+.2*h,0),P_(-.2*L,my+.12*h,0));tb(M,P_(ms,my+.15*h,0),P_(ms+.54*L,my+.28*h,0),.028*R,K.wood2,5);sy=my+h*.9;sh_=h;sailAt=()=>[CX-s,y+.3*R,0];tf=s;tr=s+.1}
+ if(sty==="hun"){for(const u of[.3,.68]){const s=u*L,y=b.y(s,0);pr(M,foot(s-.045*L,s+.045*L,.62*R).map(([a,w])=>[CX-a,w]),y-.1,y+.42*R,K.iron,{top:K.iron2});cy(M,CX-s,0,.24*R,y+.42*R,y+.5*R,K.iron2,{n:12});cyl(M,P_(s-.05*L,y+.24*R,0),P_(s-.038*L,y+.24*R,0),.08*R,K.glass);M.tri(P_(s-.045*L,y+.38*R,0),P_(s-.045*L,y,0),P_(s-.13*L,b.y(s-.13*L,0),0),K.iron2,I(),[0,0,1])}for(const z of[-.16*R,.16*R])tb(M,P_(.45*L,b.y(.45*L,0),z),P_(.5*L,b.y(.45*L,0)+1.1*R,z),.05*R,K.iron2,6);{const id=I();for(let i=0;i<8;i++){const s=lerp(.23,.77,i/7)*L;skin(hull,s,s+.04,-PI/2,PI*1.5,.008,K.iron2,id,1,22)}}for(const u of[.38,.42,.46,.54,.58,.62])two(g=>cyl(M,P_(u*L,b.y(u*L,.3*R)-.03,g*.3*R),P_(u*L,b.y(u*L,.3*R)+.03,g*.3*R),.07*R,K.glass));
+  sy=b.y(.3*L,0)+.5*R;sh_=.5*R;sailAt=()=>[CX-.3*L,sy,0];tf=.25*L;tr=.72*L}
+ if(sty==="peral"){const s=.47*L,y=b.y(s,0),z=R/1.43;pr(M,[[CX-s+1.2*z,-.42*z],[CX-s+1.2*z,.42*z],[CX-s-1.4*z,.42*z],[CX-s-1.4*z,-.42*z]],y-.15,y+.16*z,K.gray2,{top:K.gdeck});pr(M,foot(s-.25*z,s+1.5*z,.72*z).map(([a,w])=>[CX-a,w]),y+.1*z,y+.66*z,K.gray);rail([P_(s-1.5*z,y+.1,-.8*z),P_(s+1.5*z,y+.1,-.8*z)],.95*z,.75*z);rail([P_(s-1.5*z,y+.1,.8*z),P_(s+1.5*z,y+.1,.8*z)],.95*z,.75*z);two(g=>cyl(M,P_(s+.2*z,y+.42*z,g*.3*z),P_(s+.2*z,y+.42*z,g*.4*z),.14*z,K.glass));sy=y+.66*z;sh_=.66*z;sailAt=()=>[CX-s-.05*z,sy,0];tf=s-.3*z;tr=s+1.5*z;
+  for(const u of[.26,.36,.62,.74])cy(M,CX-u*L,0,.12*z,b.y(u*L,0)-.05,b.y(u*L,0)+.1*z,K.gray2,{n:10});for(const u of[.13,.84]){const y=b.keel(u*L);tb(M,P_(u*L,y+.15,0),P_(u*L,y-.2*z,0),.05*z,K.iron,5)}}
+ if(sty==="hol"){const z=cl(R/1.56,1,1.9),s=.4*L,y=topY(s),r=.33*z;tf=s-r;tr=s+r;cy(M,CX-s,0,r,y-.1,y+.62*z,K.gray2,{n:16});dome(M,CX-s,y+.62*z,0,r*.98,K.gray2,.35);for(let i=0;i<7;i++){const a=i/7*TAU;cyl(M,[CX-s+Math.cos(a)*r*.96,y+.45*z,Math.sin(a)*r*.96],[CX-s+Math.cos(a)*r*1.05,y+.45*z,Math.sin(a)*r*1.05],.07*z,K.glass)}for(const d of[1.5,2.6])cy(M,CX-s-d*z,0,.09*z,y-.1,y+.9*z,K.gray2,{n:8,r1:.13*z});for(const u of[.1,.78]){const q=topY(u*L);tb(M,P_(u*L,q,0),P_(u*L,q+2.5*z,0),.035*z,K.steel,5)}tb(M,P_(.1*L,topY(.1*L)+2.2*z,0),P_(.78*L,topY(.78*L)+2.2*z,0),.018,K.tape,3);two(g=>{for(const u of[.2,.6]){const q=topY(u*L);cy(M,CX-u*L,g*.22*R,.06*z,q-.05,q+.22*z,K.steel,{n:6})}});for(const u of[.24,.55])cy(M,CX-u*L,0,.28*z,topY(u*L)-.05,topY(u*L)+.1,K.gray2,{n:12});sy=y+.95*z;sh_=.9*z;sailAt=()=>[CX-s-.55*z,y+.1,0];sailAt.low=1}
+ if(!old&&!tiny&&SL&&!uu){// hatches, white rescue marks, cleats and a loading hatch
+  const hat=(s,r,ring)=>{const y=topY(s);if(ring)band(M,CX-s,0,r*1.7,r*2.1,y+.05,K.white,0,TAU,22);cy(M,CX-s,0,r,y-.25,y+.07,C.up2,{n:14});lid(M,CX-s,y+.08,0,r*.66,K.iron,12)};const free=s=>!(s>s0-2&&s<s1+2)&&!(ss&&s>b0-1.5&&s<b1+1.5);for(const[u,r]of[[.14,1],[.48,1],[.8,1],[.3,0],[.64,0]]){const s=u*L;if(free(s)&&s<b.end*.86)hat(s,.45,r)}
+  two(g=>{for(const u of[.12,.34,.56,.74]){const s=u*L,z=Math.min(.24*R,1.3);if(free(s))for(const d of[-.22,.22])cy(M,CX-s+d,g*z,.09,topY(s,z)-.1,topY(s,z)+.2,K.steel,{n:6})}});
+  if(Z.cs||Z.hump){const n=mk==="ru"?15:0;for(let i=0;i<n;i++)two(g=>{const s=lerp(.16,.78,i/(n-1))*L,a=.62;oval(hull,s,g>0?a:PI-a,.62,.16,.02,K.hole,{sq:1})})}}
+ if(uu){two(g=>{for(const u of[.24,.44,.62])oval(hull,u*L,g>0?.72:PI-.72,.05*L,.3*R,.03,C.top,{sq:1})});for(const u of[.2,.33,.58,.72]){const id=I();skin(hull,u*L,u*L+.08,-PI/2,PI*1.5,.012,K.top,id,1,30)}for(const u of[.15,.82])tb(M,P_(u*L,topY(u*L)-.1,-.2),P_(u*L,topY(u*L)+.35,0),.05,K.steel,5)}
+
+ // ---------- pads ----------
+ const ringPad=(X_,p,r)=>{X_.at.push(p);const id=I(),[c,d]=X_.C;cy(X_,p[0],p[2],r,p[1]-.3,p[1]+.1,c,{n:16});lid(X_,p[0],p[1]+.13,p[2],r*.55,d,12,id)},flag=(X_,p,r)=>{X_.at.push(p);const[c,d]=X_.C;cy(X_,p[0],p[2],r,p[1]-.25,p[1]+.14,c,{n:10});lid(X_,p[0],p[1]+.16,p[2],r*.5,d,10)};
+ // missile tubes
+ const hatch=(X_,s,z,r,c0,c1)=>{const y=Math.min(topY(s,z),topY(s,z+r*.6*Math.sign(z||0)))+.02,x=CX-s;cy(X_,x,z,r,y-.5,y+.12,c0,{n:20});lid(X_,x,y+.14,z,r*.84,c1,20);return[x,y+.12,z]};
+ if(ss){const X_=S("vt","cell"),r=td*.6,zz_=Math.max(r*1.16,Math.min(.36*R,2.6));X_.tubes=[];for(let i=0;i<rows;i++)two(g=>{if(X_.tubes.length<nt){const q=hatch(X_,b0+pitch*(i+.5),g*zz_,r,K.rib,K.red);X_.tubes.push([...q,r,g])}});const c=(b0+b1)/2;spot("vt","Missile tubes","cell",nt,P_(c,topY(c),0),{az:sty==="typh"?.7:1.9,el:.62,tall:Math.max(16,bay*.62)})}
+ if(P.vl&&P.vl.n>0){const X_=S("vl","cell"),v=P.vl;X_.tubes=[];let c,tl_;if(v.type==="ring"){const n=Math.ceil(v.n/2),p=Math.min(1.15,.1*L/n),z=.85;c=.085*L+n*p/2;for(let i=0;i<n;i++)two(g=>{if(X_.tubes.length<v.n){const s=c+(i-(n-1)/2)*p;X_.tubes.push([...hatch(X_,s,g*z,.43,K.rib,K.red),.43,g])}});tl_=12}
+  else{const r=Math.min(1.2,.24*B),aft=v.type==="aft",two_=v.pair,n=two_?Math.ceil(v.n/2):v.n,p=2.65;c=aft?s1+.025*L+n*p/2:.1*L+p;for(let i=0;i<n;i++){const s=c+(i-(n-1)/2)*p;if(two_)two(g=>{if(X_.tubes.length<v.n)X_.tubes.push([...hatch(X_,s,g*r*1.12,r,K.rib,K.red),r,g])});else X_.tubes.push([...hatch(X_,s,0,r,K.rib,K.red),r,1])}tl_=Math.max(14,n*p*1.3)}spot("vl","Upright launch tubes","cell",v.n,P_(c,topY(c),0),{az:v.type==="aft"?1.9:.6,el:.7,tall:tl_})}
+ // torpedo tubes. Each: middle of the door on the hull, and which way the torpedo points
+ const doors=(id,n,rear)=>{const X_=S(id,"launch");X_.doors=[];const put=(s,a,ds,da,dir)=>{oval(X_,s,a,ds,da,.03,X_.C[0]);oval(X_,s,a,ds*.72,da*.66,.06,X_.C[1]);X_.doors.push({s,a,ds,da,dir});X_.at.push(b.at(s,a))};
+  if(old){const k=Math.ceil(n/2),y0=-.12*b.D,st=Math.min(.95,.44*b.D/Math.max(1,k)),z=rear?.46:.62;for(let i=0;i<n;i++){const g=i%2?-1:1,y=rear?-.3-Math.floor(i/2)*.62:y0-.35-Math.floor(i/2)*st,s=b.nose(y,z,rear)+(rear?-1.1:1.3),m=b.ym(s),a=y>=m?Math.asin(cl((y-m)/(b.yd(s)-m),-1,1)):-Math.asin(cl((m-y)/(m-b.keel(s)),0,1));put(s,g>0?a:PI-a,rear?.8:1.15,rear?.24:Math.min(.3,st*.36),[rear?-1:1,0,0])}}
+  else if(P.side&&!rear){const k=Math.ceil(n/2),s=Math.max(.17,P.nq||0)*L;for(let i=0;i<n;i++){const g=i%2?-1:1,j=Math.floor(i/2),a=-.06-j*Math.min(.3,1/k);put(s+j*.011*L,g>0?a:PI-a,Math.min(2.6,.03*L),.42,[.985,0,.17*g])}}
+  else if(n===1){const s=b.nose(0,.06*R+.1);X_.single=1;const q=b.w(0)>.05?0:s;put(Math.max(.05,q+.02*L),-.02,.02,.02,[1,0,0]);X_.doors[0].p=[CX-q,b.ya,0]}
+  else{const k=Math.ceil(n/2),sp=Math.min(.34*R,1.15),T=[];if(k<=2)for(const[y,z]of k===1?[[0,1]]:[[.62,.95],[-.62,.95]])two(g=>T.push([y,z*g]));else for(let i=0;i<k;i++)two(g=>T.push([(i-(k-1)/2)*1.02,(i%2&&k===4?1.35:.95)*g]));const up=sty==="kilo"||sty==="delta"||sty==="typh"?.28*R:0;T.slice(0,n).forEach(([y,z])=>{const dy=y*sp+up,dz=z*sp;if(b.w(0)>.5*R){X_.single=1;const p=[CX,b.ya+dy*1.15,dz*1.25];X_.doors.push({p});X_.at.push(p);cyl(X_,[p[0]-.1,p[1],p[2]],[p[0]+.05,p[1],p[2]],.46,X_.C[0]);cyl(X_,[p[0],p[1],p[2]],[p[0]+.08,p[1],p[2]],.32,X_.C[1]);return}const s=b.nose(dy,dz);const a=Math.atan2(dy/b.h(s),dz/b.w(s));const ks=cl(R/4,.3,1);put(s+.02,a,Math.min(1.1*ks,.02*L),.36*ks,[1,0,0])})}
+  return X_};
+ if(P.bt>0){const X_=doors("bow",P.bt,false),m=X_.at.reduce((t,p)=>t.map((v,i)=>v+p[i]/X_.at.length),[0,0,0]);spot("bow","Torpedo tubes","launch",P.bt,[m[0],m[1],P.side?X_.at[0][2]:0],{az:P.side?1.05:old?1.0:.42,el:.05,tall:tiny?B*2.4:Math.max(9,B*1.35)})}
+ if(P.st>0){const X_=doors("aft",P.st,true),m=X_.at[0];spot("aft","Rear torpedo tubes","launch",P.st,[m[0],m[1],0],{az:2.3,el:.04,tall:Math.max(8,B)})}
+ if(!P.st&&SUBR.rearMax(P))spot("aft","Rear torpedo tubes","launch",0,P_(.95*L,0,0),{az:2.55,el:.1,tall:Math.max(8,B)});if(P.bt===0||!P.bt)spot("bow","Torpedo tubes","launch",0,P_(.03*L,b.ya,0),{az:.5,el:.1,tall:Math.max(5,B*1.2)});
+ // guns
+ if(P.gunOK){if(sty==="hol"){const s=.085*L,p=P_(s,topY(s),0);ringPad(S("gun","heavy"),p,.34);spot("gun","Deck gun","heavy",1,p,{az:.6,el:.35,tall:5})}
+  else if(old&&sty!=="gup"){const d=cl(.085*L,4.6,7.5),s=tf-d,p=P_(s,b.yd(s),0);ringPad(S("gun","heavy"),p,.72);spot("gun","Front deck gun","heavy",1,p,{az:.75,el:.42,tall:9});if(L>=52){const e=tr+d*.95,q=P_(e,b.yd(e),0);ringPad(S("gun2","heavy"),q,.72);spot("gun2","Rear deck gun","heavy",1,q,{az:2.4,el:.42,tall:9})}}}
+ if(P.aaOK&&aaS.length){aaS.forEach(([s,y])=>ringPad(S("aa","light"),P_(s,y,0),.4));const[s,y]=aaS[0];spot("aa","Anti-aircraft guns","light",aaS.length,P_(s,y+.6,0),{az:2.3,el:.4,tall:8})}
+ // masts
+ if(sailAt){const one=tiny||sty==="ict"||uu,mx=(id,kind,f)=>f.forEach(u=>{const p=u==="back"?sailAt.back:sailAt(u);if(p)flag(S(id,kind),p.slice(),tiny?.09*zz+.05:.27)}),T=(id,n,kind,cnt,el=.25)=>{const p=N[id].at[0];spot(id,n,kind,cnt,[p[0],p[1]+(tiny?.3:1.4),p[2]],{az:.9,el,tall:tiny?Math.max(2.6,B*1.4):Math.max(8,sh_*1.7)})};
+  if(yr>=1896&&!uu){mx("scope","turn",old&&sty!=="gup"?[0,.9]:[.34,.45]);T("scope","Periscopes","turn",old&&sty!=="gup"||!tiny?2:1)}
+  if(yr>=1940&&(!uu)){if(old&&sty!=="gup"){const p=sailAt(.9),q=[p[0]-1.5,p[1]-1.1,0];tb(M,[q[0],q[1]-2.2,0],q,.14,C.up,6);flag(S("rad","turn"),q,.24)}else mx("rad","turn",[.23]);T("rad","Radar","turn",1)}
+  if(yr>=1942&&!uu){if(old&&sty!=="gup"){const p=sailAt.back;if(p)flag(S("snk","ant"),[p[0]-.5,p[1],0],.3)}else mx("snk","ant",[.76]);if(N.snk)T("snk","Snorkel","ant",1)}
+  if(yr>=1908||uu){if(uu)mx("rdo","ant",[.5]);else if(old&&sty!=="gup"){const p=sailAt.back;S("rdo","ant");flag(N.rdo,[p[0]+.5,p[1],tw*.22],.18)}else mx("rdo","ant",[.6,.9].slice(0,yr>=1958?2:1));T("rdo","Radio and listening","ant",N.rdo.at.length)}}
+ // sonar
+ const A0=-PI/2,ring_=(X_,u0,u1,c,off=.035)=>{const id=I();skin(X_,u0*L,u1*L,-PI/2,PI*1.5,off,c,id,18,56)};
+ if(yr>=1915&&!uu){const X_=S("son","face");if(old){const s=.11*L,y=b.keel(s);cy(X_,CX-s,0,.5,y-.5,y+.3,X_.C[0],{n:14});const t=.075*L;ringPad(X_,P_(t,b.yd(t),0),.3);X_.at=[P_(s,y,0),P_(t,b.yd(t),0)]}else{if(sty==="naut")oval(X_,.065*L,-PI/2,.035*L,.16*B,.05,X_.C[0]);else ring_(X_,0,.05,X_.C[0]);X_.at=[P_(.03*L,b.ya,0)]}spot("son","Bow sonar","face",1,old?P_(.09*L,b.ya,0):P_(.03*L,b.ya,0),{az:.6,el:old?.05:.12,tall:Math.max(9,B*1.5)})}
+ if(yr>=1958&&!uu){const X_=S("flk","face");X_.at=[];const sp=ss?[.24,.5,.72]:[.3,.52,.71];two(g=>sp.forEach(u=>oval(X_,u*L,g>0?-.3:PI+.3,.022*L,.1*B,.04,X_.C[0],{sq:1})));X_.sp=sp;spot("flk","Side sonar","face",6,P_(.5*L,b.ya+.1*B,R),{az:1.5,el:.08,tall:B*3})}
+ if(yr>=1965&&!uu){const X_=S("tow","face"),s=.84*L,p=b.at(s,1.15);X_.at=[p];oval(X_,s,1.15,.012*L,.05*B,.05,X_.C[0]);spot("tow","Towed sonar","face",1,[CX-.84*L,b.ya+.3*B,0],{az:2.3,el:.35,tall:B*2.6})}
+ if(yr>=1941&&!uu){const X_=S("dec","launch"),s=old?.7*L:Math.min(.8*L,Math.max(s1,b1)+.1*L);X_.s=s;two(g=>{if(old){const q=b.at(s,g>0?.25:PI-.25);oval(X_,s,g>0?.25:PI-.25,.3,.2,.04,X_.C[0]);X_.at.push(q)}else{oval(X_,s,g>0?DA:PI-DA,1.4,.3,.04,X_.C[0],{sq:1});X_.at.push(b.at(s,g>0?DA:PI-DA))}});spot("dec","Decoys","launch",2,P_(s,topY(s)-.4,0),{az:1.9,el:.5,tall:Math.max(8,B)})}
+ if(yr>=1914&&!uu&&!tiny){const X_=S("deck","launch"),s=ss&&sty!=="typh"?Math.min(.86*b.end,b1+.055*L):(old?tr:P.vl&&P.vl.type==="aft"?s1+(P.vl.pair?Math.ceil(P.vl.n/2):P.vl.n)*2.65+.025*L:s1)+.085*L,y=topY(s);X_.s=s;X_.at=[P_(s,y,0)];const w=Math.min(1.1,(old?b.dw(s):R*.3)*.8);bx(X_,CX-s-1.6,CX-s+1.6,y-.3,y+.09,-w,w,X_.C[0]);bx(X_,CX-s-1.2,CX-s+1.2,y+.09,y+.12,-w*.6,w*.6,X_.C[1]);spot("deck","On deck","launch",1,P_(s,y+.8,0),{az:2.1,el:.42,tall:13})}
+ // ---------- tail ----------
+ const sg=b.end,twin=old||Z.twin,tail=P.tail||"cross",ya=b.ya,FS=(s0,s1,c0,c1,t,a,r0,r1,c=C.up)=>{const u=[Math.sin(a),Math.cos(a)];fin(M,[{s0,s1:s0+c0,t,k:r0},{s0:s1,s1:s1+c1,t:t*.62,k:r1}],(s,w,r)=>[CX-s,ya+u[0]*r+u[1]*w,u[1]*r-u[0]*w],c,{n:.3,b:.14,N:8})};
+ let pr_=[];
+ if(old){const y=b.ym(.93*L)-.06*b.D,w=Math.max(.95,.3*R),ps=.925*L,rp=cl(.13*B,.7,1.25),yp=Math.min(-rp*.55-.6,b.keel(.9*L)+.25);two(g=>{tb(M,P_(.78*L,lerp(yp,b.ym(.78*L),.4),g*w*.9),P_(ps-.1,yp,g*w),.17,C.low,7);tb(M,P_(ps-1.2,Math.max(yp+.3,b.keel(ps-1.2)+.25),g*w*.3),P_(ps-.9,yp,g*w),.1,C.low,5);pr_.push([CX-ps,yp,g*w])});pr_.r=rp;
+  // one rudder behind, and stern planes either side of it
+  const rs=.952*L,rt=b.keel(rs)+.2;fin(M,[{s0:rs,s1:rs+.04*L,t:.3,k:rt},{s0:rs+.2,s1:rs+.038*L,t:.24,k:rt-.2*b.D-.5}],(s,z,k)=>P_(s,k,z),C.low,{N:7});fin(M,[{s0:.85*L,s1:.945*L,t:.34,k:b.keel(.9*L)+.25},{s0:.875*L,s1:.945*L,t:.3,k:b.keel(.8*L)*.96}],(s,z,k)=>P_(s,k,z),C.low,{N:7});
+  N.planeStern=null;const yy=yp-.05;two(g=>fin(M,[{s0:.938*L,s1:.975*L,t:.24,k:.1},{s0:.944*L,s1:.97*L,t:.16,k:g*(w+rp*1.15)}],(s,h,k)=>P_(s,yy+h,k),C.low,{N:7}))}
+ else if(!uu&&(tiny||sty==="hol"||sty==="peral")){const r=sty==="ful"?.62*R:sty==="ict"?.62*R:sty==="hun"?.72*R:.44*R;pr_=[[CX-sg-.01*L,ya,0]];pr_.r=r;
+  if(sty==="peral"||sty==="hol"){const c=.055*L;for(const g of[1,-1])M.box(CX-sg-c*.1,CX-sg+c,Math.min(ya+g*.24*R,ya+g*.96*R),Math.max(ya+g*.24*R,ya+g*.96*R),-.03,.03,C.up2,I());for(const g of[1,-1])M.box(CX-sg-c*.1,CX-sg+c,ya-.03,ya+.03,Math.min(g*.24*R,g*.96*R),Math.max(g*.24*R,g*.96*R),C.up2,I());if(sty==="hol"){two(g=>tb(M,P_(.86*L,ya,g*b.w(.86*L)*.9),P_(sg+.03*L,ya,g*.96*R),.05,K.steel,5));tb(M,P_(.86*L,ya-b.h(.86*L)*.9,0),P_(sg+.03*L,ya-.96*R,0),.05,K.steel,5)}}
+  else if(sty==="ict"){M.box(CX-sg-.02*L,CX-sg+.05*L,ya-.7*R*1.3,ya+.7*R*1.3,-.035,.035,K.wood2,I())}
+  else{M.box(CX-sg-.085*L,CX-sg-.035*L,ya-.55*R,ya+.5*R,-.02,.02,sty==="hun"?K.iron2:K.copper,I());tb(M,P_(sg-.02*L,ya+.45*R,0),P_(sg+.085*L,ya+.45*R,0),.03*R,K.iron2,4)}
+  if(sty==="hun"){tb(M,P_(.01,ya-.3*R,0),P_(-.4*L,ya-.75*R,0),.06*R,K.iron2,6);tb(M,P_(-.38*L,ya-.73*R,0),P_(-.43*L,ya-.78*R,0),.2*R,K.copper,10)}}
+ else{const fs=Math.max(.845*L,sg-.13*L),rr=b.w(fs+.03*L)*.7,top_=P.c===27?1.02:sty==="skip"||sty==="gw"?1.16:1.18,ct=.085*L*Math.min(1,R/(.05*L)),cc=Math.min(ct,.75*B),x1=fs+cc*.3;
+  if(uu){for(let i=0;i<4;i++)FS(fs+.02*L,fs+.05*L,.075*L,.05*L,.16*R,(45+i*90)*RAD,rr*.6,R*1.3)}
+  else if(tail==="x"&&sty!=="typh"){for(let i=0;i<4;i++)FS(fs+.01*L,x1+.012*L,cc*.82,cc*.62,.11*B*.5,(45+i*90)*RAD,rr,R*1.22)}
+  else{const ru=mk==="ru";FS(fs,x1,cc*(sty==="kilo"?.6:1),cc*(sty==="kilo"?.5:.66),.05*B,PI/2,rr,sty==="kilo"?rr+.24*R:R*top_*(ru?1.12:1));if(!(sty==="kilo"))FS(fs,x1,cc,cc*.66,.05*B,-PI/2,rr,b.HH*1.02);else FS(fs-.01*L,x1,cc*1.1,cc*.8,.06*B,-PI/2,rr,b.HH*1.02);if(sty==="kilo"){}
+   if(sty!=="typh")for(const g of[0,PI])FS(fs+.004*L,x1+.004*L,cc*.95,cc*.6,.05*B,g,rr,R*(sty==="typh"?1.02:1.12));if(P.c===27&&sty==="ohio"&&mk==="us")two(g=>M.box(CX-x1-cc*.66,CX-x1+.1,ya-.34*B,ya+.34*B,Math.min(g*R*1.1,g*R*1.14),Math.max(g*R*1.1,g*R*1.14),C.up,I()))}
+  if(Z.twin){const w=.56*R,ps=.95*L;two(g=>{tb(M,P_(.84*L,ya-.1*R,g*w*.75),P_(ps-.1,ya-.12*R,g*w),.26,C.low,8);pr_.push([CX-ps,ya-.12*R,g*w])});pr_.r=.32*R}
+  else if(sty==="typh"){const w=.42*R,ps=.935*L;two(g=>{rev(M,[[CX-.74*L,.01],[CX-.78*L,.1*R],[CX-.86*L,.13*R],[CX-ps+.1,.07*R]],C.up,I(),14,ya-.05*R,g*w);pr_.push([CX-ps,ya-.05*R,g*w])});pr_.r=.24*R;two(g=>{FS(.948*L,.956*L,.038*L,.03*L,.6,g>0?0:PI,R*.1,R*.98);const d=[CX-ps,ya-.05*R,g*w];rev(M,[[d[0]+.9,.27*R],[d[0]+.3,.285*R],[d[0]-.9,.27*R]],C.up2,I(),22,d[1],d[2]);rev(M,[[d[0]+.9,.25*R],[d[0]+.3,.265*R],[d[0]-.9,.25*R]],K.iron2,I(),22,d[1],d[2])})}
+  else{pr_=[[CX-sg,ya,0]];pr_.r=uu?.66*R:cl(.46*R,1.3,3.1);pr_.rh=b.w(sg)}}
+ {const X_=S("prop","drive");X_.at=pr_;pr_.forEach(p=>{rev(X_,[[p[0]+.05,.28*pr_.r],[p[0]-.3*pr_.r,.28*pr_.r],[p[0]-.5*pr_.r,.02]],X_.C[0],I(),12,p[1],p[2]);tb(X_,[p[0]-.1*pr_.r,p[1],p[2]],[p[0]-.16*pr_.r,p[1],p[2]],pr_.r,X_.C[1],20)});X_.pr=pr_;const p=pr_[0];spot("prop",pr_.length>1?"Propellers":"Propeller","drive",pr_.length,[p[0],p[1],0],{az:old?2.35:2.55,el:old?.04:.18,tall:tiny?B*2.2:Math.max(7,pr_.r*(pr_.length>1?7:5.2))})}
+ // ---------- diving planes ----------
+ if(yr>=1899&&!uu&&!tiny&&sty!=="hol"){const X_=S("plane","drive"),D_={};if(old){const u=.085*L,y=yr>=1930||sty==="gup"?.42*b.fb:-.28*b.D;D_.bow=[u,y,b.half(u,y)-.1]}else{D_.bow=[.13*L,ya+.16*B,Math.sqrt(Math.max(0,1-.32**2))*b.w(.13*L)-.2];if(SL)D_.sail=[s0+SL.lf*.5+SL.c*(sl.soft?.4:.28),topY(s0+SL.c*.4)+SL.h*.52,SL.t*.4];D_.hull=[Math.max(.1*L,s0-.07*L),ya+.46*B,Math.sqrt(Math.max(0,1-.85**2))*b.w(.2*L)+.05*B]}
+  X_.D=D_;X_.ord=Object.keys(D_);X_.at=[];const q=D_[P.pl&&D_[P.pl]?P.pl:X_.ord[0]];two(g=>{const s=q[0];bx(X_,CX-s-.9,CX-s+.9,q[1]-.28,q[1]+.28,Math.min(g*(q[2]-.3),g*(q[2]+.35)),Math.max(g*(q[2]-.3),g*(q[2]+.35)),X_.C[0]);X_.at.push(P_(s,q[1],g*q[2]))});spot("plane","Diving planes","drive",2,P_(q[0],q[1],q[2]),{az:.95,el:.3,tall:Math.max(9,B*1.2)})}
+ // ---------- hull number ----------
+ if(SL&&!uu&&P.no&&mk!=="ru"||sty==="gup"&&P.no){const FONT={0:"111101101101111",1:"010110010010111",2:"111001111100111",3:"111001111001111",4:"101101111001001",5:"111100111001111",6:"111100111101111",7:"111001010010010",8:"111101111101111",9:"111101111001111"},no=String(P.no),u=cl((sh_||4)*.055,.15,.34),c=sty==="gup"?(tf+tr)/2-1:(s0+s1)/2,y0=(sty==="gup"?b.yd(c)+sh_*.62:topY(c)+SL.h*.72),tt=sty==="gup"?tw*.92:SL.t,cl_=sty==="gup"?tr-tf:SL.c,a0=sty==="gup"?tf:s0;two(g=>[...no].forEach((ch,n)=>{const m=g>0?no.length-1-n:n;[...FONT[ch]].forEach((v,i)=>{if(v==="0")return;const cx=i%3,ry=Math.floor(i/3),s=c+(m-no.length/2)*4*u+(g>0?2-cx:cx)*u,y=y0-ry*u*1.1,w=f=>g*(tt*.5*shp(cl((f-a0)/cl_,.01,.99),.34,.2)*1.05+.03);M.quad(P_(s,y,w(s)),P_(s+u,y,w(s+u)),P_(s+u,y-u*1.1,w(s+u)),P_(s,y-u*1.1,w(s)),K.white,I(),[0,0,g])})}))}
+ if(!tiny)for(const[u,w]of old?[[.19,.3],[.3,-.35],[.66,.3]]:[[.16,.1],[.6,-.12]]){const s=u*L;if(s>s0-1&&s<s1+1||s>tf-1&&s<tr+1)continue;Kit.man(M,CX-s,topY(s,w*R*.5),w*R*.5)}else if(sty!=="ful"&&sty!=="hun")Arms.t.man(M,CX-.62*L,topY(.62*L),0);
+ // ---------- keel blocks ----------
+ const KB=new Mesh(),lowY=old?b.yd(.45*L)-b.D:ya-b.HH,yd=lowY-(tiny?.35*R+.25:1.9)-(sty==="ict"?.1*R:0);const kw=tiny?.3*R:1.1;for(let s=.16*L;s<.7*L;s+=tiny?.07*L:Math.max(3,.035*L)){const y=old?b.keel(s):b.keel(s);KB.box(CX-s-(tiny?.018*L:.7),CX-s+(tiny?.018*L:.7),yd,y+.06-(sty==="ict"?.1*R:0),-kw,kw,"#A39782",50)}
+ if(!tiny)for(let s=.24*L;s<.62*L;s+=Math.max(6,.075*L))for(const g of[1,-1]){const z=.5*R,y=old?lerp(b.keel(s),b.ym(s),.16):ya-b.h(s)*.84;KB.box(CX-s-.5,CX-s+.5,yd,y,g*z-.6,g*z+.6,"#857A68",51)}
+ const put=(m_,sh)=>{const m=V.mesh(m_);G.add(m);V.cast(m);return m};put(hull);put(M);const kb=V.mesh(KB);G.add(kb);
+
+ // ---------- what goes on each spot ----------
+ const at=(D,m,p,r=0,lift=0)=>D.stamp(m,p[0],p[1]+lift,p[2],r);
+ const make=(id,it,o={})=>{const X_=N[id],D=new Mesh();if(!X_||!it)return null;const mh=tiny?.45*zz+.2:1;
+  if(id==="vt"||id==="vl"){const open=it==="open",m=o.mis;X_.tubes.forEach(([x,y,z,r,g],i)=>{cy(D,x,z,r*1.02,y-.45,y+.12,C.up2,{n:20});if(!open){dome(D,x,y+.1,z,r*.9,C.top,.14);return}const id_=I();band(D,x,z,r*.74,r*1.0,y+.15,K.grp,0,TAU,20);lid(D,x,y+.16,z,r*.76,K.low,20);
+    // the hatch, swung up on its outboard edge
+    {const c=Math.cos(1.25),e=Math.sin(1.25),n=20,q=(t,h)=>{const u=r*.92*Math.cos(t),v=r*.92*Math.sin(t)+r*.95;return[x+u,y+.18+v*e+h*c,z+g*(r*1.02)+g*(-h*e+v*c*.35)]};const a=I(),f=I();for(let j=0;j<n;j++){const t=j/n*TAU,w=(j+1)/n*TAU;D.tri(q(0,0).map((v,i)=>(q(0,0)[i]+q(PI,0)[i])/2),q(t,0),q(w,0),K.white,a,[0,.2,-g]);D.tri(q(0,.14).map((v,i)=>(q(0,.14)[i]+q(PI,.14)[i])/2),q(t,.14),q(w,.14),C.up2,f,[0,.2,g]);D.quad(q(t,0),q(w,0),q(w,.14),q(t,.14),K.grp,f)}}
+    const k=m?Math.max(1,m.per||1):X_.n6||1,R1=m?Math.min(r*.6,m.dia/2):k>1?r*.2:r*.58,col=m?"#E3E7EA":id==="vt"?"#C9CED2":"#AEB7BD",nose=m?"#F2A900":id==="vt"?"#3F5E78":"#8D979F";if(k>1){const q=Math.min(7,k);for(let j=0;j<q;j++){const t=j/(q-(q>6?1:0))*TAU,w=q===7&&j===6?0:r*.48;const px=x+Math.cos(t)*w,pz=z+Math.sin(t)*w;cy(D,px,pz,Math.min(R1,r*.22),y+.1,y+.3,col,{n:10});dome(D,px,y+.3,pz,Math.min(R1,r*.22),nose,.8)}}else{cy(D,x,z,R1,y+.1,y+.34,col,{n:16});dome(D,x,y+.34,z,R1,nose,id==="vt"?.9:1)}});return D}
+  if(id==="bow"||id==="aft"){const open=it==="open",rr=(o.dia||.533)/2;X_.doors.forEach(q=>{if(X_.single){const[x,y,z]=q.p,w=Math.min(.36*R,Math.max(.3,rr*1.3)*(tiny?zz:1));cyl(D,[x-.3,y,z],[x+.06,y,z],w,C.up2);cyl(D,[x+.05,y,z],[x+.09,y,z],w*.8,open?K.hole:K.iron);if(open)at(D,nose(rr*(tiny?zz:1),o),[x-.3,y,z]);return}
+    oval(D,q.s,q.a,q.ds,q.da,.025,open?C.up2:C.up);if(open){const e=oval(D,q.s,q.a,q.ds*.86,q.da*.84,.05,K.hole),t=nose(rr,o),d=q.dir,y=Math.atan2(-d[2],d[0]);at(D,t,[e.p[0]-d[0]*(rear_(d)?.6:.7)-e.n[0]*rr*.5,e.p[1]-e.n[1]*rr*.5,e.p[2]-e.n[2]*rr*.55],y)}else{const id_=I();oval(D,q.s,q.a,q.ds*.9,q.da*.84,.045,C.top,{id:id_})}});return D}
+  if(id==="gun"||id==="gun2"){if(it==="dyn"){const k=cl(R/1.56,1,1.7),q=mkGun(it);q.p=q.p.map(v=>v*k);X_.at.forEach(p=>at(D,q,p,0,k>1.05?.22*k:0));return D}X_.at.forEach(p=>at(D,mkGun(it),p,id==="gun2"?PI:0,.02));return D}
+  if(id==="aa"){X_.at.forEach((p,i)=>at(D,mkAA(it),p,i?0:PI,.02));return D}
+  const mst=(m,p)=>{if(tiny||sty==="hol"){const q=new Mesh();for(let i=0;i<m.p.length;i++)q.p.push(m.p[i]*mh);q.n=m.n;q.c=m.c;q.i=m.i;m=q}at(D,m,p)};
+  if(id==="scope"){const h=old&&sty!=="gup"?2.4:3.6,[p,q]=X_.at;if(it==="eye"||it==="one")mst(it==="eye"?mast.eye():mast.tube(h),p);else if(it==="two"){mst(mast.tube(h+.3),p);if(q)mst(mast.fat(h),q)}else{mst(mast.cam(h),p);if(q)mst(mast.cam(h-.35),q)}return D}
+  if(id==="rad"){const h=old&&sty!=="gup"?1:3;mst(mast[it](h),X_.at[0]);return D}
+  if(id==="snk"){mst(mast.snort(old&&sty!=="gup"?4.4:2.9),X_.at[0]);return D}
+  if(id==="rdo"){const p=X_.at[0],q=X_.at[1];if(it==="wire"){const W_=sailAt.wire||(old?[[CX-tf-1,sy+.15,0],[CX-tr+2,sy+.15,0]]:[[p[0],p[1]+2.3,0],[p[0],p[1]+2.3,0]]);if(!old)mst(mast.whip(2.4),p);const k=old?b.yd:topY,z0=old?.26:0;for(const z of old?[-1,1]:[0]){tb(D,P_(.02*L,k(.02*L)+.9,z*.12),[W_[0][0],W_[0][1],z*z0],.03,K.tape,4);tb(D,[W_[1][0],W_[1][1],z*z0],P_(.95*L,k(.95*L)+.4,z*.12),.03,K.tape,4)}if(old){tb(D,P_(.02*L,k(.02*L),0),P_(.02*L,k(.02*L)+.95,0),.05,K.steel,4);for(const w of W_)tb(D,[w[0],w[1],-.36],[w[0],w[1],.36],.05,K.steel,4)}return D}
+   mst(mast[it](it==="loop"?1.9:it==="whip"?5.4:uu?1.4:3),p);if(q)mst(mast.whip(4.6),q);return D}
+  if(id==="son"){if(old){const s=.11*L,y=b.keel(s),t=.075*L,d=b.yd(t);if(it==="ears"){for(let i=0;i<3;i++){const a=i/3*TAU;cy(D,CX-t+.55*Math.cos(a),.42*Math.sin(a),.16,d,d+.42,K.hole,{n:10});dome(D,CX-t+.55*Math.cos(a),d+.42,.42*Math.sin(a),.16,K.iron2)}}
+     else if(it==="qc"){cy(D,CX-t,0,.11,d,d+.5,K.steel,{n:8});bx(D,CX-t-.12,CX-t+.12,d+.5,d+.68,-.72,.72,K.iron2);two(g=>{cy(D,CX-s,g*.5,.24,y-1,y+.3,K.iron,{n:12});dome(D,CX-s,y-1,g*.5,.24,K.iron,-1)})}
+     else{const q=[];for(let i=0;i<=8;i++){const k=i/8;q.push([CX-.045*L-k*.085*L,.95*Math.sin(Math.acos(1-2*cl(k*.96+.02,0,1)))+.02])}rev(D,q,K.grp,I(),16,b.keel(.09*L)-.15,0)}return D}
+    if(it==="arr"){const q=[];for(let i=0;i<=8;i++){const k=i/8;q.push([CX-.03*L-k*.075*L,.13*B*Math.sin(Math.acos(1-2*cl(k*.96+.02,0,1)))+.02])}rev(D,q,K.grp,I(),16,b.keel(.065*L)+.02*B,0)}
+    else if(it==="sph"){const u=sty==="typh"||sty==="delta"?.06:.072;ring_(D,0,u,K.grp,.03);skin(D,u*L,u*L+.14,-PI/2,PI*1.5,.045,K.hole,I(),1,26)}
+    else if(it==="lab"){const u=.085;ring_(D,0,u*.9,K.grp,.03);skin(D,.02*L,u*L,-PI,0,.07,"#66717A",I(),12,28);skin(D,u*L,u*L+.16,-PI,0,.08,K.hole,I(),1,28)}
+    else{const s=.1*L,y=topY(s);for(const d of[-.5,.5]){cy(D,CX-s+d,0,.2,y-.1,y+.35,K.iron,{n:10})}if(it==="qc"){bx(D,CX-s-.1,CX-s+.1,y+.35,y+.55,-.7,.7,K.iron2)}}return D}
+  if(id==="flk"){if(it==="puffs"){const sp=[.16,.52,.78];sp.forEach(u=>{let s=u*L;if(ss&&s>b0-3&&s<b1+1)s=b1+.03*L;if(s>s0-3&&s<s1+2)s=s1+.05*L;const y=topY(s);fin(D,[{s0:s-1.6,s1:s+1.6,t:.62,k:y-.3},{s0:s-1,s1:s+1.5,t:.5,k:y+1.5},{s0:s-.6,s1:s+1.4,t:.3,k:y+1.75}],wl,K.grp)})}
+    else if(it==="full")two(g=>skin(D,.2*L,.76*L,g>0?-.5:PI+.5,g>0?-.08:PI+.08,.05,(i,j)=>i%2?"#59636C":"#525C65",I(),26,4));
+    else{const k=it==="waa"?1:.6;two(g=>X_.sp.forEach(u=>{const a=g>0?-.3:PI+.3;oval(D,u*L,a,.042*L*k,.15*B*k,.05,K.grp,{sq:1});oval(D,u*L,a,.036*L*k,.11*B*k,.075,"#67727B",{sq:1})}))}return D}
+  if(id==="tow"){if(it==="clip"){const p=b.at(.9*L,1.57);tb(D,p,[CX-L-.3,ya+.2*R,0],.06,K.hole,5);tb(D,[CX-L-.3,ya+.2*R,0],[CX-L*1.1,ya-.25*R,0],.06,K.hole,5)}
+    else if(it==="pod"){const y=ya+R*1.34,x=CX-.9*L;rev(D,[[x+1.9,.02],[x+1.4,.42],[x+.4,.72],[x-1.4,.66],[x-3,.3],[x-3.8,.03]],C.up,I(),14,y,0)}
+    else{const go=g=>{const pts=[];for(let i=0;i<=22;i++){const s=lerp(.24,.9,i/22)*L,p=b.at(s,g>0?1.02:PI-1.02),n=nrm(s,g>0?1.02:PI-1.02);pts.push(p.map((v,k)=>v+n[k]*.1))}for(let i=0;i<22;i++)tb(D,pts[i],pts[i+1],.24,C.up2,7,.24,i%2?97:98);tb(D,pts[22],[pts[22][0]-.045*L,ya+.1*R,g*R*.95],.16,C.up2,6)};go(1);if(it==="reel"){go(-1)}}return D}
+  if(id==="dec"){two(g=>{const a=g>0?DA:PI-DA,s=X_.s;if(it==="pill"||old){const q=old?(g>0?.25:PI-.25):a;oval(D,s,q,.26,.2,.04,K.iron);oval(D,s,q,.16,.12,.07,K.hole)}else{const n=it==="hard"?5:7;for(let i=0;i<n;i++){const u=s+(i-(n-1)/2)*(it==="hard"?1.05:.75);oval(D,u,a,.34*(it==="hard"?1.4:1),.3*(it==="hard"?1.4:1),.05,K.grp);oval(D,u,a,.22*(it==="hard"?1.4:1),.19*(it==="hard"?1.4:1),.1,it==="hard"?K.orange:K.hole)}}});return D}
+  if(id==="deck"){const[x,y]=X_.at[0];if(it==="mines"){for(const z of[-.55,.55])tb(D,[x-3.4,y+.14,z],[x+3.4,y+.14,z],.05,K.steel,4);for(let i=0;i<5;i++){const c=x-2.8+i*1.4;cy(D,c,0,.3,y+.14,y+.4,K.iron,{n:8});ball(D,c,y+.9,0,.52,K.iron2);for(let j=0;j<5;j++){const a=j/5*TAU;tb(D,[c+.4*Math.cos(a),y+1.2,.4*Math.sin(a)],[c+.56*Math.cos(a),y+1.36,.56*Math.sin(a)],.05,K.steel,4)}}}
+    else if(it==="plane"){const r=Math.min(1.25,.3*B);rev(D,[[x+3.4,.02],[x+3.2,r*.7],[x+2.7,r],[x-2.7,r],[x-2.75,r*1.08],[x-3,r*1.08],[x-3.05,r]],C.up2,I(),18,y+r*.92,0);disc(D,x-3.06,y+r*.92,0,r,C.up,-1,18);for(const d of[-1.8,0,1.8])bx(D,x+d-.12,x+d+.12,y-.1,y+r*.5,-r*.8,r*.8,K.steel);tb(D,[x-3.1,y+r*.92,0],[x-3.3,y+r*.92,0],.3,K.steel,8)}
+    else if(it==="mini"){const r=1.15;cy(D,x,0,.6,y,y+.45,K.steel,{n:14});rev(D,[[x+3.6,.02],[x+3.4,.5],[x+2.7,r*.9],[x+1.8,r],[x-1.6,r],[x-3,r*.55],[x-3.5,.3]],"#C7CDD1",I(),18,y+1.55,0);rev(D,[[x+1.2,r*1.015],[x+.8,r*1.015]],K.orange,I(),18,y+1.55,0);rev(D,[[x-3.3,.62],[x-3.9,.58]],K.orange,I(),16,y+1.55,0);bx(D,x-.5,x+.9,y+2.5,y+2.95,-.28,.28,"#B9C0C5");disc(D,x+3.35,y+1.6,0,.28,K.glass,1,12)}
+    else if(it==="dds"){const r=1.35;rev(D,[[x+5,.02],[x+4.8,r*.6],[x+4.3,r],[x-4.3,r],[x-4.35,r*1.06],[x-4.6,r*1.06],[x-4.65,r]],C.up2,I(),20,y+r*.95,0);disc(D,x-4.66,y+r*.95,0,r,K.grp,-1,20);for(const d of[2.1,-.6]){rev(D,[[x+d+.1,r*1.03],[x+d-.1,r*1.03]],K.top,I(),20,y+r*.95,0)}for(const d of[-3,0,3])bx(D,x+d-.15,x+d+.15,y-.2,y+.5,-r*.8,r*.8,K.steel)}
+    else{bx(D,x-3.2,x+3.2,y-.1,y+.85,-1.1,1.1,C.up2);for(let i=0;i<4;i++)bx(D,x-2.9+i*1.5,x-1.7+i*1.5,y+.85,y+.9,-.9,.9,i===2?K.orange:K.grp)}return D}
+  if(id==="prop"){const q=X_.pr,r=q.r;q.forEach((p,i)=>{const m=it==="jet"?jt_(jet(Math.min(r*1.25,R*.62),Math.max(.3,(q.rh||r*.4)*.92)),.3*r):it==="rim"?jet(Math.min(r*1.1,R*.55),Math.max(.22,(q.rh||r*.4)*.6)):it==="skew"?screw(r,7,1.05,.62):it==="b5"?screw(r,5,.25,.9):it==="b4"?screw(r,4,0,.95):screw(r,sty==="ful"||it==="hand"&&sty==="ful"?4:3,0,sty==="hun"?.8:1);if(pr_.length>1&&i%2&&(it[0]==="b"))for(let k=2;k<m.p.length;k+=3){m.p[k]*=-1;m.n[k]*=-1}at(D,m,p)});return D}
+  if(id==="plane"){const q=X_.D[it]||X_.D[X_.ord[0]],big=it==="sail"?.6*B:it==="hull"?.4*B:old?cl(.3*B,1.6,2.6):.3*B,c=it==="sail"?cl(.27*B,1.6,3.4):old?1.9:cl(.24*B,1.5,3);two(g=>fin(D,[{s0:q[0]-c*.45,s1:q[0]+c*.6,t:c*.16,k:g*(q[2]-.35)},{s0:q[0]-c*.3,s1:q[0]+c*.52,t:c*.12,k:g*(it==="sail"?Math.min(R*1.05,q[2]+big):q[2]+big)}],(s,h,k)=>P_(s,q[1]+h,k),old?C.low==="#6E4A44"&&q[1]<0?C.low:C.up2:C.up,{N:8}));return D}
+  return D};
+ // ---------- on and off ----------
+ const pads={},fits={};for(const id in N){const q=N[id];if(!q||!q.p)continue;const m=V.mesh(q);G.add(m);const a=m.geometry.getAttribute("col"),on=a.array.slice();pads[id]={m,a,on,kind:q.kind}}
+ let naked=false,kd="",pick="";const only=k=>{kd=k||"";paint()},paint=()=>{for(const id in pads){const p=pads[id],full=!!fits[id]&&!naked;p.m.visible=!full&&(naked||pick===id);if(p.m.visible){p.a.array.set(!kd||kd===p.kind?p.on:p.on.map(v=>v*.25+.25));p.a.needsUpdate=true}if(fits[id])fits[id].visible=!naked}};
+ const fit=(id,m_)=>{if(fits[id]){V.drop(fits[id]);delete fits[id]}if(m_&&m_.p.length){const g=new THREE.Group(),m=V.mesh(m_);g.add(m);V.cast(m);G.add(g);fits[id]=g}},bare=on=>{naked=on;paint()},show=id=>{pick=id||"";paint()};
+ const ord=KINDS.map(q=>q.id);spots.sort((a,c)=>ord.indexOf(a.kind)-ord.indexOf(c.kind));V.scene.add(G);
+ const hi=sy+(tiny?0:old?4:5),pts=[[CX,0,0],[CX-L,ya+(old?0:R*1.1),0],[CX-L,ya-(old?0:R),0],[CX-.9*L,ya,R],[CX-.9*L,ya,-R],[CX-.4*L,ya,R],[CX-.4*L,ya,-R],[CX-.3*L,lowY,0],[CX-.6*L,lowY,0],[CX-.1*L,ya,R*.8],[CX-.1*L,ya,-R*.8],[CX-Math.max(s0,tf),hi,0]];if(sty==="ful"){pts.push([CX+.2*L,1,0],[CX-.36*L,.9*L+R,0])}if(sty==="hun")pts.push([CX+.43*L,ya-R,0]);
+ return{G,spots,sites:N,make,fit,only,bare,show,kb,has:id=>!!fits[id],paint,pts,mid:(Math.min(...pts.map(p=>p[1]))+Math.max(...pts.map(p=>p[1])))/2,floor:yd,sty,top:sy,ya,R,CX,L,wake:{old,ya,R,L,CX,e:b.end}}}
+// small helpers used above
+let SLG=0;const rear_=d=>d[0]<0;
+function cyl(M,a,b,r,c){tb(M,a,b,r,c,12);const id=I(),d=[0,1,2].map(i=>b[i]-a[i]),l=Math.hypot(...d)||1,u=d.map(v=>v/l),e=Math.abs(u[1])>.9?[1,0,0]:[0,1,0],v=[u[1]*e[2]-u[2]*e[1],u[2]*e[0]-u[0]*e[2],u[0]*e[1]-u[1]*e[0]],k=Math.hypot(...v),p=v.map(x=>x/k),q=[u[1]*p[2]-u[2]*p[1],u[2]*p[0]-u[0]*p[2],u[0]*p[1]-u[1]*p[0]];for(let i=0;i<12;i++){const s=i/12*TAU,t=(i+1)/12*TAU,f=w=>[0,1,2].map(j=>b[j]+r*(p[j]*Math.cos(w)+q[j]*Math.sin(w)));M.tri(b,f(s),f(t),c,id,u)}}
+function dome(M,x,y,z,r,c,k=1){const n=14,R_=[];for(let i=0;i<=6;i++){const a=i/6*PI/2;const o=[];for(let j=0;j<=n;j++){const t=j/n*TAU;o.push([x+Math.max(.002,r*Math.cos(a))*Math.cos(t),y+r*k*Math.sin(a),z+Math.max(.002,r*Math.cos(a))*Math.sin(t)])}R_.push(o)}M.grid(R_,()=>[x,y-.01*k,z],()=>c,I())}
+function jt_(m,d){for(let i=0;i<m.p.length;i+=3)m.p[i]+=d;return m}
+function ball(M,x,y,z,r,c){dome(M,x,y,z,r,c,1);dome(M,x,y,z,r,c,-1)}
+// the front of a torpedo, poking out of its tube toward +x
+function nose(r,o={}){const M=new Mesh(),c=o.c||"#5F6B57",h=o.n||"#A5793F";rev(M,[[0,r],[.95,r]],c,I(),12);rev(M,[[.95,r],[1.3,r*.9],[1.48,r*.6],[1.54,.01]],h,I(),12);return M}
+return{build,KINDS,ST,K}})();
+return{Kit,Arms,DD,FIT,SUB}}
 // ---------- 3D fighters: every engine the game sells for one, and the airframe that carries it. Nothing here runs until the designer needs it ----------
 function FTR3_LIB(THREE,Kit){
 const {Mesh,rev,foil,lerp,cl,af,norm,curve}=Kit,TAU=Math.PI*2,RAD=Math.PI/180,two=f=>{f(1);f(-1)};
@@ -9593,6 +9981,97 @@ function oArmTry(a){const sv={...D.sv,arm:a==="tor"?"bal":a},f={...sv.fit};for(c
 function oArms(){const mis=year()>=1958,now=oFit(D).am==="t"&&!mis?"tor":svOf(D).arm,sg=v=>v>0?"+":"\u2212";F3.arm.replaceChildren(...[["gun","Gun-heavy"],["bal","Balanced"],mis?["msl","Missile-heavy"]:["tor","Torpedo-heavy"]].map(([a,n])=>{const b=f3E("button"),t=f3E("span",n),d=a===now?D:oArmTry(a),o=oPlan(d),g=o.F+o.R+o.M*o.gpm,ml=o.mlf+o.mla,tb=(O_TUBES[oItem(d,"tt")]||[0])[0]*o.T*o.tpm,q=[];b.type="button";b.setAttribute("aria-pressed",a===now);t.append(f3E("small",`${g} gun${g===1?"":"s"}, ${mis?`${ml} launcher${ml===1?"":"s"}`:`${tb} tube${tb===1?"":"s"}`}`));
   if(a!==now){try{const p=svPts(d)-svPts(D),m=unitCost(d,D.engA)-unitCost(D,D.engA);if(p)q.push(`${sg(p)}${Math.abs(p)} rating`);if(Math.abs(m)>=.05*Math.max(.02,eraK()))q.push(`${sg(m)}${fm(Math.abs(m))}`)}catch(e){}t.append(f3E("small",q.join(" · ")||"Same rating and cost"))}
   b.append(t);b.onclick=()=>{if(a===now)return;D.sv=oArmTry(a).sv;F3.spot="";f3Changed();if(F3.V)F3.V.go(F3_VIEWS[F3.view][1])};return b}))}
+// ---------- fitting out a submarine, spot by spot, in 3D ----------
+// D.sv.sub holds only what was changed: {gun:"g525",bt:6,st:2,son:"sph",...}. Anything missing is "as built" for the year.
+// Missile tubes, the upright tubes and the player's own missiles and torpedoes stay in the old fields (tubes, vls, vlsM, torpM, ttd).
+const B3_SPOTS={vt:["Missile tubes","cell"],vl:["Upright launch tubes","cell"],bow:["Front torpedo tubes","launch"],aft:["Rear torpedo tubes","launch"],gun:["Front deck gun","heavy"],gun2:["Rear deck gun","heavy"],aa:["Anti-aircraft guns","light"],scope:["Periscopes","turn"],rad:["Radar","turn"],snk:["Snorkel","ant"],rdo:["Radio and listening","ant"],son:["Bow sonar","face"],flk:["Side sonar","face"],tow:["Towed sonar","face"],dec:["Decoys","launch"],deck:["On deck","launch"],prop:["Propeller","drive"],plane:["Diving planes","drive"]};
+const B3_KC={cell:"#D9432F",launch:"#A06BDB",heavy:"#F08A1D",light:"#F3D33E",turn:"#4CC8DA",ant:"#43A55A",face:"#2F78D8",drive:"#D8A24A"};
+const B3_SAY={vt:"Each hatch covers one missile standing on end. More weight makes room for more of them.",vl:"Tubes that stand upright, so the boat can launch missiles without using its torpedo tubes.",bow:"The main weapon. More tubes means more shots before reloading. A wider hull fits more.",aft:"Tubes that fire backward, for a ship that's chasing you.",gun:"For small ships that aren't worth a torpedo. It adds drag under water.",gun2:"A second gun behind the tower.",aa:"For planes that catch the boat on the surface.",scope:"How the captain sees when the boat is just under.",rad:"Finds ships and planes at night. It only works with the mast up.",snk:"Lets the engines breathe while the boat stays under.",rdo:"For orders from home, and for hearing who else is out there.",son:"The boat's main ears.",flk:"More ears along the sides, which also tell how far away a sound is.",tow:"A long tail of microphones, far from the boat's own noise.",dec:"Things that fool a torpedo that's chasing you.",deck:"Room behind the tower to carry something extra.",prop:"Quiet matters more than speed. A noisy propeller gives the boat away.",plane:"Small wings that point the boat up and down."};
+// what each thing is worth: combat rating points and share of hull cost
+const B3_V={gun:{dyn:[.6,.02],hotch:[.4,.006],g3dis:[.7,.01],g88:[1,.014],g105:[1.5,.022],g4:[1.4,.02],g350:[1.2,.016],g525:[1.9,.028],g6:[2.5,.05]},aa:{lewis:[.2,.002],m2:[.4,.003],o20:[.8,.006],o20t:[1.1,.009],bof:[1.5,.015],fl4:[1.6,.018]},
+ scope:{eye:[.4,.004],one:[.8,.008],two:[1.5,.014],cam:[2.3,.028]},rad:{sd:[.6,.006],sj:[1.6,.014],bps:[1.2,.012],lpi:[1.8,.018]},snk:{snort:[1.8,.015]},rdo:{wire:[.3,.002],loop:[.5,.004],whip:[.6,.004],esm:[1.2,.014],sat:[1.6,.02]},
+ son:{ears:[.6,.005],qc:[1.4,.014],arr:[2.2,.022],sph:[3.6,.045],lab:[4.2,.042]},flk:{puffs:[.8,.012],plates:[1.4,.02],waa:[2.2,.035],full:[3,.05]},tow:{clip:[.8,.008],tube:[1.5,.014],pod:[1.7,.018],reel:[2.3,.024]},
+ dec:{pill:[.5,.003],ext:[1.1,.009],hard:[2.2,.025]},deck:{mines:[.7,.008],plane:[.5,.03],mini:[.6,.02],dds:[1.2,.025],drone:[1.5,.022]},prop:{hand:[-3,-.03],b3:[0,0],b4:[.5,.002],b5:[1,.005],skew:[2,.012],jet:[3,.035],rim:[4.2,.055]},plane:{bow:[0,0],sail:[0,-.002],hull:[0,0]}};
+B3_V.gun2=Object.fromEntries(Object.entries(B3_V.gun).map(([k,[a,b]])=>[k,[a*.7,b]]));
+const B3_UK=/^(bae|vickers|blackwall|portsmouth)$/,B3_DE=/^germania$/,B3_FR=/^navalgroup$/;
+const b3Yr=d=>d.certY||(S?year():2000);
+const b3On=d=>!!d&&d.seg==="ship"&&(d.cfg===17||d.cfg===27||d.cfg===45);
+const b3F=d=>(d.sv||{}).sub||{};
+// the facts the rules and the model need, from a design
+const B3M=new Map();
+function b3P(d){const V=svOf(d),yr=b3Yr(d),c=d.cfg,me=S&&S.me||"",mk=svEast(d)?"ru":B3_UK.test(me)?"uk":B3_FR.test(me)?"fr":B3_DE.test(me)?"de":"us",f=b3F(d),nt=c===27?svGet(d,"tubes"):0,td=c===27?svTubeDia(d):0,T=c===17?svTubeSlot(d,false):null,key=[c,d.seats,d.range,yr,mk,isNukeD(d)?1:0,V.hull,V.sform,V.sail,V.tail,V.paint,nt,td,T?T.kind+T.count+(T.tubes||""):"",f.bt,f.st,f.son,f.plane].join();let P=B3M.get(key);if(P)return P;
+ const ru=mk==="ru";P={L:lenM(d),B:svBeamM(d),kt:shipKt(d),yr,c,mk,nuk:isNukeD(d),form:V.sform,sail:V.sail,tail:svRes(d).tail,paint:V.paint,tubes:nt,tube:td,gunOK:yr>=1899&&yr<1948&&c===17,aaOK:yr>=1914&&yr<1948&&c===17};
+ if(T)P.vl=T.kind==="vls"?(ru?{type:"aft",n:Math.max(2,Math.ceil(T.count/4)),pair:1}:{type:"ring",n:T.count}):T.vpt?{type:ru?"aft":"bow",n:T.tubes,pair:ru?1:0}:{type:"aft",n:T.tubes,pair:T.tubes>4?1:0};
+ const t=SUBR.tubes(P);P.bt0=t.bt;P.st0=t.st;P.bt=f.bt!=null?Math.min(+f.bt,SUBR.bowMax(P)):Math.min(t.bt,SUBR.bowMax(P));P.st=f.st!=null?Math.min(+f.st,SUBR.rearMax(P)):Math.min(t.st,SUBR.rearMax(P));P.list=SUBR.spots(P);const son=f.son!=null?f.son:SUBR.auto(P,"son");P.side=SUBR.side(P,son);P.pl=f.plane||SUBR.auto(P,"plane");if(B3M.size>300)B3M.clear();B3M.set(key,P);return P}
+const b3Auto=(d,s)=>SUBR.auto(b3P(d),s),b3Has=(d,s)=>b3P(d).list.includes(s);
+const b3ItemY=id=>{for(const k in SUBR.LISTS){const o=SUBR.LISTS[k].find(o=>o.id===id);if(o)return o.yr}return 0};
+// what fits on a spot this year on this hull
+function b3Fits(d,s){const P=b3P(d),a=b3Auto(d,s),sty=SUBR.style(P);return(SUBR.LISTS[s]||[]).filter(o=>o.id===a||o.yr<=P.yr&&!(s==="gun"||s==="gun2")||(s==="gun"||s==="gun2")&&o.yr<=P.yr&&(o.id==="dyn"?sty==="hol":sty!=="hol"||o.id==="hotch")&&(o.id!=="g6"||P.kt>=2)).filter(o=>!(s==="snk"&&P.nuk&&0)&&!(o.id==="hand"&&P.yr>1870)&&!(o.id==="pod"&&P.tail==="x")&&!((o.id==="sph"||o.id==="lab")&&P.yr<1960)&&!(o.id==="clip"&&P.yr>=2000))}
+const b3Item=(d,s)=>{const v=b3F(d)[s];if(v==null)return b3Auto(d,s);if(v==="")return"";return b3Fits(d,s).some(o=>o.id===v)?v:b3Auto(d,s)};
+// rating points and cost share compared with the boat as built
+function b3Pts(d){let p=0,k=0;const P=b3P(d),f=b3F(d);for(const s in B3_V){if(f[s]==null||!P.list.includes(s))continue;const A=B3_V[s],a=A[b3Auto(d,s)]||[0,0],v=A[b3Item(d,s)]||[0,0],w=s==="snk"&&P.nuk?.15:1;p+=(v[0]-a[0])*w;k+=(v[1]-a[1])*w}
+ p+=(P.bt-P.bt0)*.45+(P.st-P.st0)*.25;k+=(P.bt-P.bt0)*.012+(P.st-P.st0)*.008;return[p,k]}
+const b3Fit=d=>!!(d&&d.sv&&d.sv.sub&&b3On(d)&&Object.keys(d.sv.sub).length);
+{const _x=svExtra,W=new WeakMap();svExtra=function(d){const r=_x(d);if(!b3Fit(d))return r;let q;if(d!==D&&d.id!=null){const k=d.seats+"|"+b3Yr(d),m=W.get(d.sv);if(m&&m[0]===k)q=m[1];else{q=b3Pts(d);W.set(d.sv,[k,q])}}else q=b3Pts(d);return[r[0]+q[0],r[1]+q[1]]};
+ // more or fewer tubes changes how many torpedoes go to sea
+ const _t=svTorpSlot;svTorpSlot=function(d){const T=_t(d);if(!T||T.kind!=="sub"||!b3Fit(d))return T;const P=b3P(d);return{...T,count:Math.max(P.bt+P.st?2:0,T.count+2*(P.bt-P.bt0+P.st-P.st0))}}}
+const b3Set=o=>{const f={...b3F(D),...o};for(const k in f)if(f[k]===undefined)delete f[k];D.sv={...(D.sv||{}),sub:f}};
+
+// ---------- one-tap loads ----------
+function b3Best(d,s,bad=[]){const L=b3Fits(d,s).filter(o=>!bad.includes(o.id)),V=B3_V[s];return L.reduce((a,o)=>!a||V[o.id][0]>V[a][0]?o.id:a,"")}
+function b3Loads(){const P=b3P(D),has=s=>P.list.includes(s),mxB=SUBR.bowMax(P),mxR=SUBR.rearMax(P);if(D.cfg===45||P.yr<1906)return[];const bal=["Balanced","As a navy would order it",{sub:{},tubes:undefined,vls:undefined}];
+ if(D.cfg===27){const mx=svMaxTubes(D),n=Math.min(mx,clamp(Math.round(shipKt(D)/4),4,24)*2),lo=Math.max(8,4*Math.round(n*.6/4)),hi=Math.min(mx,4*Math.floor(mx/4));return[["Light load","",{sub:{},tubes:String(lo),vls:undefined}],bal,["Heavy load","",{sub:{},tubes:String(hi),vls:undefined}]]}
+ if(has("gun"))return[["Gun-heavy","",{sub:{gun:b3Best(D,"gun"),...(has("gun2")?{gun2:b3Best(D,"gun2",["g6"])}:{}),...(has("aa")?{aa:b3Best(D,"aa")}:{}),...(P.bt0>4?{bt:P.bt0-2}:{})}}],bal,["Torpedo-heavy","",{sub:{bt:mxB,...(mxR?{st:mxR}:{})}}]];
+ const ears={son:b3Best(D,"son"),...(has("flk")?{flk:b3Best(D,"flk")}:{}),...(has("tow")?{tow:b3Best(D,"tow")}:{})};
+ if(P.yr>=1982)return[["Torpedo-heavy","",{sub:{bt:mxB},vls:"0"}],bal,["Missile-heavy","",{sub:{bt:Math.min(4,mxB)},vls:P.yr>=2025?"pm":P.yr>=2014?"vpt":"12"}]];
+ return[["Torpedo-heavy","",{sub:{bt:mxB,...(mxR?{st:mxR}:{})}}],bal,["Quiet hunter","",{sub:{...ears,prop:b3Best(D,"prop"),bt:Math.min(4,mxB)}}]]}
+function b3LoadTry(o){const sv={...(D.sv||{}),sub:{...o.sub}};for(const k of["tubes","vls"])if(k in o){if(o[k]==null)delete sv[k];else sv[k]=o[k]}const d={...D,sv};for(const k in sv.sub){const v=sv.sub[k];if(k==="bt"?+v===b3P(d).bt0:k==="st"?+v===b3P(d).st0:v===b3Auto(d,k))delete sv.sub[k]}return{...D,sv}}
+const b3Sig=d=>JSON.stringify([Object.entries(b3F(d)).filter(([k,v])=>k==="bt"?+v!==b3P(d).bt0:k==="st"?+v!==b3P(d).st0:v!==b3Auto(d,k)).sort(),d.cfg===27?svGet(d,"tubes"):0,d.cfg===17?svGet(d,"vls"):0]);
+
+// ---------- the panel ----------
+const B3={lib:0,el:null,V:null,ship:null,key:"",spot:"",view:0,pads:false,has:{},t:0,bad:false};
+const B3_VIEWS=[["Angle",{az:.72,el:.4}],["Side",{az:Math.PI/2,el:.04}],["Top",{az:Math.PI/2,el:1.5}],["Bow",{az:.22,el:.16}],["Stern",{az:2.5,el:.34}]];
+const b3E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+function b3Load(){if(B3.lib||B3.bad)return;try{const L=typeof F3!=="undefined"&&F3.lib||FIT3_LIB(FIT3_THREE());B3.lib=L;
+  B3.V=L.Kit.viewer({stage:B3.stage,range:[-330,370],dist:185,cell:1,wheel:false,home:()=>[0,B3.ship?B3.ship.mid:0,0],points:()=>B3.ship?B3.ship.pts:[[60,0,0],[-60,0,0]],zmax:40,bound:130});B3.V.addSet({ground:{sx:142,sz:44,kind:"floor",y:-12,deep:3}});B3.V.begin();B3.V.spin(false)}catch(e){console.error(e);B3.bad=true;B3.lib=0}}
+function b3Build(){if(B3.el)return;const r=B3.el=b3E("div",null,"f3"),hd=b3E("style",F3_CSS+".f3 .arm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.f3 .arm button{text-align:center;padding:6px 5px}.f3 .arm:empty{display:none}.f3 .bar button{padding:4px 9px}");B3.stage=b3E("div",null,"st");B3.stage.tabIndex=0;B3.stage.setAttribute("role","img");B3.stage.setAttribute("aria-label","Your submarine in 3D. Drag or use the arrow keys to turn it.");B3.msg=b3E("p","Building the boat");B3.stage.append(B3.msg);B3.arm=b3E("div",null,"arm");B3.arm.setAttribute("role","group");B3.arm.setAttribute("aria-label","What it carries");B3.bar=b3E("div",null,"bar");B3.body=b3E("div",null,"body");B3.sp=b3E("div",null,"sp");B3.pn=b3E("div");B3.body.append(B3.sp,B3.pn);
+ const b=(n,f,t)=>{const e=b3E("button",n);e.type="button";e.onclick=f;if(t)e.setAttribute("aria-label",t);return e};B3_VIEWS.forEach(([n,v],i)=>B3.bar.append(b(n,()=>{B3.view=i;B3.V&&B3.V.go(v)})));B3.pd=b("Spots",()=>{B3.pads=!B3.pads;b3Paint()});B3.bar.append(b("\u2212",()=>B3.V&&B3.V.zoom(1/1.4),"Zoom out"),b("+",()=>B3.V&&B3.V.zoom(1.4),"Zoom in"),b3E("span"),B3.pd,b("As built",()=>{const sv={...D.sv,sub:{}};for(const k of["tubes","vls","vlsM","vlsM2","split","torpM","ttd"])delete sv[k];D.sv=sv;b3Changed()}));r.append(hd,B3.arm,B3.stage,B3.bar,B3.body)}
+function b3Changed(){lastHTML="";const p=$("pane"),y=p?p.scrollTop:0;renderPane();if(p)p.scrollTop=y}
+function b3Diff(d2){let r=0,c=0;try{r=svExtra(d2)[0]-svExtra(D)[0];c=unitCost(d2,D.engA)-unitCost(D,D.engA)}catch(e){}const sg=v=>v>0?"+":"\u2212",t=[];if(Math.abs(r)>=.05)t.push(`${sg(r)}${Math.abs(r).toFixed(1)} rating`);if(Math.abs(c)>=.05*Math.max(.02,eraK()))t.push(`${sg(c)}${fm(Math.abs(c))}`);return t.join(" · ")||"Same rating and cost"}
+const b3With=o=>({...D,sv:{...(D.sv||{}),sub:{...b3F(D),...o}}}),b3Sv=o=>{const sv={...(D.sv||{}),...o};for(const k in sv)if(sv[k]===undefined)delete sv[k];return{...D,sv}};
+function b3Arms(){const L0=b3Loads(),bs=L0[1]&&b3Sig(b3LoadTry(L0[1][2])),L=L0.filter((l,i)=>i===1||b3Sig(b3LoadTry(l[2]))!==bs),now=b3Sig(D),sg=v=>v>0?"+":"\u2212";B3.arm.replaceChildren(...L.map(([n,,o])=>{const d=b3LoadTry(o),P=b3P(d),on=b3Sig(d)===now,b=b3E("button"),t=b3E("span",n),q=[],T=P.bt+P.st,g=["gun","gun2"].filter(s=>P.list.includes(s)&&b3Item(d,s)).length,m=D.cfg===27?P.tubes:P.vl?(svTubeSlot(d,false)||{}).count||0:0;b.type="button";b.setAttribute("aria-pressed",on);t.append(b3E("small",[D.cfg===27?`${m} missile tubes`:`${T} torpedo tubes`,P.list.includes("gun")?`${g} gun${g===1?"":"s"}`:D.cfg===17&&P.yr>=1982?`${m} missiles`:""].filter(Boolean).join(", ")));
+  if(!on){try{const p=svPts(d)-svPts(D),c=unitCost(d,D.engA)-unitCost(D,D.engA);if(p)q.push(`${sg(p)}${Math.abs(p)} rating`);if(Math.abs(c)>=.05*Math.max(.02,eraK()))q.push(`${sg(c)}\u2060${fm(Math.abs(c))}`)}catch(e){}t.append(b3E("small",q.join(" · ")||"Same rating and cost"))}
+  b.append(t);b.onclick=()=>{if(on)return;D.sv=d.sv;B3.spot="";b3Changed();if(B3.V)B3.V.go(B3_VIEWS[B3.view][1])};return b}))}
+const b3Mine=(k,t)=>(S.models||[]).filter(m=>t(m)&&!m.gone&&svFitAs(D,m,k).ok);
+// the right-hand side: one spot, what it has, and everything that fits it
+function b3Panel(){const s=B3.spot,p=B3.pn,E=b3E;if(!s||!b3Has(D,s)){p.replaceChildren(E("h4","Pick a spot"),E("p","Choose a spot to see everything that fits there, and tap one to put it on the boat. The list changes with the year: guns and lookout periscopes early on, then radar, snorkels and sonar, then upright missile tubes and quiet propellers."));return}
+ const out=[],P=b3P(D),yr=P.yr,lab=t=>E("div",t,"lb"),row=(n,sub,right,on,act)=>{const b=E("button"),t=E("span",n);b.type="button";if(sub)t.append(E("small",sub));b.append(t);if(right)b.append(E("b",right));b.setAttribute("aria-pressed",!!on);b.onclick=act;return b},list=a=>{const e=E("div",null,"op");e.append(...a);return e},nums=(a,cur,set)=>{const e=E("div",null,"n");e.append(...a.map(v=>{const b=E("button",v?String(v):"None");b.type="button";b.setAttribute("aria-pressed",v===cur);b.onclick=()=>set(v);return b}));return e},go=d=>{D.sv=d.sv;b3Changed()},nm=b3Name(s);
+ const missiles=()=>{const mine=b3Mine("vlsM",m=>m.seg==="missile"&&!isTorp(m)),sel=D.sv&&D.sv.vlsM&&D.sv.vlsM!=="auto"?D.sv.vlsM:"",T=svTubeSlot(D,true);out.push(lab("Missile"),list([row("Navy supplied","The navy buys and loads its own missiles",null,!sel,()=>go(b3Sv({vlsM:undefined}))),...mine.map(m=>row(m.name,`Your design · ${diamM(m).toFixed(2)} m wide, ${lenM(m).toFixed(1)} m long`,null,sel===String(m.id),()=>go(b3Sv({vlsM:String(m.id)}))))]));if(!mine.length&&T)out.push(E("p",`Design a submarine missile up to ${T.maxD.toFixed(2)} m wide and ${T.maxL.toFixed(1)} m long in the Missile bureau and it shows up here.`))};
+ if(s==="vt"){const mx=svMaxTubes(D),cur=P.tubes,L=[];for(let x=8;x<=mx;x+=4)L.push(x);if(!L.includes(cur))L.push(cur);L.sort((a,b)=>a-b);out.push(E("h4",nm),E("p",B3_SAY.vt),lab("How many tubes"),nums(L,cur,v=>go(b3Sv({tubes:String(v)}))),E("p",`This hull has room for ${mx}.`));missiles()}
+ else if(s==="vl"){const cur=svGet(D,"vls"),O=[["0","None",0,"Missiles have to go out through the torpedo tubes."],["12","Twelve upright tubes",1982,"One missile in each, in the nose between the sonar and the crew."],["vpt","Two wide tubes",2014,"Six missiles in each. They're also wide enough for bigger things later."],["pm","Payload module",2025,"A longer hull with four or more wide tubes behind the sail, seven missiles in each."]].filter(o=>o[2]<=yr),o=O.find(o=>o[0]===cur)||O[0],A=svAuto(D).vls;out.push(E("h4",o[0]==="0"?nm:o[1]),E("p",o[0]==="0"?B3_SAY.vl:o[3]),lab("What fits here"),list(O.map(q=>row(q[0]==="12"&&P.mk==="ru"?"Missile hatches behind the sail":q[1],[q[0]===A?"As built":"",q[2]||""].filter(Boolean).join(" · "),q[0]===cur?"":b3Diff(b3Sv({vls:q[0]})),q[0]===cur,()=>go(b3Sv({vls:q[0]}))))));if(cur!=="0")missiles()}
+ else if(s==="bow"||s==="aft"){const f=s==="bow",mx=f?SUBR.bowMax(P):SUBR.rearMax(P),cur=f?P.bt:P.st,a=f?P.bt0:P.st0,L=[0];if(f&&yr<1906)for(let i=1;i<=mx;i++)L.push(i);else for(let i=2;i<=mx;i+=2)L.push(i);if(!L.includes(cur))L.push(cur);out.push(E("h4",nm),E("p",B3_SAY[s]+(P.side&&f?" The big sonar fills the nose, so these sit further back and point a little outward.":"")),lab("How many tubes"),nums(L.sort((x,y)=>x-y),cur,v=>go(b3With({[f?"bt":"st"]:v===a?undefined:v}))),E("p",`As built for ${yr}: ${a||"none"}. This hull has room for ${mx}.`));
+  if(cur){const T=svTorpSlot(D),mine=(S.models||[]).filter(m=>isTorp(m)&&!m.gone&&svTorpFit(D,m).ok),sel=D.sv&&D.sv.torpM&&D.sv.torpM!=="auto"?D.sv.torpM:"";if(yr>=1973&&D.cfg!==45&&f){const w=svOf(D).ttd==="650";out.push(lab("Tube width"),list([row("533 mm",null,null,!w,()=>go(b3Sv({ttd:undefined}))),row("533 and 650 mm","Takes bigger torpedoes",null,w,()=>go(b3Sv({ttd:"650"})))]))}
+   out.push(lab("Torpedo"),list([row("Navy supplied",T?`${T.count} on board`:null,null,!sel,()=>go(b3Sv({torpM:undefined}))),...mine.map(m=>row(m.name,"Your design",null,sel===String(m.id),()=>go(b3Sv({torpM:String(m.id)}))))]));if(!mine.length&&T)out.push(E("p",`Design a torpedo up to ${Math.round(T.dia*1000)} mm wide and ${T.maxL.toFixed(1)} m long and it shows up here.`))}}
+ else{const it=b3Item(D,s),a=b3Auto(D,s),L=b3Fits(D,s).slice().sort((x,y)=>(y.id===a)-(x.id===a)||y.yr-x.yr),o=L.find(o=>o.id===it),must=s==="prop"||s==="plane"&&P.list.includes("plane");out.push(E("h4",o?o.name||o.n:nm),E("p",o?o.note:B3_SAY[s]),lab("What fits here"),list([...(must?[]:[row("Nothing",a?"":"As built",it?b3Diff(b3With({[s]:""})):"",!it,()=>go(b3With({[s]:a?"":undefined})))]),...L.map(o=>row(o.n,[o.id===a?"As built":"",o.yr].filter(Boolean).join(" · "),o.id===it?"":b3Diff(b3With({[s]:o.id})),o.id===it,()=>go(b3With({[s]:o.id===a?undefined:o.id}))))]));
+  const next=(SUBR.LISTS[s]||[]).filter(o=>o.yr>yr).sort((x,y)=>x.yr-y.yr)[0];if(next)out.push(E("p",`Coming in ${next.yr}: ${next.n.charAt(0).toLowerCase()+next.n.slice(1)}.`))}
+ p.replaceChildren(...out)}
+const b3Name=s=>{const P=b3P(D);return s==="prop"&&(P.yr<1958&&P.yr>=1906||SUBR.style(P)==="typh")?"Propellers":s==="bow"&&!P.list.includes("aft")?"Torpedo tubes":s==="gun"&&!P.list.includes("gun2")?"Deck gun":B3_SPOTS[s][0]};
+function b3List(){const y=B3.sp.scrollTop,x=B3.sp.scrollLeft,P=b3P(D);B3.sp.replaceChildren(...P.list.map(s=>{const b=b3E("button"),i=b3E("i"),t=b3E("span",b3Name(s));b.type="button";i.style.background=B3_KC[B3_SPOTS[s][1]];let w="Nothing";const own=k=>{const v=D.sv&&D.sv[k],m=v&&v!=="auto"&&modelById(+v);return m?m.name:"navy supplied"};
+  if(s==="vt")w=`${P.tubes} · ${own("vlsM")}`;else if(s==="vl"){const T=svTubeSlot(D,false);w=T?`${T.count} missiles · ${own("vlsM")}`:"None"}else if(s==="bow"||s==="aft"){const n=s==="bow"?P.bt:P.st;w=n?`${n} · ${own("torpM")}`:"None"}else{const o=SUBR.LISTS[s].find(o=>o.id===b3Item(D,s));if(o)w=o.n}
+  t.append(b3E("small",w));b.append(i,t);b.dataset.s=s;b.setAttribute("aria-pressed",s===B3.spot);b.onclick=()=>b3Go(s===B3.spot?"":s);return b}));B3.sp.scrollTop=y;B3.sp.scrollLeft=x}
+function b3Go(s){B3.spot=s;b3Dress();b3List();b3Panel();b3Paint();const q=s&&B3.ship&&B3.ship.spots.find(q=>q.id===s);if(!B3.V)return;if(q)B3.V.go({...q});else B3.V.go(B3_VIEWS[B3.view][1])}
+function b3Paint(){if(!B3.ship)return;B3.ship.bare(B3.pads);B3.ship.show(B3.spot&&!B3.has[B3.spot]?B3.spot:"");B3.pd.setAttribute("aria-pressed",B3.pads);B3.V.wake()}
+// put on the boat what the design says, touching only what changed
+function b3Dress(){const Z=B3.ship;if(!Z)return;const P=b3P(D);for(const q of Z.spots){const s=q.id,open=B3.spot===s;let w="",o={};if(!Z.sites[s])continue;if(s==="vt"||s==="vl"||s==="bow"||s==="aft"){if(!q.count)continue;const k=s==="vt"||s==="vl"?"vlsM":"torpM",v=D.sv&&D.sv[k],m=v&&v!=="auto"&&modelById(+v);w=(open?"open":"shut")+(m?m.id:"");if(k==="vlsM"){if(m)o.mis={dia:diamM(m),len:lenM(m),per:svTubeSlot(D,false).kind==="pm"?clamp(Math.floor(Math.pow(2.1/(diamM(m)+.12),2)*.6),1,12):1};if(s==="vl"){const T=svTubeSlot(D,false);Z.sites[s].n6=T&&T.kind==="pm"?(T.vpt?6:7):P.mk==="ru"?4:1}}else{o.dia=m?diamM(m):.533;if(m){o.c="#D5DADD";o.n="#F2A900"}}}
+  else w=b3Has(D,s)?b3Item(D,s):"";if(B3.has[s]===w)continue;B3.has[s]=w;Z.fit(s,w?Z.make(s,s==="vt"||s==="vl"||s==="bow"||s==="aft"?(open?"open":"shut"):w,o):null)}}
+function b3Draw(){const L=B3.lib,V=B3.V;if(!L||!V||!b3On(D))return;const P=b3P(D),{list,bt0,st0,...K}=P,key=JSON.stringify(K);
+ if(key!==B3.key){const old=B3.ship;B3.ship=null;if(old)V.drop(old.G);B3.ship=L.SUB.build(V,P);B3.key=key;B3.has={};const g=V.sets[0];g.G.position.y=B3.ship.floor+12;g.g.y=B3.ship.floor;if(B3.spot&&!P.list.includes(B3.spot))B3.spot="";const s=B3.ship.spots.find(s=>s.id===B3.spot);V.go(s?{...s}:B3_VIEWS[B3.view][1])}
+ b3Dress();b3Paint();if(B3.msg.isConnected)B3.msg.remove()}
+const b3All=()=>{try{b3Draw();b3Arms();b3List();b3Panel()}catch(e){console.error(e)}};
+function b3Mount(){const h=$("b3host");if(!h)return;b3Build();h.append(B3.el);const go=()=>{if(!$("b3host")||!b3On(D))return;b3Load();if(B3.bad){B3.msg.textContent="This browser couldn't start 3D graphics, so the flat picture is at the top.";B3.stage.append(B3.msg);const c=$("dCv");if(c)c.style.display="";B3.bar.hidden=true;try{b3Arms();b3List();b3Panel()}catch(e){console.error(e)}return}b3All();h.style.minHeight=""};if(B3.lib)go();else setTimeout(go,30)}
+function b3Card(){const k=B3.el&&B3.el.isConnected?B3.el.offsetHeight:B3.h||560;B3.h=k||B3.h;return`<div class="card" id="b3card" style="padding:10px 12px;margin:8px 0;scroll-margin-top:60px"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:12px;letter-spacing:.06em;text-transform:uppercase">Fit out the boat</b><span class="muted mono" style="font-size:11px">${svPtsTxt(D)}</span></div><div id="b3host" style="min-height:${B3.h||560}px"></div></div>`}
+{const _p=svPanel;svPanel=function(){if(!b3On(D))return _p();let h=_p();h=h.replace(/<label class="f">(?:(?!<\/label>)[\s\S])*?<select data-sv="(?:vls|tubes|vlsM|torpM|ttd)">[\s\S]*?<\/label>/g,"");return h+b3Card()};
+ const _u=updateDesign;updateDesign=function(){const r=_u.apply(this,arguments);try{{const j=$("b3jump");if(j&&!j.onclick)j.onclick=()=>{const c=$("b3card");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})}}if(b3On(D)&&$("b3host")){if(!B3.el||B3.el.parentNode!==$("b3host"))b3Mount();else{clearTimeout(B3.t);B3.t=setTimeout(()=>{if($("b3host")&&b3On(D)&&!B3.bad&&B3.lib)b3All()},110)}}}catch(e){console.error(e)}return r}}
 /* warships (bow right, seen from above). Hull shape, deck and fittings change with era, size and configuration */
 function drawShip(g,x0,cy,G,spec,stage,f,liv,t){const q=GS,P=PAL,L=G.L,hw=G.hw,ease=v=>v<0?0:v>1?1:1-(1-v)*(1-v),yr=spec.certY||(S?year():2000),c=spec.cfg||0,n=spec.seats||1;
   let SHM=0,FULL=false,LV=0;const GW=(n_,fn,rg)=>stage===3&&SPCL[n_]==="a"?()=>{}:!SHK||SHMODE!==2?fn:(...a)=>{if(SHK.d||SHM)return fn(...a);if(Array.isArray(a[0])&&a[0].length>1&&typeof a[0][0]==="number"&&(n_==="cas"||n_==="casK"||n_==="gunB")){let r;for(const u of a[0])r=GWF(n_,fn,rg,[[u],...a.slice(1)]);return r}return GWF(n_,fn,rg,a)},GWF=(n_,fn,rg,a)=>{const o=g;SHK.d=1;g=SHK.open(n_,o);try{return fn(...a)}finally{g=o;let r=null;try{r=rg?rg(...a):null}catch(e){}SHK.close(n_,r);SHK.d=0}};const R=(x,y,w,h,col)=>{if(SHM)g.fillStyle="rgba(0,0,0,.2)";else if(col)g.fillStyle=col;g.fillRect(x0+Math.round(x),cy+Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
@@ -12950,7 +13429,7 @@ function designView(){fixDraft();if(!D.name||/^new model$/i.test(D.name.trim()))
   </div>`}
   ${D.seg==="ship"?svPanel()+sadvPanel():D.seg==="missile"?whPanel()+mslFitCard():D.seg==="radar"?batPanel():AC_SEG[D.seg]?acPanel():""}${oxPanel()}
   ${advPanel()}
-  <div class="dprev"><canvas id="dCv" width="128" height="112" aria-label="Preview of the design" ${D.seg==="launcher"&&D.cfg!==14?'style="aspect-ratio:96/170;width:150px"':isSpace(D.seg)?'style="width:180px"':D.seg==="ship"||D.seg==="zep"?`style="width:100%;aspect-ratio:300/84${f3On(D)&&!F3.bad?";display:none":""}"`:""}></canvas><div class="dspec" id="dSpec"></div></div>
+  <div class="dprev"><canvas id="dCv" width="128" height="112" aria-label="Preview of the design" ${D.seg==="launcher"&&D.cfg!==14?'style="aspect-ratio:96/170;width:150px"':isSpace(D.seg)?'style="width:180px"':D.seg==="ship"||D.seg==="zep"?`style="width:100%;aspect-ratio:300/84${f3On(D)&&!F3.bad||b3On(D)&&!B3.bad?";display:none":""}"`:""}></canvas>${b3On(D)&&!B3.bad?`<button type="button" class="btn ghost" id="b3jump">See it in 3D and fit it out</button>`:""}<div class="dspec" id="dSpec"></div></div>
   ${API.rangeMap&&!isSpace(D.seg)&&!["ship","radar"].includes(D.seg)?'<div class="card" id="dRangeMap"></div>':""}
   <div class="row"><span class="hint" id="dCost"></span><button class="btn acc" id="dLaunch">Launch program</button></div>
   <div id="desLive" style="display:flex;flex-direction:column;gap:12px"></div>`}

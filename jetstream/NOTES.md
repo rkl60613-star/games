@@ -4,7 +4,7 @@ NOTE FOR ANY CHAT EDITING THIS GAME. More than one chat works on this file, so n
 1. Right before saving, check the artifact's current version. If it is not the one your copy came from, read the live file again and redo only your own change on top of it.
 2. Never save an older full copy, and never pass a new base version with an old file.
 3. Push the same file to GitHub after saving (jetstream/index.html in the games repo), and add one line to the log below.
-Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The main chat = everything else.
+Who is working on what: chat "Nightjar stealth catamaran" = fitting out destroyers in 3D (functions f3..., F3_..., DDPLAN). Chat "Fighter engines in 3D" = fighters in 3D with every engine (FTR3_LIB, and fp3..., FP3_... in the plane designer). The submarine chat = submarines in 3D (SUBR, SUB, and b3..., B3_... in the ship designer). The main chat = everything else.
 
 ## Log
 
@@ -18,3 +18,6 @@ v76: the 3D fitting works for older destroyers too, 1893 to 1985 (ODPLAN, buildO
 
 
 v78: fighters in 3D in the military design bureau, with a model of every fighter engine (FTR3_LIB, fp3...). The SpaceX Merlin is now engine id "merlin1", because it shared "merlin" with the Rolls-Royce one. (Fighter engines chat)
+
+
+v79: every submarine from 1864 on can be fitted out in 3D (SUBR, SUB, b3..., B3_...). Two small hooks outside that: the flat picture is hidden for submarines, and a button jumps to the 3D card. (submarine chat)
