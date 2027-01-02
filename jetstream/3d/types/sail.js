@@ -37,7 +37,11 @@ function war(M,V,o){const lite=M.lite,hi=!lite,{nd,L,B,T,yU}=V,pal={...PAINT[V.c
  const all=[];yp.forEach((y,i)=>{const n=V.g[i]||V.g[V.g.length-1],a=i%2?.135:.115,b=nd===0?.86:i===0&&nd>1?.85:i%2?.875:.855;all.push({fs:gunRow(a,b,n),y:f=>yv(f,y),w:nd===0?1.05:1.15,h:nd===0?.9:1,i,n})});
  const top=[];if(nd){const sp=V.spar?(Array.isArray(V.spar)?V.spar:null):null;if(V.spar&&!sp)top.push(...gunRow(.15,.88,V.spar));else if(sp)top.push(...gunRow(.13,.3,sp[0]),...gunRow(.58,.9,sp[1]));else top.push(...gunRow(.13,fcE-.03,V.fc||0).slice(0,V.fc||0),...gunRow(qdS+.045,poop?Math.min(.88,poop+.07):.89,V.qd||0).slice(0,V.qd||0))}
  if(top.length)all.push({fs:top,y:f=>F.sheer(f)+dQ+1.05,w:1,h:.95,i:9,n:top.length,open:1});
- all.forEach(a=>K.ports(H.low,F,a.fs,a.y,a.w,a.h,{hi,lid:a.open||nd===0||V.arms===0?0:pal.lid,c:V.arms===0?"#23282C":0}));
+ // which guns stand on each deck, and how many of the ports are used
+ const AR=Sea.arms,nm=nd===0?["Carronades"]:nd===1?["Gun deck guns"]:nd===2?["Lower deck guns","Upper deck guns"]:["Lower deck guns","Middle deck guns","Upper deck guns"];
+ if(V.arms!==0)all.forEach(a=>{const q=a.i===9,late=M.P.yr>=1838,us=V.c&&V.c[0]==="u"&&V.c[1]==="s",ids=q||nd===0?["lg12","lg18","lg24","car32","car68",...(late?["sh8"]:[])]:nd>1&&a.i===nd-1?["lg12","lg18","lg24","car32","car68",...(nd===2||late?["lg32","sh8"]:[])]:nd===3&&a.i===1?["lg18","lg24","lg32","car68","sh8"]:["lg18","lg24","lg32","lg42","car68","sh8","p68","r65","ar7"],std=q?(V.spar&&M.P.yr>=1779?"car32":"lg12"):nd===0?(M.P.yr<1779?"lg12":"car32"):nd===1?(us?"lg24":"lg18"):nd===2?(a.i?(us?"lg32":"lg18"):"lg32"):["lg32","lg24","lg12"][a.i],y=a.y(.5);
+  a.got=M.arms.own(q?"dt":"d"+a.i,{name:q?(V.spar?"Spar deck guns":"Quarterdeck guns"):nd===0?"Side guns":nm[a.i],list:AR.old(ids),std,n:a.n*2,at:[X(q?.68:.5),y,F.at(.5,y).w],tall:nd>1?30:24});a.std=AR.old([std])[0]});
+ all.forEach(a=>{const use=a.got?AR.spread(a.fs,a.got.n/2):a.fs,shut=a.fs.filter(f=>!use.includes(f));a.use=use;K.ports(H.low,F,use,a.y,a.w,a.h,{hi,lid:a.open||nd===0||V.arms===0?0:pal.lid,c:V.arms===0?"#23282C":0});if(shut.length)K.ports(H.low,F,shut,a.y,a.w,a.h,{hi,c:mix(pal.lid||pal.hull,"#8A9298",.16)})});
  // ---- above the hull ----
  const yD=f=>F.sheer(f)+(nd===0?dW:flush?dQ:f<fcE||f>qdS?(poop&&f>poop?1.7:dQ):dW),fm=V.fm||(V.brig?[.2,.6]:[.135,.525,.775]);
  {const m=M.part("fittings","Hatches, capstan and wheel",2,[0,F.L*.15,0]),G=(a,b,w)=>fit.grating(m,X(b),X(a),w,Math.max(yD(a),yD(b)),{hi}),s=1/L;
@@ -56,9 +60,9 @@ function war(M,V,o){const lite=M.lite,hi=!lite,{nd,L,B,T,yU}=V,pal={...PAINT[V.c
  // steam: a funnel between the fore and main masts
  if(V.steam){const m=M.part("funnel",V.steam>1?"Funnels":"Funnel",2,[0,F.L*.15,0]),br=nd===0,f0=br?.5:.405;for(let i=0;i<V.steam;i++){const f=f0+(i-(V.steam-1)/2)*(br?.07:.055);fit.funnel(m,X(f),yD(f),yD(f)+(br?5.6:8.5),br?.55:1.05,{hi,c:"#2F3438",b:"#3A4046"})}if(!br)for(const g of[1,-1]){fit.cowl(m,X(.345),yD(.345),g*1.9,3.2,.45,"#C3BDA9")}}
  // the guns run out through the ports, one section a side so each can slide in
- const nm=nd===0?["Carronades"]:nd===1?["Gun deck guns"]:nd===2?["Lower deck guns","Upper deck guns"]:["Lower deck guns","Middle deck guns","Upper deck guns"],cnt={};
- if(V.arms!==0)yp.forEach((y,i)=>{const r=nd===0?.2:[.27,.24,.21][nd===3?i:nd===2?i:0],l=nd===0?.75:[1.5,1.35,1.2][i]||1.4;for(const g of[1,-1]){const m=M.part("guns"+i+(g>0?"R":"L"),nm[i]+(g>0?", right side":", left side"),2,[0,0,g*F.B*.9],{bare:1});if(nd===0)for(const f of all[i].fs){const p=F.at(f,yD(f));K.deckgun(m,p.x,yD(f),g*(p.w-1),g*90,{hi,k:.9})}else K.barrels(m,F,all[i].fs,all[i].y,g,{hi,r,l})}cnt[nm[i]]=all[i].n*2;M.spot("deck"+i,nm[i],"sec",[X(.5),y,F.at(.5,y).w],8)});
- if(V.arms!==0&&top.length){const m=M.part("topguns",V.spar?"Spar deck guns":"Quarterdeck and forecastle guns",2,[0,F.L*.2,0],{bare:1});for(const f of top)two(g=>{const y=yD(f)>F.sheer(f)+1?F.sheer(f)+dQ:yD(f),p=F.at(f,y);if(yD(f)>F.sheer(f)+1)K.barrels(m,F,[f],q=>F.sheer(q)+dQ+1.05,g,{hi,r:.19,l:.9});else K.deckgun(m,p.x,y,g*(p.w-1.05),g*90,{hi,k:.95})});cnt[V.spar?"Spar deck guns":"Quarterdeck guns"]=top.length*2;M.spot("topguns",V.spar?"Spar deck guns":"Quarterdeck guns","light",[X(.68),F.sheer(.68)+1,0],7)}
+ const cnt={};
+ if(V.arms!==0)yp.forEach((y,i)=>{let r=nd===0?.2:[.27,.24,.21][nd===3?i:nd===2?i:0],l=nd===0?.75:[1.5,1.35,1.2][i]||1.4,k9=.9;const gt=all[i].got;if(!gt.n)return;if(!gt.same){r=gt.o.r;l=gt.o.l;k9=.9*gt.o.k/all[i].std.k}for(const g of[1,-1]){const m=M.part("guns"+i+(g>0?"R":"L"),nm[i]+(g>0?", right side":", left side"),2,[0,0,g*F.B*.9],{bare:1});if(nd===0)for(const f of all[i].use){const p=F.at(f,yD(f));K.deckgun(m,p.x,yD(f),g*(p.w-1),g*90,{hi,k:k9})}else K.barrels(m,F,all[i].use,all[i].y,g,{hi,r,l})}cnt[nm[i]]=gt.n;M.spot("deck"+i,nm[i],"sec",[X(.5),y,F.at(.5,y).w],8)});
+ const tg=(all.find(a=>a.i===9)||{}).got,tu=(all.find(a=>a.i===9)||{}).use,tk=tg&&tg.o&&!tg.same?tg.o:0;if(V.arms!==0&&top.length&&tg.n){const m=M.part("topguns",V.spar?"Spar deck guns":"Quarterdeck and forecastle guns",2,[0,F.L*.2,0],{bare:1});for(const f of tu)two(g=>{const y=yD(f)>F.sheer(f)+1?F.sheer(f)+dQ:yD(f),p=F.at(f,y);if(yD(f)>F.sheer(f)+1)K.barrels(m,F,[f],q=>F.sheer(q)+dQ+1.05,g,{hi,r:tk?tk.r:.19,l:tk?tk.l*.8:.9});else K.deckgun(m,p.x,y,g*(p.w-1.05),g*90,{hi,k:tk?tk.k:.95})});cnt[V.spar?"Spar deck guns":"Quarterdeck guns"]=tg.n;M.spot("topguns",V.spar?"Spar deck guns":"Quarterdeck guns","light",[X(.68),F.sheer(.68)+1,0],7)}
  // boats on the beams over the waist, and hung at the quarters
  {const m=M.part("boats","Boats",2,[0,F.L*.15,0]);if(nd===0){fit.boat(m,X(.45),yD(.45)+.55,0,6.4,{hi});fit.davits(m,F,[.74],5,[...fit.ropes(F,masts),[L*.88,L]],{hi,up:.5})}else{const y=F.sheer(.38)+(flush?dQ+.45:dQ),bl=nd>1?9.4:8.4;two(g=>fit.boat(m,X(.375)+.2,y,g*bl*.285,bl,{hi}));if(hi||nd>1)fit.boat(m,X(.375),y,0,bl*.94,{hi});if(!V.old)fit.davits(m,F,[.7],nd>1?6.6:6,[...fit.ropes(F,masts),[L*.84,L]],{hi,up:.55})}}
  {const m=M.part("anchors","Anchors",2,[F.L*.08,0,0],{bare:0});fit.cathead(m,F,.05,{});fit.anchor(m,F,.062,F.sheer(.06)-(nd?1.2:.75),{hi,l:nd>1?4.6:nd?4:2.9})}
@@ -157,7 +161,7 @@ function giant(M,P,o){const hi=!M.lite,S=P.sv||{},L=207,B=25.3*(S.hull==="beamy"
 
 const isWar=P=>P.cfg===53;
 return{n:"Sailing ships",on:P=>P.seg==="ship"&&(P.cfg===53||(P.cfg===46||P.cfg===50||P.cfg===51)&&P.yr<1870),
- build(M,P,o={}){const set=o.livery==="sails"||o.sails==="set"||P.sails==="set",q={set};
+ build(M,P,o={}){Sea.arms(M,P);const set=o.livery==="sails"||o.sails==="set"||P.sails==="set",q={set};
   if(isWar(P)){const r=P.hist&&NAMES.find(n=>P.name.includes(n[0]));war(M,r?{...WAR[r[1]],...r[2]}:pick(P),q)}
   else merchant(M,P,q);
   K.finish(M,P.L)}}});
