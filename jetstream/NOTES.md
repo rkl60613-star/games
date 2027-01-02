@@ -30,3 +30,6 @@ v81: one shared 3D engine for the whole game (loaded once, one graphics context)
 v82: the Trump-class battleship carries 200 missile cells (was 128), up to 264 in the designer. Only the battleship code changed. (3D battleships chat)
 v83: six more close-in mounts on the Trump-class battleship, as two new spots in the designer (od, ux) that also take a Phalanx. Only the battleship code changed. (3D battleships chat)
 v84: the Trump-class battleship has modern boats, torpedo tubes and decoy launchers (new designer spots tp, dc), and its radar panels sit flat on the walls. Only the battleship code changed. (3D battleships chat)
+
+
+v85: Every plane and warship in 3D: 360 real bombers, airliners, business jets, transports, helicopters, airships, carriers, cruisers, frigates, landing ships, ironclads and sailing ships, plus player designs, with a 3D card in the designer and 3D pictures in the lists
