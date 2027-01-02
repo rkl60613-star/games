@@ -73,7 +73,7 @@ function ship(M,S,draw,o={}){const hi=!M.lite,K={...paint(S,o.period),...(S.yr>=
   // rudder, shafts, propellers
   if(hi){const r=S.rud||1,sh=S.sh||2;const rs=S.stern&&S.stern!=="old"?L*.955:L-5.6,ry=Math.min(-1,H.lo(rs+1.5)+.6);(r===2?[-3.2,3.2]:[0]).forEach(w=>{const q=[[rs,ry],[rs+5,ry+.2],[rs+4.6,-T*.86],[rs+.4,-T*.9]];two(g=>hull.quad(...q.map(([s,y])=>ps(s,y,w+g*.3)),K.anti,I(),[0,0,g]));hull.quad(ps(rs+5,ry,w-.3),ps(rs+5,ry,w+.3),ps(rs+4.6,-T*.86,w+.3),ps(rs+4.6,-T*.86,w-.3),K.anti,I(),[-1,0,0])});
    const pr_=(s,w,y,R)=>{tb(hull,ps(s-16,y+1,w*.86),ps(s,y,w),.28,K.anti,6);tb(hull,ps(s-2.4,y,w),ps(s-2.9,Math.min(-.5,H.lo(s-3)+.8),w*.7),.2,K.anti,4);rev(hull,[[CX-s+.5,.45],[CX-s-.7,.4],[CX-s-1.5,.03]],K.bronze,I(),8,y,w);const id=I();for(let b=0;b<4;b++){const a=b*TAU/4+.4,u=[Math.sin(a),Math.cos(a)],v=[Math.cos(a),-Math.sin(a)],q=(r,t,x)=>[CX-s+x,y+u[0]*r+v[0]*t,w+u[1]*r+v[1]*t];hull.quad(q(.35,-.3,.25),q(.35,.3,-.25),q(R,R*.34,-.25),q(R,-R*.28,.25),K.bronze,id,[1,0,0])}};
-   const R=sh>2?2:2.5,y=-T*.62;if(sh===2)two(g=>pr_(rs-1.8,g*Math.min(4,S.B*.17),y,R));else if(sh===3){two(g=>pr_(rs-5,g*S.B*.22,y,R));pr_(rs-1.2,0,y,R)}else two(g=>{pr_(rs-2.4,g*S.B*.11,y-.2,R);pr_(rs-15,g*S.B*.25,y,R)})}}
+   const R=sh>2?2:2.5,y=-T*.62;if(sh===2)two(g=>pr_(rs-1.8,g*Math.min(4,S.B*.17),y,R));else if(sh===3){two(g=>pr_(rs-5,g*S.B*.22,y,R));pr_(rs-1.2,0,y,R)}else if(sh===1)pr_(rs-1.2,0,y,R);else two(g=>{pr_(rs-2.4,g*S.B*.11,y-.2,R);pr_(rs-15,g*S.B*.25,y,R)})}}
  // ---------- parts ----------
  const b={f:f=>X(f),top:dkY,K,S,L,M,
   // start a new section: everything after this goes into it, until the next one. from: where the crane brings it in from
