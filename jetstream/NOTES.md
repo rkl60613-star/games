@@ -36,3 +36,6 @@ v85: Every plane and warship in 3D: 360 real bombers, airliners, business jets, 
 
 
 v86: carrier capable fighters now look it in 3D: wings that fold (new Fold wings button, and they swing up once when the option is switched on), a striped hook, twin nose wheels with a catapult bar, thicker legs and navy paint. Nuclear ships of every kind have no smokestack, only a low reactor house (G3 noStacks, M.nuk, BB fun with o.nuk). Saved fighters are drawn in the paint of their own year. (3D system chat)
+
+
+v87: a ship's model and all of its settings are in one box now, so nothing about a ship sits in two places. Run engines works on every ship and plane: ships put to sea with a bow wave, a wake and funnel smoke (none on nuclear ships), sailing ships set their sails, jets blow exhaust or afterburner. The same button is on the destroyer, battleship and submarine cards. New: the XB-70 Valkyrie, a real six-engine Mach 3 bomber from 1965, its J93 engine, and a six-engine choice for your own bombers. In code: Way and Burn next to Sea and Air, svPanel wrapped once more after the V3 card, kit viewer gained draw, castWith and also. (3D system chat)
