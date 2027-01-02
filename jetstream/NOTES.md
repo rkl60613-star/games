@@ -13,3 +13,5 @@ v73, v74: 3D spot-by-spot fitting for modern destroyers, gun and missile toggle 
 
 v75: 13 modern sea projects in the X Lab; rotor and wing sails (windOf, windSpots, rotS, wngS); closed gun housings (gunEnc, encG); railgun and laser can come early. In the 3D fitting only f3ItemY changed. (main chat)
 
+
+v76: the 3D fitting works for older destroyers too, 1893 to 1985 (ODPLAN, buildOld, and o..., O_..., OV in the ship designer). Only the 3D fitting parts changed. (Nightjar chat)
