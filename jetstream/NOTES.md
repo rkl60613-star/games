@@ -27,3 +27,4 @@ v80: battleships in 3D: all 27 real layouts plus Iowa rebuilt, Yamato and the Tr
 
 
 v81: one shared 3D engine for the whole game (loaded once, one graphics context). Models can be made of named sections with build stages (G3, Air, Sea). Design lists show 3D pictures for fighters, destroyers, submarines and battleships. No f3, b3, B_ or fp3 function was rewritten; the kit inside FIT3_LIB is a newer copy with everything the old one had. (3D system chat)
+v82: the Trump-class battleship carries 200 missile cells (was 128), up to 264 in the designer. Only the battleship code changed. (3D battleships chat)
