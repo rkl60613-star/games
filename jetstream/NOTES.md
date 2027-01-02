@@ -33,3 +33,6 @@ v84: the Trump-class battleship has modern boats, torpedo tubes and decoy launch
 
 
 v85: Every plane and warship in 3D: 360 real bombers, airliners, business jets, transports, helicopters, airships, carriers, cruisers, frigates, landing ships, ironclads and sailing ships, plus player designs, with a 3D card in the designer and 3D pictures in the lists
+
+
+v86: carrier capable fighters now look it in 3D: wings that fold (new Fold wings button, and they swing up once when the option is switched on), a striped hook, twin nose wheels with a catapult bar, thicker legs and navy paint. Nuclear ships of every kind have no smokestack, only a low reactor house (G3 noStacks, M.nuk, BB fun with o.nuk). Saved fighters are drawn in the paint of their own year. (3D system chat)

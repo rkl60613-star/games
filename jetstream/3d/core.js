@@ -6,7 +6,7 @@ const G3=(()=>{
 const {Mesh,lerp,cl}=Kit,defs=[],made=new Map();
 class Model{
  // pitch: degrees the nose is up as it stands, turned about pivot [x, y]. For planes that sit on a tail wheel
- constructor(P,o={}){this.P=P;this.pitch=0;this.pivot=[0,0];this.o=o;this.lite=!!o.lite;this.parts=[];this.spots=[];this.sea=P.seg==="ship";this.note=""}
+ constructor(P,o={}){this.P=P;this.pitch=0;this.pivot=[0,0];this.o=o;this.lite=!!o.lite;this.parts=[];this.spots=[];this.sea=P.seg==="ship"||!!P.sea;this.nuk=P.seg==="ship"&&/nuke|ok650/.test((P.eng||{}).id||"");this.note=""}
  // a section. st: build stage it goes on in. from: how far away it starts, in meters, before it slides into place.
  // opt.at: where its own origin sits. opt.spin: "x", "y" or "z" for things that turn, with opt.rps turns a second. opt.tilt: degrees it leans about the fore and aft line, top to the right. opt.bare: never shown in primer
  part(id,name,st=0,from=[0,0,0],opt={}){const p={id,name,st,from,m:new Mesh(),at:[0,0,0],...opt};this.parts.push(p);return p.m}
@@ -16,6 +16,13 @@ class Model{
  done(){const b=[1e9,-1e9,1e9,-1e9,1e9,-1e9],E=DIRS.map(()=>[-1e9,null]);let n=0;for(const q of this.parts){const p=q.m.p,[X,Y,Z]=q.at,tc=Math.cos((q.tilt||0)*Math.PI/180),ts=Math.sin((q.tilt||0)*Math.PI/180);n+=p.length/9;for(let i=0;i<p.length;i+=3){let x=p[i]+X,y=p[i+1]*tc-p[i+2]*ts+Y,z=p[i+1]*ts+p[i+2]*tc+Z;if(this.pitch){const q=this.turn(x,y);x=q[0];y=q[1]}if(x<b[0])b[0]=x;if(x>b[1])b[1]=x;if(y<b[2])b[2]=y;if(y>b[3])b[3]=y;if(z<b[4])b[4]=z;if(z>b[5])b[5]=z;if(i%9===0)for(let k=0;k<DIRS.length;k++){const d=DIRS[k],v=x*d[0]+y*d[1]+z*d[2];if(v>E[k][0])E[k]=[v,[x,y,z]]}}}
   this.box={x0:b[0],x1:b[1],y0:b[2],y1:b[3],z0:b[4],z1:b[5]};this.L=b[1]-b[0];this.H=b[3]-b[2];this.W=b[5]-b[4];this.tris=n;this.pts=E.map(e=>e[1]).filter(Boolean);this.home=[(b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2];this.stages=Math.max(0,...this.parts.map(p=>p.st))+1;this.keel=b[2];if(this.sea){let k=0;for(const q of this.parts)if(q.st<1){const p=q.m.p;for(let i=0;i<p.length;i+=3)if(Math.abs(p[i]+q.at[0]-this.home[0])<this.L*.2&&p[i+1]+q.at[1]<k)k=p[i+1]+q.at[1]}this.keel=k||b[2]}return this}}
 const DIRS=[];for(const x of[-1,0,1])for(const y of[-1,0,1])for(const z of[-1,0,1])if(x||y||z){const l=Math.hypot(x,y,z);DIRS.push([x/l,y/l,z/l])}
+// a nuclear ship burns nothing, so it has no smokestack. Any section a type made as a funnel becomes a low reactor house with vents. M.nuk tells a type the same thing early
+function noStacks(M){for(const p of M.parts){if(p.st!==2||!/^(isl_)?funnels?|^exhaust$/.test(p.id)||/reactor/i.test(p.name))continue;const q=p.m.p,b=[1e9,-1e9,1e9,-1e9,1e9,-1e9];for(let i=0;i<q.length;i+=3)for(let k=0;k<3;k++){const v=q[i+k];if(v<b[2*k])b[2*k]=v;if(v>b[2*k+1])b[2*k+1]=v}if(b[1]<b[0])continue;
+  const C=p.m.c,n=C.length/9;let col="#8B969F",best=0;const S=new Map();for(let i=0;i<C.length;i+=9){const k=[C[i],C[i+1],C[i+2]].join();S.set(k,(S.get(k)||0)+1)}for(const[k,v]of S){const a=k.split(",").map(Number);if(v>best&&a[0]+a[1]+a[2]>.9){best=v;col="#"+a.map(x=>Math.round(x*255).toString(16).padStart(2,"0")).join("")}}
+  const m=new Mesh(),cx=(b[0]+b[1])/2,cz=(b[4]+b[5])/2,hx=Math.max(1,(b[1]-b[0])*.42),hz=Math.max(.8,(b[5]-b[4])*.42),y=b[2],H=b[3]-y,h=Math.min(2.6,H*.36),D="#2A3138";
+  m.box(cx-hx,cx+hx,y,y+h,cz-hz,cz+hz,col,I());m.box(cx-hx*.6,cx+hx*.6,y+h,y+h*1.28,cz-hz*.6,cz+hz*.6,col,I());
+  for(const g of[1,-1]){const z=cz+g*(hz+.03);for(let i=0;i<3;i++){const t=y+h*(.3+.2*i);m.quad([cx-hx*.7,t,z],[cx+hx*.7,t,z],[cx+hx*.7,t+h*.1,z],[cx-hx*.7,t+h*.1,z],D,I(),[0,0,g])}}
+  p.m=m;p.name="Reactor house"}}
 // types: {id, n, on(P), build(M,P,o)}. The newest one that says yes wins
 const add=(id,make)=>{defs.unshift({id,make,t:null})};
 const get=d=>d.t||(d.t={...d.make({Kit,Mesh,I,...lib()}),id:d.id});
@@ -23,7 +30,7 @@ const lib=()=>({Air:typeof Air!=="undefined"?Air:null,Sea:typeof Sea!=="undefine
 const typeOf=P=>{for(const d of defs){const t=get(d);if(t.on(P))return t}return null};
 let n0=0;const I=()=>n0=n0%229+1;
 const keyOf=(P,o)=>{const{id,name,hist,from,to,maker,...k}=P;return JSON.stringify([P.hist?name:"",k,o.lite?1:0,o.livery||0])};
-function build(P,o={}){const t=typeOf(P);if(!t)return null;const k=t.id+keyOf(P,o);let m=made.get(k);if(m){made.delete(k);made.set(k,m);return m}n0=0;FTR.t.reset();m=new Model(P,o);m.type=t.id;t.build(m,P,o);m.parts=m.parts.filter(p=>p.m.p.length);m.done();made.set(k,m);while(made.size>24)made.delete(made.keys().next().value);return m}
+function build(P,o={}){const t=typeOf(P);if(!t)return null;const k=t.id+keyOf(P,o);let m=made.get(k);if(m){made.delete(k);made.set(k,m);return m}n0=0;FTR.t.reset();m=new Model(P,o);m.type=t.id;t.build(m,P,o);if(m.nuk)noStacks(m);m.parts=m.parts.filter(p=>p.m.p.length);m.done();made.set(k,m);while(made.size>24)made.delete(made.keys().next().value);return m}
 // ---------- in a live view ----------
 const ease=t=>t*t*(3-2*t);
 function put(V,m,o={}){const G=new THREE.Group(),T=new THREE.Group(),pc=o.primer||(m.sea?"#8A6A5E":"#8F9A7C"),pr=V.primer(pc),list=m.parts.map(p=>{const g=new THREE.Group(),x=V.mesh(p.m);g.position.set(...p.at);g.rotation.x=(p.tilt||0)*Math.PI/180;const w=new THREE.Group();w.add(x);g.add(w);T.add(g);if(o.shadow!==false)V.cast(x);return{p,g,x,w}});G.add(T);if(m.pitch){const[x,y]=m.turn(0,0);T.position.set(x,y,0);T.rotation.z=m.pitch*Math.PI/180}
